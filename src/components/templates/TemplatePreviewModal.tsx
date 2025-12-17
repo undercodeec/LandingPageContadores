@@ -1,16 +1,19 @@
 import { X, Edit, UserPlus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { useChatWidget } from '../../contexts/ChatWidgetContext';
+import { useEffect } from 'react';
 import { BasicTemplate } from './BasicTemplate';
 import { PremiumTemplate } from './PremiumTemplate';
 import { CustomTemplate } from './CustomTemplate';
 import { AuditTemplate } from './AuditTemplate';
+import { ProfessionalClassicTemplate } from './ProfessionalClassicTemplate';
 
 interface TemplatePreviewModalProps {
   isOpen: boolean;
   onClose: () => void;
   templateName: string;
-  templateType: 'basic' | 'premium' | 'custom' | 'audit';
+  templateType: 'basic' | 'premium' | 'custom' | 'audit' | 'professional-classic';
 }
 
 export function TemplatePreviewModal({ 
@@ -21,6 +24,21 @@ export function TemplatePreviewModal({
 }: TemplatePreviewModalProps) {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
+  const { hideChatWidget, showChatWidget } = useChatWidget();
+
+  // Ocultar ChatWidget cuando el modal se abre
+  useEffect(() => {
+    if (isOpen) {
+      hideChatWidget();
+    } else {
+      showChatWidget();
+    }
+    
+    // Cleanup: mostrar el ChatWidget cuando el componente se desmonte
+    return () => {
+      showChatWidget();
+    };
+  }, [isOpen, hideChatWidget, showChatWidget]);
 
   if (!isOpen) return null;
 
@@ -59,7 +77,7 @@ export function TemplatePreviewModal({
         <div className="bg-gradient-to-r from-teal-600 to-cyan-600 px-6 py-4 flex items-center justify-between">
           <div>
             <h2 className="text-xl font-bold text-white">Vista Previa: {templateName}</h2>
-            <p className="text-sm text-teal-100">Plantilla {templateType === 'basic' ? 'Básica' : templateType === 'premium' ? 'Premium' : templateType === 'custom' ? 'Personalizada' : 'Auditoría'}</p>
+            <p className="text-sm text-teal-100">Plantilla {templateType === 'basic' ? 'Básica' : templateType === 'premium' ? 'Premium' : templateType === 'custom' ? 'Personalizada' : templateType === 'audit' ? 'Auditoría' : 'Profesional Clásica'}</p>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -104,6 +122,7 @@ export function TemplatePreviewModal({
             {templateType === 'premium' && <PremiumTemplate />}
             {templateType === 'custom' && <CustomTemplate />}
             {templateType === 'audit' && <AuditTemplate />}
+            {templateType === 'professional-classic' && <ProfessionalClassicTemplate />}
           </div>
         </div>
       </div>

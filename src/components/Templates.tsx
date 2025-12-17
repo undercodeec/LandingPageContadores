@@ -1,4 +1,4 @@
-import { Eye } from 'lucide-react';
+import { Eye, Edit3 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -9,9 +9,9 @@ const templates = [
     id: 1,
     name: 'Profesional Classic',
     category: 'Contador Independiente',
-    gradient: 'from-teal-400 to-teal-600',
+    gradient: 'from-slate-600 to-orange-500',
     views: '1.2k',
-    type: 'basic' as const
+    type: 'professional-classic' as const
   },
   {
     id: 2,
@@ -43,7 +43,7 @@ const templates = [
     category: 'Multi-servicio',
     gradient: 'from-blue-500 to-cyan-600',
     views: '1.0k',
-    type: 'premium' as const
+    type: 'basic' as const
   }
 ];
 
@@ -51,7 +51,7 @@ export function Templates() {
   const [previewModal, setPreviewModal] = useState<{
     isOpen: boolean;
     templateName: string;
-    templateType: 'basic' | 'premium' | 'custom' | 'audit';
+    templateType: 'basic' | 'premium' | 'custom' | 'audit' | 'professional-classic';
   }>({
     isOpen: false,
     templateName: '',
@@ -159,6 +159,23 @@ export function Templates() {
                       <span>{template.views}</span>
                     </div>
                   </div>
+                  
+                  {/* Botón especial "Probar Editor" solo para Professional Classic */}
+                  {template.type === 'professional-classic' && (
+                    <button 
+                      className="w-full mt-3 py-2 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-lg font-semibold hover:from-purple-700 hover:to-blue-700 transition-all flex items-center justify-center gap-2"
+                      onClick={() => navigate('/dashboard/templates/professional-classic/edit', {
+                        state: {
+                          templateType: 'professional-classic',
+                          templateName: 'Professional Classic'
+                        }
+                      })}
+                    >
+                      <Edit3 className="w-4 h-4" />
+                      🎨 Probar Editor Visual
+                    </button>
+                  )}
+                  
                   <button 
                     className="w-full mt-3 py-2 border border-gray-300 text-gray-700 rounded-lg hover:border-teal-500 hover:text-teal-600 transition-all"
                     onClick={() => handleUseTemplate(template)}

@@ -19,6 +19,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
+  loginDemo: () => Promise<void>; // Nueva función para modo demo
   register: (data: RegisterData) => Promise<void>;
   logout: () => Promise<void>;
   updateUser: (data: Partial<User>) => Promise<void>;
@@ -45,6 +46,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const loadUser = async () => {
       try {
         setIsLoading(true);
+        
+        // Primero verificar si hay un usuario demo en localStorage
+        const demoUserData = localStorage.getItem('demo_user');
+        if (demoUserData) {
+          try {
+            const parsedDemoUser = JSON.parse(demoUserData);
+            setUser(parsedDemoUser.user);
+            setProfile(parsedDemoUser.profile);
+            setIsLoading(false);
+            return;
+          } catch (e) {
+            console.error('Error parsing demo user:', e);
+            localStorage.removeItem('demo_user');
+          }
+        }
         
         // Verificar sesión actual
         const { data: { session }, error: sessionError } = await supabase.auth.getSession();
@@ -197,6 +213,52 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  // Login Demo (Sin Supabase - Solo localStorage)
+  const loginDemo = async () => {
+    setIsLoading(true);
+    
+    try {
+      // Esperar un poco para simular una llamada al servidor
+      await new Promise(resolve => setTimeout(resolve, 800));
+      
+      // Crear usuario demo mock
+      const demoUser: User = {
+        id: 'demo-user-' + Date.now(),
+        email: 'demo@landingpage.ec',
+        fullName: 'Usuario Demo',
+        businessName: 'Empresa Demo',
+        avatar: undefined,
+      };
+      
+      // Crear perfil demo mock
+      const demoProfile: Profile = {
+        id: demoUser.id,
+        full_name: demoUser.fullName,
+        business_name: demoUser.businessName || '',
+        avatar_url: null,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+      
+      // Guardar en localStorage
+      localStorage.setItem('demo_user', JSON.stringify({ 
+        user: demoUser, 
+        profile: demoProfile 
+      }));
+      
+      // Actualizar estado
+      setUser(demoUser);
+      setProfile(demoProfile);
+      
+      console.log('✅ Demo login successful - bypassing Supabase');
+    } catch (error: any) {
+      console.error('Demo login error:', error);
+      throw new Error('Error al iniciar sesión demo');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   // Register con Supabase
   const register = async (data: RegisterData) => {
     setIsLoading(true);
@@ -223,17 +285,51 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await signOut();
       setUser(null);
       setProfile(null);
+      // Limpiar usuario demo de localStorage
+      localStorage.removeItem('demo_user');
     } catch (error: any) {
       console.error('Error al cerrar sesión:', error);
       throw new Error(error.message || 'Error al cerrar sesión');
     }
   };
 
-  // Update User con Supabase
+  // Update User
   const updateUser = async (data: Partial<User>) => {
     if (!user || !profile) return;
     
     try {
+      // Verificar si es usuario demo
+      const demoUserData = localStorage.getItem('demo_user');
+      if (demoUserData) {
+        // Modo demo - actualizar solo en localStorage
+        const updatedUser: User = {
+          ...user,
+          fullName: data.fullName || user.fullName,
+          businessName: data.businessName !== undefined ? data.businessName : user.businessName,
+          avatar: data.avatar !== undefined ? data.avatar : user.avatar,
+        };
+        
+        const updatedProfile: Profile = {
+          ...profile,
+          full_name: updatedUser.fullName,
+          business_name: updatedUser.businessName || '',
+          avatar_url: updatedUser.avatar || null,
+          updated_at: new Date().toISOString(),
+        };
+        
+        localStorage.setItem('demo_user', JSON.stringify({
+          user: updatedUser,
+          profile: updatedProfile
+        }));
+        
+        setUser(updatedUser);
+        setProfile(updatedProfile);
+        
+        console.log('✅ Demo user updated in localStorage');
+        return;
+      }
+      
+      // Usuario real de Supabase
       const updates: any = {};
       
       if (data.fullName) updates.full_name = data.fullName;
@@ -265,6 +361,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isAuthenticated: !!user,
     isLoading,
     login,
+    loginDemo,
     register,
     logout,
     updateUser

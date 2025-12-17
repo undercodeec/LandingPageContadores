@@ -1,6 +1,7 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { useState } from 'react';
 import { AuthProvider } from './contexts/AuthContext';
+import { ChatWidgetProvider } from './contexts/ChatWidgetContext';
 import { PrivateRoute } from './components/routing/PrivateRoute';
 import { PublicRoute } from './components/routing/PublicRoute';
 import { SplashScreen } from './components/SplashScreen';
@@ -14,6 +15,7 @@ import { SitesPage } from './components/dashboard/SitesPage';
 import { CreateSitePage } from './components/dashboard/CreateSitePage';
 import { EditSitePage } from './components/dashboard/EditSitePage';
 import { TemplatesPage } from './components/dashboard/TemplatesPage';
+import { TemplateEditorPage } from './components/dashboard/TemplateEditorPage';
 import { AnalyticsPage } from './components/dashboard/AnalyticsPage';
 import { SettingsPage } from './components/dashboard/SettingsPage';
 import { SubscriptionManagePage } from './components/dashboard/SubscriptionManagePage';
@@ -37,109 +39,119 @@ export default function App() {
       {showSplash && <SplashScreen onComplete={handleSplashComplete} />}
       
       <div style={{ opacity: showSplash ? 0 : 1, transition: 'opacity 0.3s ease-in' }}>
-        <AuthProvider>
-          <Router>
-            <Routes>
-              {/* Public Routes - Everyone can access */}
-              <Route path="/" element={<LandingPage onSplashComplete={splashComplete} />} />
-              <Route path="/pricing" element={<PricingPage />} />
-              
-              {/* Auth Routes - Redirect to dashboard if already logged in */}
-              <Route 
-                path="/login" 
-                element={
-                  <PublicRoute>
-                    <LoginPage />
-                  </PublicRoute>
-                } 
-              />
-              <Route 
-                path="/register" 
-                element={
-                  <PublicRoute>
-                    <RegisterPage />
-                  </PublicRoute>
-                } 
-              />
-              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-              <Route path="/reset-password" element={<ResetPasswordPage />} />
-              
-              {/* Checkout Routes */}
-              <Route path="/checkout" element={<CheckoutPage />} />
-              <Route path="/checkout/success" element={<PaymentSuccessPage />} />
-              <Route path="/checkout/cancel" element={<PaymentCancelPage />} />
-              
-              {/* Private Routes - Only accessible when logged in */}
-              <Route 
-                path="/dashboard" 
-                element={
-                  <PrivateRoute>
-                    <DashboardPage />
-                  </PrivateRoute>
-                } 
-              />
-              <Route 
-                path="/dashboard/sites" 
-                element={
-                  <PrivateRoute>
-                    <SitesPage />
-                  </PrivateRoute>
-                } 
-              />
-              <Route 
-                path="/dashboard/sites/new" 
-                element={
-                  <PrivateRoute>
-                    <CreateSitePage />
-                  </PrivateRoute>
-                } 
-              />
-              <Route 
-                path="/dashboard/sites/:id/edit" 
-                element={
-                  <PrivateRoute>
-                    <EditSitePage />
-                  </PrivateRoute>
-                } 
-              />
-              <Route 
-                path="/dashboard/templates" 
-                element={
-                  <PrivateRoute>
-                    <TemplatesPage />
-                  </PrivateRoute>
-                } 
-              />
-              <Route 
-                path="/dashboard/analytics" 
-                element={
-                  <PrivateRoute>
-                    <AnalyticsPage />
-                  </PrivateRoute>
-                } 
-              />
-              <Route 
-                path="/dashboard/settings" 
-                element={
-                  <PrivateRoute>
-                    <SettingsPage />
-                  </PrivateRoute>
-                } 
-              />
-              <Route 
-                path="/dashboard/subscription" 
-                element={
-                  <PrivateRoute>
-                    <SubscriptionManagePage />
-                  </PrivateRoute>
-                } 
-              />
-              
-              {/* 404 - Not Found */}
-              <Route path="*" element={<NotFoundPage />} />
-            </Routes>
-          </Router>
-        </AuthProvider>
+        <ChatWidgetProvider>
+          <AuthProvider>
+            <Router>
+              <Routes>
+                {/* Public Routes - Everyone can access */}
+                <Route path="/" element={<LandingPage onSplashComplete={splashComplete} />} />
+                <Route path="/pricing" element={<PricingPage />} />
+                
+                {/* Auth Routes - Redirect to dashboard if already logged in */}
+                <Route 
+                  path="/login" 
+                  element={
+                    <PublicRoute>
+                      <LoginPage />
+                    </PublicRoute>
+                  } 
+                />
+                <Route 
+                  path="/register" 
+                  element={
+                    <PublicRoute>
+                      <RegisterPage />
+                    </PublicRoute>
+                  } 
+                />
+                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                <Route path="/reset-password" element={<ResetPasswordPage />} />
+                
+                {/* Checkout Routes */}
+                <Route path="/checkout" element={<CheckoutPage />} />
+                <Route path="/checkout/success" element={<PaymentSuccessPage />} />
+                <Route path="/checkout/cancel" element={<PaymentCancelPage />} />
+                
+                {/* Private Routes - Only accessible when logged in */}
+                <Route 
+                  path="/dashboard" 
+                  element={
+                    <PrivateRoute>
+                      <DashboardPage />
+                    </PrivateRoute>
+                  } 
+                />
+                <Route 
+                  path="/dashboard/sites" 
+                  element={
+                    <PrivateRoute>
+                      <SitesPage />
+                    </PrivateRoute>
+                  } 
+                />
+                <Route 
+                  path="/dashboard/sites/new" 
+                  element={
+                    <PrivateRoute>
+                      <CreateSitePage />
+                    </PrivateRoute>
+                  } 
+                />
+                <Route 
+                  path="/dashboard/sites/:id/edit" 
+                  element={
+                    <PrivateRoute>
+                      <EditSitePage />
+                    </PrivateRoute>
+                  } 
+                />
+                <Route 
+                  path="/dashboard/templates" 
+                  element={
+                    <PrivateRoute>
+                      <TemplatesPage />
+                    </PrivateRoute>
+                  } 
+                />
+                <Route 
+                  path="/dashboard/templates/:id/edit" 
+                  element={
+                    <PrivateRoute>
+                      <TemplateEditorPage />
+                    </PrivateRoute>
+                  } 
+                />
+                <Route 
+                  path="/dashboard/analytics" 
+                  element={
+                    <PrivateRoute>
+                      <AnalyticsPage />
+                    </PrivateRoute>
+                  } 
+                />
+                <Route 
+                  path="/dashboard/settings" 
+                  element={
+                    <PrivateRoute>
+                      <SettingsPage />
+                    </PrivateRoute>
+                  } 
+                />
+                <Route 
+                  path="/dashboard/subscription" 
+                  element={
+                    <PrivateRoute>
+                      <SubscriptionManagePage />
+                    </PrivateRoute>
+                  } 
+                />
+                
+                {/* 404 - Not Found */}
+                <Route path="*" element={<NotFoundPage />} />
+              </Routes>
+            </Router>
+          </AuthProvider>
+        </ChatWidgetProvider>
       </div>
     </>
   );

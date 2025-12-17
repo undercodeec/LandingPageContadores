@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Eye, EyeOff, Mail, Lock, ArrowLeft, Loader2, LogIn } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock, ArrowLeft, Loader2, LogIn, Zap } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { toast } from 'sonner';
 
 export function LoginPage() {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { login, loginDemo } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -42,6 +42,35 @@ export function LoginPage() {
       }
     } catch (error: any) {
       toast.error(error.message || 'Error al iniciar sesión');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleDemoAccess = async () => {
+    setIsLoading(true);
+    
+    try {
+      await loginDemo();
+      toast.success('¡Acceso demo exitoso! 🎉');
+      
+      // Verificar si hay una plantilla pendiente
+      const pendingTemplate = localStorage.getItem('pendingTemplate');
+      if (pendingTemplate) {
+        try {
+          const templateData = JSON.parse(pendingTemplate);
+          localStorage.removeItem('pendingTemplate');
+          navigate('/dashboard/sites/new', { state: templateData });
+        } catch (error) {
+          console.error('Error parsing pending template:', error);
+          navigate('/dashboard');
+        }
+      } else {
+        navigate('/dashboard');
+      }
+    } catch (error: any) {
+      toast.error(error.message || 'Error en acceso demo');
+      console.error('Demo login error:', error);
     } finally {
       setIsLoading(false);
     }
@@ -139,6 +168,44 @@ export function LoginPage() {
               )}
             </button>
           </form>
+
+          {/* Divider con "O" */}
+          <div className="relative my-6">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-gray-200"></div>
+            </div>
+            <div className="relative flex justify-center text-sm">
+              <span className="px-4 bg-white text-gray-500">O</span>
+            </div>
+          </div>
+
+          {/* Botón Acceso Demo */}
+          <button
+            type="button"
+            onClick={handleDemoAccess}
+            disabled={isLoading}
+            className="w-full py-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-lg font-semibold shadow-lg hover:shadow-xl hover:from-purple-700 hover:to-pink-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 relative overflow-hidden group"
+          >
+            <div className="absolute inset-0 bg-gradient-to-r from-purple-400 to-pink-400 opacity-0 group-hover:opacity-20 transition-opacity"></div>
+            {isLoading ? (
+              <>
+                <Loader2 className="animate-spin" size={20} />
+                Accediendo...
+              </>
+            ) : (
+              <>
+                <Zap size={20} className="animate-pulse" />
+                🚀 Acceso Demo Rápido
+              </>
+            )}
+          </button>
+
+          {/* Info del acceso demo */}
+          <div className="mt-3 p-3 bg-purple-50 border border-purple-200 rounded-lg">
+            <p className="text-xs text-purple-700 text-center">
+              💡 <strong>Acceso instantáneo</strong> sin necesidad de registro. Perfecto para probar todas las funcionalidades.
+            </p>
+          </div>
 
           {/* Divider */}
           <div className="mt-6 pt-6 border-t border-gray-200">
