@@ -19,6 +19,7 @@
         'input-otp@1.4.2': 'input-otp',
         'figma:asset/fd32fe883d9b4b6001011ddd08222ca219cd8fa0.png': path.resolve(__dirname, './src/assets/fd32fe883d9b4b6001011ddd08222ca219cd8fa0.png'),
         'figma:asset/e3eb006a26139d3bfc7b4f75f5dd31b3597f611f.png': path.resolve(__dirname, './src/assets/e3eb006a26139d3bfc7b4f75f5dd31b3597f611f.png'),
+        'figma:asset/dc2dc02c3ed0368fe4710d20e0a99be0f0ec08c4.png': path.resolve(__dirname, './src/assets/dc2dc02c3ed0368fe4710d20e0a99be0f0ec08c4.png'),
         'figma:asset/8c5665948baaa16c94c0619965087d4a147f6f9e.png': path.resolve(__dirname, './src/assets/8c5665948baaa16c94c0619965087d4a147f6f9e.png'),
         'figma:asset/7b3c6b6368a9e1f5af91351f750d8eae15307583.png': path.resolve(__dirname, './src/assets/7b3c6b6368a9e1f5af91351f750d8eae15307583.png'),
         'figma:asset/2ce2ad231a983ece19a304d93b85143c8e527534.png': path.resolve(__dirname, './src/assets/2ce2ad231a983ece19a304d93b85143c8e527534.png'),

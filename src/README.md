@@ -8,7 +8,24 @@ Plataforma web orientada a profesionales contadores que ofrece servicios de crea
 - **Sistema de Autenticación**: ✅ 90% Completo (sin verificación de email)
 - **Dashboard**: ✅ 100% Completo
 - **Sistema de Pagos**: ✅ 100% Completo (Stripe + PayPhone)
-- **Progreso Total**: 🎯 85%
+- **Editor Visual**: ✅ 95% Completo (tipo Elementor)
+- **Progreso Total**: 🎯 92%
+
+---
+
+## 🏗️ Arquitectura del Proyecto
+
+Este proyecto usa una arquitectura **Frontend + Backend separados** para máxima seguridad.
+
+### 🎨 Frontend (React + Vite)
+- **Puerto**: 3000 / 5173 (dev)
+- **Ubicación**: `/` (raíz del proyecto)
+- **Credenciales**: Solo claves públicas (`VITE_*`)
+
+### 🔐 Backend (Node.js + Express)
+- **Puerto**: 3001
+- **Ubicación**: `/server/`
+- **Credenciales**: Claves privadas (`SERVICE_ROLE_KEY`, `OPENAI_API_KEY`)
 
 ---
 
@@ -32,28 +49,85 @@ Plataforma web orientada a profesionales contadores que ofrece servicios de crea
 
 ---
 
-## 🗄️ Base de Datos
+## 📦 Instalación y Configuración
 
-### 🆕 REINICIO COMPLETO
+### Prerrequisitos
 
-**¿Quieres empezar de cero sin verificación de email?**
+- Node.js 18+
+- Cuenta de Supabase configurada
+- API Key de OpenAI (opcional, para chatbot)
 
-👉 **[Sigue estas instrucciones](./INSTRUCCIONES-REINICIO.md)**
+### Instalación Completa
 
-### 🔧 Fix Rápido (sin borrar datos)
+#### 1️⃣ **Frontend**
 
-**¿Solo quieres desactivar la verificación de email?**
+```bash
+# Clonar repositorio
+git clone [URL_DEL_REPO]
+cd landingpage-ec
 
-1. Ve al SQL Editor de Supabase
-2. Ejecuta el script: `/database/quick-fix-email-confirmation.sql`
-3. Borra localStorage
-4. Recarga la página
+# Instalar dependencias
+npm install
 
-### 📚 Documentación Completa
+# Configurar variables de entorno
+cp .env.example .env
+# Editar .env con tus credenciales PÚBLICAS
+```
 
-- [README de la Base de Datos](./database/README.md)
-- [Script de Reinicio Completo](./database/reset-database.sql)
-- [Fix Rápido de Email](./database/quick-fix-email-confirmation.sql)
+**Archivo `.env` del frontend:**
+```env
+VITE_SUPABASE_URL=https://supabase-accountants-landing.bnex.cloud
+VITE_SUPABASE_ANON_KEY=tu_anon_key_publica_aqui
+VITE_API_URL=http://localhost:3001
+```
+
+#### 2️⃣ **Backend**
+
+```bash
+# Ir a la carpeta del servidor
+cd server
+
+# Instalar dependencias
+npm install
+
+# Configurar variables de entorno
+cp .env.example .env
+# Editar .env con tus credenciales PRIVADAS
+```
+
+**Archivo `server/.env` del backend:**
+```env
+SUPABASE_URL=https://supabase-accountants-landing.bnex.cloud
+SERVICE_ROLE_KEY=tu_service_role_key_privada_aqui
+OPENAI_API_KEY=tu_openai_api_key_privada_aqui
+PORT=3001
+```
+
+#### 3️⃣ **Base de Datos**
+
+1. Ve a Supabase SQL Editor
+2. Ejecuta el script: `/database/reset-database.sql`
+3. Verifica que las tablas se crearon correctamente
+
+---
+
+## 🚀 Ejecutar el Proyecto
+
+**Terminal 1 - Backend:**
+```bash
+cd server
+npm run dev
+```
+
+**Terminal 2 - Frontend:**
+```bash
+npm run dev
+```
+
+**Abrir en el navegador:**
+```
+http://localhost:5173
+```
 
 ---
 
@@ -61,36 +135,78 @@ Plataforma web orientada a profesionales contadores que ofrece servicios de crea
 
 ```
 /
-├── App.tsx                          # Componente principal
-├── components/                      # Componentes de la aplicación
-│   ├── auth/                       # Componentes de autenticación
-│   │   ├── LoginPage.tsx
-│   │   ├── RegisterPage.tsx
-│   │   └── ProtectedRoute.tsx
-│   ├── dashboard/                  # Componentes del dashboard
-│   │   ├── DashboardLayout.tsx
-│   │   ├── DashboardHome.tsx
-│   │   ├── MyLandingPages.tsx
-│   │   └── CreateLandingPage.tsx
-│   └── landing/                    # Landing page pública
-│       ├── Hero.tsx
-│       ├── Features.tsx
-│       ├── Pricing.tsx
-│       └── Footer.tsx
-├── contexts/                        # React Context
-│   └── AuthContext.tsx             # Contexto de autenticación
-├── lib/                            # Librerías y utilidades
-│   └── supabase/                   # Configuración de Supabase
-│       ├── client.ts               # Cliente de Supabase
-│       ├── auth.ts                 # Funciones de autenticación
-│       └── types.ts                # Tipos TypeScript
+├── server/                          # 🔐 BACKEND (Node.js + Express)
+│   ├── index.js                     # Servidor principal
+│   ├── package.json                 # Dependencias del backend
+│   ├── .env.example                 # Ejemplo de variables privadas
+│   ├── .env                         # Credenciales privadas (NO SUBIR A GIT)
+│   └── README.md                    # Documentación del backend
+│
+├── src/
+│   ├── App.tsx                      # Componente principal
+│   ├── components/                  # Componentes de la aplicación
+│   │   ├── auth/                   # Autenticación
+│   │   ├── dashboard/              # Dashboard
+│   │   ├── editor/                 # Editor visual (Elementor-like)
+│   │   ├── templates/              # Plantillas editables
+│   │   └── ...
+│   ├── contexts/                    # React Context
+│   │   ├── AuthContext.tsx         # Autenticación
+│   │   └── TemplateEditorContext.tsx
+│   ├── lib/                        # Librerías
+│   │   ├── supabase/               # Cliente Supabase (frontend)
+│   │   │   ├── client.ts           # Cliente con ANON_KEY
+│   │   │   ├── auth.ts             # Llama al backend para registro
+│   │   │   └── types.ts
+│   │   └── openai/                 # Cliente OpenAI (frontend)
+│   │       ├── service.ts          # Llama al backend para chat
+│   │       └── config.ts           # Solo configuración
+│   └── vite-env.d.ts               # Tipos de variables de entorno
+│
 ├── database/                        # Scripts SQL
 │   ├── README.md
-│   ├── reset-database.sql
-│   └── quick-fix-email-confirmation.sql
-└── styles/                         # Estilos globales
-    └── globals.css
+│   ├── reset-database.sql          # Script principal
+│   └── useful-queries.sql
+│
+├── .env.example                     # Ejemplo variables PÚBLICAS
+├── .env                            # Variables PÚBLICAS (VITE_*)
+└── README.md                       # Este archivo
 ```
+
+---
+
+## 🔐 Seguridad y Arquitectura
+
+### ✅ Separación de Credenciales
+
+#### Frontend (`.env`)
+```env
+# Solo claves PÚBLICAS con prefijo VITE_
+VITE_SUPABASE_URL=...
+VITE_SUPABASE_ANON_KEY=...  # ✅ Solo lectura con RLS
+VITE_API_URL=...
+```
+
+#### Backend (`server/.env`)
+```env
+# Claves PRIVADAS (NUNCA en frontend)
+SERVICE_ROLE_KEY=...  # ⚠️ Admin - salta RLS
+OPENAI_API_KEY=...    # ⚠️ Clave privada de OpenAI
+```
+
+### 🔄 Flujos de Seguridad
+
+#### Registro de Usuario
+1. Frontend → POST `/api/auth/register` → Backend
+2. Backend usa `SERVICE_ROLE_KEY` (admin)
+3. Usuario creado sin verificación de email
+4. Frontend hace login con `ANON_KEY`
+
+#### Chat con IA
+1. Frontend → POST `/api/chat` → Backend
+2. Backend usa `OPENAI_API_KEY` (privada)
+3. Backend retorna respuesta
+4. Frontend muestra al usuario
 
 ---
 
@@ -106,61 +222,30 @@ Plataforma web orientada a profesionales contadores que ofrece servicios de crea
 
 ### Flujo de Registro
 
-1. Usuario se registra con email, contraseña y nombre completo
-2. El trigger `on_auth_user_created` crea el perfil automáticamente
-3. Usuario puede hacer login inmediatamente
-4. Se redirige al dashboard
-
-### Flujo de Login
-
-1. Usuario ingresa email y contraseña
-2. Supabase Auth valida credenciales
-3. Se obtiene el perfil del usuario
-4. Se redirige al dashboard
+1. Usuario completa formulario en frontend
+2. Frontend envía datos a `backend/api/auth/register`
+3. Backend usa Supabase Admin API con `SERVICE_ROLE_KEY`
+4. Usuario creado con `email_confirmed_at = NOW()`
+5. Trigger crea perfil automáticamente
+6. Frontend hace login automático con `ANON_KEY`
 
 ---
 
-## 📦 Instalación
+## 📡 API Endpoints (Backend)
 
-### Prerrequisitos
+### `GET /api/health`
+Health check del servidor
 
-- Node.js 18+
-- Cuenta de Supabase configurada
+### `POST /api/auth/register`
+Registro de usuarios (usa SERVICE_ROLE_KEY)
 
-### Pasos
+### `POST /api/chat`
+Chat con OpenAI (usa OPENAI_API_KEY)
 
-1. **Clonar el repositorio**
-   ```bash
-   git clone [URL_DEL_REPO]
-   cd landingpage-ec
-   ```
+### `POST /api/chat/reset`
+Reiniciar conversación
 
-2. **Instalar dependencias**
-   ```bash
-   npm install
-   ```
-
-3. **Configurar variables de entorno**
-   
-   Crea un archivo `.env` con:
-   ```env
-   VITE_SUPABASE_URL=https://supabase-accountants-landing.bnex.cloud
-   VITE_SUPABASE_ANON_KEY=tu_anon_key_aqui
-   ```
-
-4. **Configurar la base de datos**
-   
-   👉 **[Sigue las instrucciones de reinicio](./INSTRUCCIONES-REINICIO.md)**
-
-5. **Iniciar el proyecto**
-   ```bash
-   npm run dev
-   ```
-
-6. **Abrir en el navegador**
-   ```
-   http://localhost:5173
-   ```
+📖 **[Ver documentación completa del backend](./server/README.md)**
 
 ---
 
@@ -168,75 +253,71 @@ Plataforma web orientada a profesionales contadores que ofrece servicios de crea
 
 ### Probar Registro
 
-1. Ve a `/register`
-2. Completa el formulario:
-   - Email: `test@example.com`
-   - Contraseña: `Test123456!`
-   - Nombre: `Usuario de Prueba`
-3. Haz clic en "Registrarse"
+1. Asegúrate que el backend está corriendo (`cd server && npm run dev`)
+2. Ve a `/register`
+3. Completa el formulario
 4. Deberías ser redirigido al dashboard automáticamente
 
-### Probar Login
+### Probar Chat
 
-1. Ve a `/login`
-2. Ingresa las credenciales del usuario de prueba
-3. Haz clic en "Iniciar sesión"
-4. Deberías entrar al dashboard
+1. Haz clic en el widget de chat (esquina inferior derecha)
+2. Escribe un mensaje
+3. El backend llamará a OpenAI y retornará respuesta
 
 ---
 
 ## 🐛 Solución de Problemas
 
-### Error: "Database error querying schema"
+### Error: "Failed to fetch" en registro
+- ✅ Verifica que el backend esté corriendo en puerto 3001
+- ✅ Revisa que `VITE_API_URL=http://localhost:3001` en `.env`
 
-**Causa**: Problemas con las políticas RLS o triggers
+### Error: "OPENAI_API_KEY is not defined"
+- ✅ Verifica que `OPENAI_API_KEY` esté en `server/.env`
+- ✅ Reinicia el servidor backend
 
-**Solución**:
-1. Ejecuta el script de reinicio completo
-2. O ejecuta el quick-fix de confirmación de email
-
-### Error: "Email not confirmed"
-
-**Causa**: El usuario no tiene `email_confirmed_at` configurado
-
-**Solución**:
-```sql
-UPDATE auth.users 
-SET email_confirmed_at = NOW()
-WHERE email = 'tu_email@example.com';
-```
-
-### El perfil no se crea automáticamente
-
-**Causa**: El trigger `on_auth_user_created` no está funcionando
-
-**Solución**:
-1. Verifica que el trigger existe:
-   ```sql
-   SELECT * FROM pg_trigger WHERE tgname = 'on_auth_user_created';
-   ```
-2. Si no existe, ejecuta el script de reinicio
+### Error: "SERVICE_ROLE_KEY is not defined"
+- ✅ Verifica que `SERVICE_ROLE_KEY` esté en `server/.env`
+- ✅ No pongas esta clave en el `.env` del frontend
 
 ---
 
 ## 📚 Tecnologías
 
-- **Frontend**: React + TypeScript + Vite
-- **Estilos**: Tailwind CSS
-- **Autenticación**: Supabase Auth
-- **Base de Datos**: PostgreSQL (Supabase)
-- **Pagos**: Stripe + PayPhone
-- **Automatización**: N8N (planificado)
+### Frontend
+- React + TypeScript + Vite
+- Tailwind CSS
+- Supabase Client (ANON_KEY)
+
+### Backend
+- Node.js + Express
+- Supabase Admin (SERVICE_ROLE_KEY)
+- OpenAI API
+
+### Base de Datos
+- PostgreSQL (Supabase)
+- Row Level Security (RLS)
+- Triggers automáticos
+
+### Integraciones
+- Stripe + PayPhone (pagos)
+- N8N (automatización planificada)
 
 ---
 
-## 🤝 Contribuir
+## ⚠️ Reglas de Seguridad
 
-1. Fork el proyecto
-2. Crea una rama para tu feature (`git checkout -b feature/AmazingFeature`)
-3. Commit tus cambios (`git commit -m 'Add some AmazingFeature'`)
-4. Push a la rama (`git push origin feature/AmazingFeature`)
-5. Abre un Pull Request
+### ❌ NUNCA hacer:
+- Exponer `SERVICE_ROLE_KEY` en frontend
+- Exponer `OPENAI_API_KEY` en frontend
+- Subir `.env` o `server/.env` a Git
+- Usar `NODE_TLS_REJECT_UNAUTHORIZED='0'` en producción
+
+### ✅ SIEMPRE hacer:
+- Mantener credenciales privadas en backend
+- Usar variables con prefijo `VITE_` para frontend
+- Validar datos en el backend
+- Configurar SSL en producción
 
 ---
 
@@ -255,26 +336,27 @@ Para soporte o consultas sobre el proyecto, contacta al equipo de desarrollo.
 ## ✅ Checklist de Configuración Inicial
 
 - [ ] Clonar repositorio
-- [ ] Instalar dependencias (`npm install`)
-- [ ] Configurar variables de entorno (`.env`)
-- [ ] Ejecutar script de reinicio de base de datos
-- [ ] Verificar que todos los usuarios están confirmados
-- [ ] Probar registro de usuario nuevo
-- [ ] Probar login con usuario existente
-- [ ] Verificar acceso al dashboard
-- [ ] Limpiar localStorage si hay problemas
-- [ ] Revisar consola del navegador para errores
+- [ ] Instalar dependencias frontend (`npm install`)
+- [ ] Instalar dependencias backend (`cd server && npm install`)
+- [ ] Configurar `.env` del frontend (VITE_*)
+- [ ] Configurar `server/.env` del backend (SERVICE_ROLE_KEY, OPENAI_API_KEY)
+- [ ] Ejecutar script de base de datos (`reset-database.sql`)
+- [ ] Iniciar backend (`cd server && npm run dev`)
+- [ ] Iniciar frontend (`npm run dev`)
+- [ ] Probar registro de usuario
+- [ ] Probar chat con IA
+- [ ] Verificar que credenciales privadas NO están en frontend
 
 ---
 
 ## 🎯 Próximos Pasos
 
-1. ✅ Completar sistema de autenticación (sin verificación de email)
-2. ⏳ Integrar creación de landing pages
-3. ⏳ Implementar chatbot con OpenAI
-4. ⏳ Configurar automatización con N8N
-5. ⏳ Testing completo
-6. ⏳ Deployment a producción
+1. ✅ Completar sistema de autenticación con backend
+2. ✅ Integrar OpenAI con backend seguro
+3. ✅ Editor visual tipo Elementor
+4. ⏳ Guardar cambios del editor en Supabase
+5. ⏳ Despliegue a producción
+6. ⏳ Configurar N8N para automatización
 
 ---
 

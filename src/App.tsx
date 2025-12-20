@@ -24,6 +24,7 @@ import { CheckoutPage } from './components/checkout/CheckoutPage';
 import { PaymentSuccessPage } from './components/checkout/PaymentSuccessPage';
 import { PaymentCancelPage } from './components/checkout/PaymentCancelPage';
 import { NotFoundPage } from './components/NotFoundPage';
+import TestModernMinimalist from './test-modern-minimalist';
 
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
@@ -46,6 +47,9 @@ export default function App() {
                 {/* Public Routes - Everyone can access */}
                 <Route path="/" element={<LandingPage onSplashComplete={splashComplete} />} />
                 <Route path="/pricing" element={<PricingPage />} />
+                
+                {/* Template Preview Test Route */}
+                <Route path="/test/modern-minimalist" element={<TestModernMinimalist />} />
                 
                 {/* Auth Routes - Redirect to dashboard if already logged in */}
                 <Route 

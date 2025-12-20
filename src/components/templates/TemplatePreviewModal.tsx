@@ -8,12 +8,13 @@ import { PremiumTemplate } from './PremiumTemplate';
 import { CustomTemplate } from './CustomTemplate';
 import { AuditTemplate } from './AuditTemplate';
 import { ProfessionalClassicTemplate } from './ProfessionalClassicTemplate';
+import ModernMinimalistPreview from './ModernMinimalistPreview';
 
 interface TemplatePreviewModalProps {
   isOpen: boolean;
   onClose: () => void;
   templateName: string;
-  templateType: 'basic' | 'premium' | 'custom' | 'audit' | 'professional-classic';
+  templateType: 'basic' | 'premium' | 'custom' | 'audit' | 'professional-classic' | 'modern-minimalist';
 }
 
 export function TemplatePreviewModal({ 
@@ -77,7 +78,17 @@ export function TemplatePreviewModal({
         <div className="bg-gradient-to-r from-teal-600 to-cyan-600 px-6 py-4 flex items-center justify-between">
           <div>
             <h2 className="text-xl font-bold text-white">Vista Previa: {templateName}</h2>
-            <p className="text-sm text-teal-100">Plantilla {templateType === 'basic' ? 'Básica' : templateType === 'premium' ? 'Premium' : templateType === 'custom' ? 'Personalizada' : templateType === 'audit' ? 'Auditoría' : 'Profesional Clásica'}</p>
+            <p className="text-sm text-teal-100">
+              Plantilla {
+                templateType === 'basic' ? 'Básica' : 
+                templateType === 'premium' ? 'Premium' : 
+                templateType === 'custom' ? 'Personalizada' : 
+                templateType === 'audit' ? 'Auditoría' : 
+                templateType === 'professional-classic' ? 'Profesional Clásica' :
+                templateType === 'modern-minimalist' ? 'Modern Minimalist' :
+                'Desconocida'
+              }
+            </p>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -123,6 +134,7 @@ export function TemplatePreviewModal({
             {templateType === 'custom' && <CustomTemplate />}
             {templateType === 'audit' && <AuditTemplate />}
             {templateType === 'professional-classic' && <ProfessionalClassicTemplate />}
+            {templateType === 'modern-minimalist' && <ModernMinimalistPreview />}
           </div>
         </div>
       </div>

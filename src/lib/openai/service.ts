@@ -1,8 +1,13 @@
 // ============================================
-// SERVICIO DE OPENAI - API CLIENT
+// SERVICIO DE OPENAI - API CLIENT (BACKEND)
 // ============================================
 
-import { OPENAI_CONFIG, SYSTEM_PROMPT } from './config';
+import { SYSTEM_PROMPT } from './config';
+
+// URL del backend API
+const API_URL = 
+  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL) || 
+  'http://localhost:3001';
 
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant';
@@ -20,14 +25,9 @@ export interface ChatCompletionResponse {
 // ============================================
 
 class OpenAIService {
-  private apiKey: string;
-  private model: string;
   private conversationHistory: ChatMessage[] = [];
 
   constructor() {
-    this.apiKey = OPENAI_CONFIG.apiKey;
-    this.model = OPENAI_CONFIG.model;
-    
     // Inicializar con el prompt del sistema
     this.conversationHistory = [
       {
@@ -38,24 +38,16 @@ class OpenAIService {
   }
 
   /**
-   * Verificar si la API key está configurada
+   * Verificar si el backend está configurado
    */
   isConfigured(): boolean {
-    return !!this.apiKey && this.apiKey.length > 0;
+    return true; // El backend maneja la configuración
   }
 
   /**
    * Enviar mensaje al chatbot y obtener respuesta
    */
   async sendMessage(userMessage: string): Promise<ChatCompletionResponse> {
-    // Validar API key
-    if (!this.isConfigured()) {
-      return {
-        success: false,
-        error: 'API key de OpenAI no configurada. Por favor, configura VITE_OPENAI_API_KEY en tu archivo .env',
-      };
-    }
-
     // Validar mensaje
     if (!userMessage || userMessage.trim().length === 0) {
       return {
@@ -71,44 +63,25 @@ class OpenAIService {
         content: userMessage.trim(),
       });
 
-      // Llamar a la API de OpenAI
-      const response = await fetch(OPENAI_CONFIG.apiUrl, {
+      // ✅ Llamar al backend que tiene la API key segura
+      const response = await fetch(`${API_URL}/api/chat`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${this.apiKey}`,
         },
         body: JSON.stringify({
-          model: this.model,
           messages: this.conversationHistory,
-          max_tokens: OPENAI_CONFIG.maxTokens,
-          temperature: OPENAI_CONFIG.temperature,
         }),
       });
 
       // Verificar respuesta
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        console.error('OpenAI API Error:', errorData);
-        
-        // Manejar errores específicos
-        if (response.status === 401) {
-          return {
-            success: false,
-            error: 'API key inválida. Verifica tu configuración.',
-          };
-        }
-        
-        if (response.status === 429) {
-          return {
-            success: false,
-            error: 'Límite de uso excedido. Intenta de nuevo en unos momentos.',
-          };
-        }
+        console.error('Backend API Error:', errorData);
         
         return {
           success: false,
-          error: `Error de API: ${response.status} - ${response.statusText}`,
+          error: errorData.error || `Error de API: ${response.status} - ${response.statusText}`,
         };
       }
 
@@ -116,7 +89,7 @@ class OpenAIService {
       const data = await response.json();
       
       // Extraer mensaje del asistente
-      const assistantMessage = data.choices?.[0]?.message?.content;
+      const assistantMessage = data.message;
       
       if (!assistantMessage) {
         return {
@@ -149,7 +122,7 @@ class OpenAIService {
       
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Error desconocido al conectar con OpenAI',
+        error: error instanceof Error ? error.message : 'Error desconocido al conectar con el servidor',
       };
     }
   }
@@ -157,7 +130,17 @@ class OpenAIService {
   /**
    * Reiniciar la conversación
    */
-  resetConversation(): void {
+  async resetConversation(): Promise<void> {
+    try {
+      // Llamar al endpoint de reset del backend
+      await fetch(`${API_URL}/api/chat/reset`, {
+        method: 'POST',
+      });
+    } catch (error) {
+      console.error('Error resetting conversation:', error);
+    }
+
+    // Reiniciar historial local
     this.conversationHistory = [
       {
         role: 'system',

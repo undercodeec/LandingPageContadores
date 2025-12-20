@@ -1,6 +1,6 @@
 import { Upload } from 'lucide-react';
 import { EditableTextWithControls } from '../../editor/EditableTextWithControls';
-import { EditableImageWithControls } from '../../editor/EditableImageWithControls';
+import { EditableBackgroundImage } from '../../editor/EditableBackgroundImage';
 import { EditableColor } from '../../editor/EditableColor';
 import { EditableButtonWithControls } from '../../editor/EditableButtonWithControls';
 import { EditableText } from '../../editor/EditableText';
@@ -15,9 +15,9 @@ export function HeroSection() {
       <section id="inicio" className="relative h-[600px] lg:h-[700px] flex items-center justify-center overflow-hidden">
         {/* Background Image with Overlay */}
         <div className="absolute inset-0">
-          <EditableImageWithControls
+          <EditableBackgroundImage
             id="hero-background"
-            defaultUrl="https://images.unsplash.com/photo-1699441206677-40330fa8e393?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxjaXR5JTIwc2t5bGluZSUyMHN1bnNldCUyMGJ1c2luZXNzfGVufDF8fHx8MTc2NTkxMDI0N3ww&ixlib=rb-4.1.0&q=80&w=1080"
+            defaultUrl="https://www.wya.cl/wp-content/uploads/2024/08/iStock-950986656-1030x687.jpg"
             alt="Hero background"
             className="w-full h-full object-cover"
           />

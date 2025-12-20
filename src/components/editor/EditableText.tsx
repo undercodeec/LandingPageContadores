@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useTemplateEditor } from '../../contexts/TemplateEditorContext';
 import { Edit2, Check, X, Type, Palette, AlignLeft, AlignCenter, AlignRight, AlignJustify } from 'lucide-react';
 import { EditableElementWrapper } from './EditableElementWrapper';
@@ -25,7 +26,16 @@ export function EditableText({
   const { editMode, getTextContent, updateText, getTextStyle, updateTextStyle, isElementDeleted } = useTemplateEditor();
   const [isEditing, setIsEditing] = useState(false);
   const [showStylePanel, setShowStylePanel] = useState(false);
+  
+  // Estados para posicionamiento y arrastre del panel
+  const [position, setPosition] = useState({ x: 0, y: 0 });
+  const [isPositioned, setIsPositioned] = useState(false); // Nuevo estado
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  
   const contentRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const content = getTextContent(id, defaultContent);
   const textStyle = getTextStyle(id);
@@ -37,6 +47,65 @@ export function EditableText({
     fontWeight: textStyle.fontWeight,
     textAlign: textStyle.textAlign,
   };
+
+  // Calcular posición inicial del panel
+  useEffect(() => {
+    if (showStylePanel && containerRef.current) {
+      setIsPositioned(false); // Reset al abrir
+      
+      const rect = containerRef.current.getBoundingClientRect();
+      const viewportHeight = window.innerHeight;
+      const viewportWidth = window.innerWidth;
+      
+      const panelWidth = 320;
+      const panelHeight = 500; // Altura estimada del panel
+      
+      // Intentar posicionar a la derecha del elemento
+      let initialX = rect.right + 12;
+      let initialY = rect.top;
+      
+      // Si se sale por la derecha, posicionar a la izquierda
+      if (initialX + panelWidth > viewportWidth) {
+        initialX = rect.left - panelWidth - 12;
+      }
+      
+      // Si aún se sale por la izquierda, centrar horizontalmente
+      if (initialX < 10) {
+        initialX = (viewportWidth - panelWidth) / 2;
+      }
+      
+      // Ajustar verticalmente si se sale de la pantalla
+      if (initialY + panelHeight > viewportHeight) {
+        initialY = viewportHeight - panelHeight - 20;
+      }
+      
+      // Asegurar que no se salga por arriba
+      if (initialY < 10) {
+        initialY = 10;
+      }
+      
+      setPosition({ x: initialX, y: initialY });
+      
+      // Marcar como posicionado después de calcular
+      setTimeout(() => setIsPositioned(true), 0);
+    }
+  }, [showStylePanel]);
+
+  // Cerrar panel al hacer clic fuera
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (isDragging) return;
+      if (panelRef.current && !panelRef.current.contains(event.target as Node) &&
+          containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setShowStylePanel(false);
+      }
+    };
+
+    if (showStylePanel) {
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => document.removeEventListener('mousedown', handleClickOutside);
+    }
+  }, [showStylePanel, isDragging]);
 
   const handleStartEdit = () => {
     if (!editMode) return;
@@ -104,6 +173,50 @@ export function EditableText({
     setShowStylePanel(!showStylePanel);
   };
 
+  // Manejo del arrastre
+  const handleDragStart = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (panelRef.current) {
+      setIsDragging(true);
+      setDragOffset({
+        x: e.clientX - position.x,
+        y: e.clientY - position.y
+      });
+    }
+  };
+
+  const handleDragMove = (e: MouseEvent) => {
+    if (isDragging) {
+      e.preventDefault();
+      const newX = e.clientX - dragOffset.x;
+      const newY = e.clientY - dragOffset.y;
+      
+      setPosition({ x: newX, y: newY });
+    }
+  };
+
+  const handleDragEnd = () => {
+    setIsDragging(false);
+  };
+
+  // Agregar/remover event listeners para arrastre
+  useEffect(() => {
+    if (isDragging) {
+      document.body.style.cursor = 'grabbing';
+      document.body.style.userSelect = 'none';
+      
+      document.addEventListener('mousemove', handleDragMove);
+      document.addEventListener('mouseup', handleDragEnd);
+      
+      return () => {
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+        document.removeEventListener('mousemove', handleDragMove);
+        document.removeEventListener('mouseup', handleDragEnd);
+      };
+    }
+  }, [isDragging, dragOffset, position]);
+
   if (!editMode) {
     // En modo no-edición, renderizar normalmente con href si es un enlace
     const props = Tag === 'a' && href ? { href } : {};
@@ -112,6 +225,7 @@ export function EditableText({
 
   return (
     <div 
+      ref={containerRef}
       className="relative group" 
       onClick={(e) => {
         e.stopPropagation();
@@ -168,7 +282,7 @@ export function EditableText({
 
       {/* Edit Indicator */}
       {editMode && !isEditing && (
-        <div className="absolute -top-2 -right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
+        <div className="absolute -top-2 -right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1 z-10">
           <span
             onClick={toggleStylePanel}
             onMouseDown={(e) => {
@@ -194,10 +308,24 @@ export function EditableText({
         </div>
       )}
 
-      {/* Style Panel */}
-      {showStylePanel && (
-        <div className="absolute -top-2 right-0 bg-white shadow-2xl rounded-lg p-4 border border-gray-200 z-[9999] min-w-[280px]">
-          <div className="flex items-center justify-between mb-3 pb-2 border-b border-gray-200">
+      {/* Style Panel con Portal */}
+      {showStylePanel && createPortal(
+        <div 
+          ref={panelRef}
+          className="fixed bg-white shadow-2xl rounded-lg border border-gray-200 z-[99999] min-w-[320px] max-h-[80vh] overflow-y-auto transition-opacity duration-200"
+          onClick={(e) => e.stopPropagation()}
+          style={{ 
+            left: `${position.x}px`, 
+            top: `${position.y}px`,
+            cursor: isDragging ? 'grabbing' : 'default',
+            opacity: isPositioned ? 1 : 0
+          }}
+        >
+          {/* Título arrastrable */}
+          <div 
+            className="flex items-center justify-between p-4 pb-2 border-b border-gray-200 cursor-grab active:cursor-grabbing select-none bg-gradient-to-r from-purple-50 to-purple-100 rounded-t-lg"
+            onMouseDown={handleDragStart}
+          >
             <h4 className="font-semibold text-gray-900 flex items-center gap-2">
               <Palette size={16} className="text-purple-500" />
               Estilos de Texto
@@ -205,12 +333,13 @@ export function EditableText({
             <button
               onClick={toggleStylePanel}
               className="text-gray-400 hover:text-gray-600"
+              onMouseDown={(e) => e.stopPropagation()}
             >
               <X size={16} />
             </button>
           </div>
 
-          <div className="space-y-3">
+          <div className="p-4 space-y-3">
             {/* Font Size */}
             <div>
               <label className="block text-xs font-medium text-gray-700 mb-1">
@@ -346,7 +475,8 @@ export function EditableText({
               Restaurar estilos
             </button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Edit Controls */}

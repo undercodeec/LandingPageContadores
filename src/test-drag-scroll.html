@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Test Auto-Scroll Nativo</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      min-height: 300vh; /* Página muy larga para permitir scroll */
+      background: linear-gradient(to bottom, #f0f0f0, #e0e0e0);
+    }
+    
+    .draggable {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 30px;
+      margin: 20px;
+      border-radius: 12px;
+      cursor: move;
+      font-size: 18px;
+      font-weight: bold;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
+    
+    .info {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      max-width: 300px;
+      z-index: 1000;
+    }
+    
+    .marker {
+      position: fixed;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: red;
+      z-index: 999;
+    }
+    
+    #top-marker {
+      top: 100px;
+    }
+    
+    #bottom-marker {
+      bottom: 100px;
+    }
+  </style>
+</head>
+<body>
+  <div class="info">
+    <h3>🧪 Test de Auto-Scroll Nativo</h3>
+    <p><strong>Instrucciones:</strong></p>
+    <ol>
+      <li>Arrastra el elemento morado</li>
+      <li>Mueve el cursor cerca de las líneas rojas (arriba o abajo)</li>
+      <li>Observa si la página hace scroll automáticamente</li>
+    </ol>
+    <p><strong>Resultado esperado:</strong></p>
+    <p>Si la página hace scroll automáticamente = Es comportamiento nativo del navegador</p>
+  </div>
+
+  <!-- Marcadores visuales -->
+  <div id="top-marker" class="marker"></div>
+  <div id="bottom-marker" class="marker"></div>
+
+  <h1>Arrastra el elemento de abajo 👇</h1>
+  
+  <div class="draggable" draggable="true">
+    🎯 ELEMENTO ARRASTRABLE
+    <br>
+    <small>Muéveme cerca de los bordes superior/inferior</small>
+  </div>
+
+  <div style="height: 500px; background: rgba(255,255,255,0.5); margin: 20px; padding: 20px; border-radius: 8px;">
+    <h2>Zona de scroll 1</h2>
+    <p>Contenido de prueba...</p>
+  </div>
+
+  <div style="height: 500px; background: rgba(255,255,255,0.3); margin: 20px; padding: 20px; border-radius: 8px;">
+    <h2>Zona de scroll 2</h2>
+    <p>Más contenido...</p>
+  </div>
+
+  <div style="height: 500px; background: rgba(255,255,255,0.5); margin: 20px; padding: 20px; border-radius: 8px;">
+    <h2>Zona de scroll 3</h2>
+    <p>Aún más contenido...</p>
+  </div>
+
+  <div style="height: 500px; background: rgba(255,255,255,0.3); margin: 20px; padding: 20px; border-radius: 8px;">
+    <h2>Zona de scroll 4</h2>
+    <p>Final del contenido...</p>
+  </div>
+
+  <script>
+    const draggable = document.querySelector('.draggable');
+    
+    draggable.addEventListener('dragstart', (e) => {
+      console.log('🚀 Drag iniciado');
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    
+    draggable.addEventListener('drag', (e) => {
+      // Detectar posición del cursor
+      const viewportHeight = window.innerHeight;
+      const mouseY = e.clientY;
+      
+      // Mostrar en consola cuando está cerca de los bordes
+      if (mouseY > viewportHeight - 100) {
+        console.log('⬇️ CURSOR CERCA DEL BORDE INFERIOR - Debería hacer auto-scroll hacia ABAJO');
+      } else if (mouseY < 100) {
+        console.log('⬆️ CURSOR CERCA DEL BORDE SUPERIOR - Debería hacer auto-scroll hacia ARRIBA');
+      }
+    });
+    
+    draggable.addEventListener('dragend', (e) => {
+      console.log('🏁 Drag finalizado');
+    });
+  </script>
+</body>
+</html>

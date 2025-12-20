@@ -1,6 +1,11 @@
 import { supabase, handleSupabaseError } from './client';
 import type { ProfileInsert } from './types';
 
+// URL del backend API
+const API_URL = 
+  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL) || 
+  'http://localhost:3001';
+
 // Tipos para las funciones de autenticación
 export interface LoginCredentials {
   email: string;
@@ -25,22 +30,28 @@ export interface UpdatePasswordData {
 // Registro de nuevo usuario
 export async function signUp(data: RegisterData) {
   try {
-    // 1. Crear usuario en Supabase Auth (el trigger creará el perfil automáticamente)
-    const { data: authData, error: authError } = await supabase.auth.signUp({
-      email: data.email,
-      password: data.password,
-      options: {
-        data: {
-          full_name: data.fullName,
-          business_name: data.businessName || '',
-        },
+    // ✅ Llamar al backend para crear usuario con SERVICE_ROLE_KEY
+    // Esto evita exponer la clave privada en el frontend
+    const response = await fetch(`${API_URL}/api/auth/register`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
       },
+      body: JSON.stringify({
+        email: data.email,
+        password: data.password,
+        fullName: data.fullName,
+        businessName: data.businessName || '',
+      }),
     });
 
-    if (authError) throw authError;
-    if (!authData.user) throw new Error('No se pudo crear el usuario');
+    const result = await response.json();
 
-    // 2. Intentar hacer login inmediatamente (sin verificación de email)
+    if (!response.ok) {
+      throw new Error(result.error || 'Error al registrar usuario');
+    }
+
+    // 2. Hacer login automático con las credenciales
     const { data: loginData, error: loginError } = await supabase.auth.signInWithPassword({
       email: data.email,
       password: data.password,
@@ -48,24 +59,23 @@ export async function signUp(data: RegisterData) {
 
     if (loginError) {
       console.warn('Login automático falló, pero el usuario fue creado:', loginError.message);
-      // Si el login falla, aún retornamos éxito porque el usuario fue creado
       return {
         success: true,
-        user: authData.user,
-        session: authData.session,
-        requiresLogin: true, // Indicar que debe hacer login manual
+        user: result.user,
+        session: null,
+        requiresLogin: true,
       };
     }
 
     return {
       success: true,
-      user: authData.user,
+      user: result.user,
       session: loginData.session,
     };
   } catch (error: any) {
     return {
       success: false,
-      error: handleSupabaseError(error),
+      error: error.message || handleSupabaseError(error),
     };
   }
 }

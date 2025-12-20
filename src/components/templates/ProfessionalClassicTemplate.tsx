@@ -1,5 +1,11 @@
 import { Phone, Mail, FileText, BarChart3, Calculator, Users, Building2, TrendingUp, FileCheck, Briefcase, HelpCircle, Send, MapPin, Clock, Home, ChevronDown, ChevronUp, MessageCircle } from 'lucide-react';
 import { useState } from 'react';
+import personaIcon from 'figma:asset/e3eb006a26139d3bfc7b4f75f5dd31b3597f611f.png';
+import empresasIcon from 'figma:asset/8c5665948baaa16c94c0619965087d4a147f6f9e.png';
+import auditoriaIcon from 'figma:asset/7b3c6b6368a9e1f5af91351f750d8eae15307583.png';
+import legalesIcon from 'figma:asset/1752777d5b03629391190a6c6f02b14758212591.png';
+import devolucionIcon from 'figma:asset/2ce2ad231a983ece19a304d93b85143c8e527534.png';
+import superciasIcon from 'figma:asset/fd32fe883d9b4b6001011ddd08222ca219cd8fa0.png';
 
 export function ProfessionalClassicTemplate() {
   const [expandedService, setExpandedService] = useState<number | null>(null);
@@ -66,7 +72,7 @@ export function ProfessionalClassicTemplate() {
         <div 
           className="absolute inset-0 bg-cover bg-center"
           style={{
-            backgroundImage: `url('https://images.unsplash.com/photo-1699441206677-40330fa8e393?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxjaXR5JTIwc2t5bGluZSUyMHN1bnNldCUyMGJ1c2luZXNzfGVufDF8fHx8MTc2NTkxMDI0N3ww&ixlib=rb-4.1.0&q=80&w=1080')`
+            backgroundImage: `url('https://www.wya.cl/wp-content/uploads/2024/08/iStock-950986656-1030x687.jpg')`
           }}
         >
           <div className="absolute inset-0 bg-[#1a3a52]/70"></div>
@@ -120,211 +126,189 @@ export function ProfessionalClassicTemplate() {
       </section>
 
       {/* Services Section */}
-      <section id="servicios" className="py-16 bg-gray-50">
+      <section id="servicios" className="py-16 bg-gradient-to-br from-slate-100 to-blue-50">
         <div className="max-w-7xl mx-auto px-4">
-          <div className="grid md:grid-cols-2 gap-8">
-            {/* Services For Individuals */}
-            <div className="bg-white rounded-lg shadow-md p-8 transition-all duration-300">
-              <div className="flex items-start gap-4 mb-4">
-                <div className="w-16 h-16 bg-blue-500 rounded-full flex items-center justify-center flex-shrink-0">
-                  <Users className="w-8 h-8 text-white" />
-                </div>
-                <div className="flex-1">
-                  <h3 className="text-2xl font-bold text-gray-900 mb-2">Servicios Para Individuos</h3>
-                  <p className="text-gray-600 mb-3">
-                    Ofrecemos servicios contables integrales y confiables para individuos.
-                  </p>
-                  <button
-                    onClick={() => toggleService(1)}
-                    className="text-blue-600 hover:text-blue-800 font-medium flex items-center gap-2 transition-colors"
-                  >
-                    {expandedService === 1 ? (
-                      <>Ver menos <ChevronUp size={16} /></>
-                    ) : (
-                      <>Leer más <ChevronDown size={16} /></>
-                    )}
-                  </button>
-                </div>
+          <div className="grid md:grid-cols-3 gap-6">
+            {/* Persona */}
+            <div className="bg-gradient-to-br from-[#1a2c5b] to-[#2d4a8c] rounded-2xl shadow-xl p-8 text-white transform hover:scale-105 transition-all duration-300">
+              <div className="flex flex-col items-center mb-6">
+                <img
+                  src={personaIcon}
+                  alt="Persona"
+                  className="w-24 h-24 object-contain mb-4"
+                />
+                <h3 className="text-2xl font-bold text-center">Persona</h3>
               </div>
-              
-              {/* Contenido expandible */}
-              <div
-                className={`overflow-hidden transition-all duration-500 ease-in-out ${
-                  expandedService === 1 ? 'max-h-[500px] opacity-100 mt-4' : 'max-h-0 opacity-0'
-                }`}
-              >
-                <div className="pt-4 border-t border-gray-200 space-y-3">
-                  <p className="text-gray-700">
-                    <strong className="text-gray-900">Declaración de Impuestos Personal:</strong> Maximizamos sus deducciones 
-                    y aseguramos el cumplimiento total con las regulaciones del SRI.
-                  </p>
-                  <p className="text-gray-700">
-                    <strong className="text-gray-900">Planificación Financiera:</strong> Estrategias personalizadas para 
-                    alcanzar sus metas financieras a corto y largo plazo.
-                  </p>
-                  <p className="text-gray-700">
-                    <strong className="text-gray-900">Asesoría de Inversiones:</strong> Orientación experta para optimizar 
-                    su cartera de inversiones y reducir su carga tributaria.
-                  </p>
-                  <p className="text-gray-700">
-                    <strong className="text-gray-900">Representación ante el SRI:</strong> Le defendemos en auditorías 
-                    y procesos de revisión tributaria.
-                  </p>
-                </div>
-              </div>
+              <p className="text-blue-100 text-center mb-4">
+                Servicios contables y tributarios personalizados.
+              </p>
+              <ul className="space-y-2 text-sm">
+                <li className="flex items-start gap-2">
+                  <span className="text-blue-300 mt-1">•</span>
+                  <span className="text-white">Declaraciones mensuales</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-blue-300 mt-1">•</span>
+                  <span className="text-white">Contabilidad laboral</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-blue-300 mt-1">•</span>
+                  <span className="text-white">Declaraciones por tercera edad o discapacidad</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-blue-300 mt-1">•</span>
+                  <span className="text-white">Devolución de impuestos</span>
+                </li>
+              </ul>
             </div>
 
-            {/* Business Services */}
-            <div className="bg-white rounded-lg shadow-md p-8 transition-all duration-300">
-              <div className="flex items-start gap-4 mb-4">
-                <div className="w-16 h-16 bg-blue-600 rounded-full flex items-center justify-center flex-shrink-0">
-                  <Building2 className="w-8 h-8 text-white" />
-                </div>
-                <div className="flex-1">
-                  <h3 className="text-2xl font-bold text-gray-900 mb-2">Servicios Empresariales</h3>
-                  <p className="text-gray-600 mb-3">
-                    Liberamos su valioso tiempo para que pueda volver a lo que hace mejor, administrar su negocio.
-                  </p>
-                  <button
-                    onClick={() => toggleService(2)}
-                    className="text-blue-600 hover:text-blue-800 font-medium flex items-center gap-2 transition-colors"
-                  >
-                    {expandedService === 2 ? (
-                      <>Ver menos <ChevronUp size={16} /></>
-                    ) : (
-                      <>Leer más <ChevronDown size={16} /></>
-                    )}
-                  </button>
-                </div>
+            {/* Empresas */}
+            <div className="bg-gradient-to-br from-[#1a2c5b] to-[#2d4a8c] rounded-2xl shadow-xl p-8 text-white transform hover:scale-105 transition-all duration-300">
+              <div className="flex flex-col items-center mb-6">
+                <img
+                  src={empresasIcon}
+                  alt="Empresas"
+                  className="w-24 h-24 object-contain mb-4"
+                />
+                <h3 className="text-2xl font-bold text-center">Empresas</h3>
               </div>
-              
-              {/* Contenido expandible */}
-              <div
-                className={`overflow-hidden transition-all duration-500 ease-in-out ${
-                  expandedService === 2 ? 'max-h-[500px] opacity-100 mt-4' : 'max-h-0 opacity-0'
-                }`}
-              >
-                <div className="pt-4 border-t border-gray-200 space-y-3">
-                  <p className="text-gray-700">
-                    <strong className="text-gray-900">Contabilidad Corporativa:</strong> Gestión completa de sus libros 
-                    contables con reportes mensuales detallados y análisis financiero.
-                  </p>
-                  <p className="text-gray-700">
-                    <strong className="text-gray-900">Nómina y Beneficios:</strong> Procesamiento de nómina, cálculo de 
-                    beneficios sociales y cumplimiento de obligaciones laborales.
-                  </p>
-                  <p className="text-gray-700">
-                    <strong className="text-gray-900">Estados Financieros:</strong> Preparación de balances, estados de 
-                    resultados y flujos de efectivo conforme a NIIF.
-                  </p>
-                  <p className="text-gray-700">
-                    <strong className="text-gray-900">Consultoría Estratégica:</strong> Análisis de costos, rentabilidad 
-                    y proyecciones para la toma de decisiones informadas.
-                  </p>
-                </div>
-              </div>
+              <p className="text-blue-100 text-center mb-4">
+                Optimiza tus impuestos y mantén tu contabilidad personal al día. Servicios:
+              </p>
+              <ul className="space-y-2 text-sm">
+                <li className="flex items-start gap-2">
+                  <span className="text-blue-300 mt-1">•</span>
+                  <span className="text-white">Declaraciones de impuestos</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-blue-300 mt-1">•</span>
+                  <span className="text-white">Declaraciones por tercera edad o discapacidad</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-blue-300 mt-1">•</span>
+                  <span className="text-white">Contabilidad laboral individual</span>
+                </li>
+              </ul>
             </div>
 
-            {/* Tax Services */}
-            <div className="bg-white rounded-lg shadow-md p-8 transition-all duration-300">
-              <div className="flex items-start gap-4 mb-4">
-                <div className="w-16 h-16 bg-blue-500 rounded-full flex items-center justify-center flex-shrink-0">
-                  <Calculator className="w-8 h-8 text-white" />
-                </div>
-                <div className="flex-1">
-                  <h3 className="text-2xl font-bold text-gray-900 mb-2">Servicios Tributarios</h3>
-                  <p className="text-gray-600 mb-3">
-                    Brindamos soluciones tributarias muy eficientes, efectivas y de manera oportuna.
-                  </p>
-                  <button
-                    onClick={() => toggleService(3)}
-                    className="text-blue-600 hover:text-blue-800 font-medium flex items-center gap-2 transition-colors"
-                  >
-                    {expandedService === 3 ? (
-                      <>Ver menos <ChevronUp size={16} /></>
-                    ) : (
-                      <>Leer más <ChevronDown size={16} /></>
-                    )}
-                  </button>
-                </div>
+            {/* Auditoría Externa */}
+            <div className="bg-gradient-to-br from-[#1a2c5b] to-[#2d4a8c] rounded-2xl shadow-xl p-8 text-white transform hover:scale-105 transition-all duration-300">
+              <div className="flex flex-col items-center mb-6">
+                <img
+                  src={auditoriaIcon}
+                  alt="Auditoría Externa"
+                  className="w-24 h-24 object-contain mb-4"
+                />
+                <h3 className="text-2xl font-bold text-center">Auditoría Externa</h3>
               </div>
-              
-              {/* Contenido expandible */}
-              <div
-                className={`overflow-hidden transition-all duration-500 ease-in-out ${
-                  expandedService === 3 ? 'max-h-[500px] opacity-100 mt-4' : 'max-h-0 opacity-0'
-                }`}
-              >
-                <div className="pt-4 border-t border-gray-200 space-y-3">
-                  <p className="text-gray-700">
-                    <strong className="text-gray-900">Declaraciones Mensuales:</strong> IVA, Retenciones en la Fuente, 
-                    ICE y otros impuestos presentados a tiempo sin errores.
-                  </p>
-                  <p className="text-gray-700">
-                    <strong className="text-gray-900">Impuesto a la Renta:</strong> Optimización de su carga tributaria 
-                    mediante deducciones legales y créditos fiscales disponibles.
-                  </p>
-                  <p className="text-gray-700">
-                    <strong className="text-gray-900">Planificación Fiscal:</strong> Estrategias proactivas para minimizar 
-                    impuestos y maximizar beneficios dentro del marco legal.
-                  </p>
-                  <p className="text-gray-700">
-                    <strong className="text-gray-900">Auditorías Tributarias:</strong> Acompañamiento profesional en 
-                    procesos de fiscalización del SRI.
-                  </p>
-                </div>
-              </div>
+              <p className="text-blue-100 text-center mb-4">
+                Cumple con la Superintendencia de Compañías sin complicaciones.
+              </p>
+              <ul className="space-y-2 text-sm">
+                <li className="flex items-start gap-2">
+                  <span className="text-blue-300 mt-1">•</span>
+                  <span className="text-white">Auditoría externa e interna</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-blue-300 mt-1">•</span>
+                  <span className="text-white">Auditoría de inventarios</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-blue-300 mt-1">•</span>
+                  <span className="text-white">Informes de cumplimiento</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-blue-300 mt-1">•</span>
+                  <span className="text-white">Certificaciones contables</span>
+                </li>
+              </ul>
             </div>
 
-            {/* QuickBooks Services */}
-            <div className="bg-white rounded-lg shadow-md p-8 transition-all duration-300">
-              <div className="flex items-start gap-4 mb-4">
-                <div className="w-16 h-16 bg-blue-600 rounded-full flex items-center justify-center flex-shrink-0">
-                  <BarChart3 className="w-8 h-8 text-white" />
-                </div>
-                <div className="flex-1">
-                  <h3 className="text-2xl font-bold text-gray-900 mb-2">Servicios de Software Contable</h3>
-                  <p className="text-gray-600 mb-3">
-                    QuickBooks es el mejor software de contabilidad pequeño a mediano para su empresa.
-                  </p>
-                  <button
-                    onClick={() => toggleService(4)}
-                    className="text-blue-600 hover:text-blue-800 font-medium flex items-center gap-2 transition-colors"
-                  >
-                    {expandedService === 4 ? (
-                      <>Ver menos <ChevronUp size={16} /></>
-                    ) : (
-                      <>Leer más <ChevronDown size={16} /></>
-                    )}
-                  </button>
-                </div>
+            {/* Legales */}
+            <div className="bg-gradient-to-br from-[#1a2c5b] to-[#2d4a8c] rounded-2xl shadow-xl p-8 text-white transform hover:scale-105 transition-all duration-300">
+              <div className="flex flex-col items-center mb-6">
+                <img
+                  src={legalesIcon}
+                  alt="Legales"
+                  className="w-24 h-24 object-contain mb-4"
+                />
+                <h3 className="text-2xl font-bold text-center">Legales</h3>
               </div>
-              
-              {/* Contenido expandible */}
-              <div
-                className={`overflow-hidden transition-all duration-500 ease-in-out ${
-                  expandedService === 4 ? 'max-h-[500px] opacity-100 mt-4' : 'max-h-0 opacity-0'
-                }`}
-              >
-                <div className="pt-4 border-t border-gray-200 space-y-3">
-                  <p className="text-gray-700">
-                    <strong className="text-gray-900">Implementación de QuickBooks:</strong> Configuración completa 
-                    adaptada a las necesidades específicas de su negocio.
-                  </p>
-                  <p className="text-gray-700">
-                    <strong className="text-gray-900">Capacitación Personalizada:</strong> Entrenamiento para su equipo 
-                    en el uso efectivo de todas las funcionalidades del software.
-                  </p>
-                  <p className="text-gray-700">
-                    <strong className="text-gray-900">Soporte Técnico:</strong> Asistencia continua para resolver dudas 
-                    y optimizar el uso del sistema contable.
-                  </p>
-                  <p className="text-gray-700">
-                    <strong className="text-gray-900">Integración con Otros Sistemas:</strong> Conectamos QuickBooks 
-                    con su sistema de facturación, inventario y punto de venta.
-                  </p>
-                </div>
+              <p className="text-blue-100 text-center mb-4">
+                Trámites legales contables sin enredos.
+              </p>
+              <ul className="space-y-2 text-sm">
+                <li className="flex items-start gap-2">
+                  <span className="text-blue-300 mt-1">•</span>
+                  <span className="text-white">Constitución de empresas</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-blue-300 mt-1">•</span>
+                  <span className="text-white">Reformas societarias</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-blue-300 mt-1">•</span>
+                  <span className="text-white">Disolución y cierre de RUC</span>
+                </li>
+              </ul>
+            </div>
+
+            {/* Devolución de Impuestos */}
+            <div className="bg-gradient-to-br from-[#1a2c5b] to-[#2d4a8c] rounded-2xl shadow-xl p-8 text-white transform hover:scale-105 transition-all duration-300">
+              <div className="flex flex-col items-center mb-6">
+                <img
+                  src={devolucionIcon}
+                  alt="Devolución de Impuestos"
+                  className="w-24 h-24 object-contain mb-4"
+                />
+                <h3 className="text-2xl font-bold text-center">Devolución de Impuestos</h3>
               </div>
+              <p className="text-blue-100 text-center mb-4">
+                Recupera lo que el SRI te debe.
+              </p>
+              <ul className="space-y-2 text-sm">
+                <li className="flex items-start gap-2">
+                  <span className="text-blue-300 mt-1">•</span>
+                  <span className="text-white">Devolución por impuesto a la renta</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-blue-300 mt-1">•</span>
+                  <span className="text-white">Devolución por IVA</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-blue-300 mt-1">•</span>
+                  <span className="text-white">Gestión de devoluciones por tercera edad o discapacidad</span>
+                </li>
+              </ul>
+            </div>
+
+            {/* Supercias */}
+            <div className="bg-gradient-to-br from-[#1a2c5b] to-[#2d4a8c] rounded-2xl shadow-xl p-8 text-white transform hover:scale-105 transition-all duration-300">
+              <div className="flex flex-col items-center mb-6">
+                <img
+                  src={superciasIcon}
+                  alt="Supercias"
+                  className="w-24 h-24 object-contain mb-4"
+                />
+                <h3 className="text-2xl font-bold text-center">Supercias</h3>
+              </div>
+              <p className="text-blue-100 text-center mb-4">
+                Evita multas con tus obligaciones ante la Superintendencia.
+              </p>
+              <ul className="space-y-2 text-sm">
+                <li className="flex items-start gap-2">
+                  <span className="text-blue-300 mt-1">•</span>
+                  <span className="text-white">Presentación de estados financieros</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-blue-300 mt-1">•</span>
+                  <span className="text-white">Balances iniciales</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-blue-300 mt-1">•</span>
+                  <span className="text-white">Revisión de cumplimiento</span>
+                </li>
+              </ul>
             </div>
           </div>
         </div>
@@ -478,23 +462,7 @@ export function ProfessionalClassicTemplate() {
               </div>
 
               {/* Quick Contact Button */}
-              <div className="bg-gradient-to-r from-blue-600 to-blue-500 rounded-lg shadow-md p-6 text-white">
-                <h3 className="text-xl font-bold mb-2">¿Necesita una Consulta Urgente?</h3>
-                <p className="mb-4 text-blue-50">
-                  Contáctenos por WhatsApp y le responderemos de inmediato.
-                </p>
-                <button
-                  onClick={() => {
-                    const phoneNumber = '593999999999';
-                    const message = encodeURIComponent('Hola, necesito una consulta urgente sobre servicios contables.');
-                    window.open(`https://wa.me/${phoneNumber}?text=${message}`, '_blank');
-                  }}
-                  className="w-full px-6 py-3 bg-white text-blue-600 font-bold rounded-lg hover:bg-gray-100 transition-colors flex items-center justify-center gap-2"
-                >
-                  <MessageCircle className="w-5 h-5" />
-                  Chatear por WhatsApp
-                </button>
-              </div>
+              {/* ... remove this code ... */}
             </div>
 
             {/* Google Maps */}
@@ -515,79 +483,67 @@ export function ProfessionalClassicTemplate() {
       </section>
 
       {/* Footer */}
-      <footer className="bg-[#0f1f2e] text-white py-12">
+      <footer className="bg-[#0f1f2e] text-white py-16">
         <div className="max-w-7xl mx-auto px-4">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
-            {/* Resources */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-12 mb-12">
+            {/* Columna 1: Sobre Nosotros */}
             <div>
-              <h4 className="font-bold text-lg mb-4 text-orange-400">Resources</h4>
-              <ul className="space-y-2 text-sm text-gray-300">
-                <li><a href="#" className="hover:text-orange-400 transition-colors">Calculators</a></li>
-                <li><a href="#" className="hover:text-orange-400 transition-colors">Client Portal</a></li>
-                <li><a href="#" className="hover:text-orange-400 transition-colors">Financial Guides</a></li>
-                <li><a href="#" className="hover:text-orange-400 transition-colors">Newsletter</a></li>
-              </ul>
-            </div>
-
-            {/* Tax Center */}
-            <div>
-              <h4 className="font-bold text-lg mb-4 text-orange-400">Tax Center</h4>
-              <ul className="space-y-2 text-sm text-gray-300">
-                <li><a href="#" className="hover:text-orange-400 transition-colors">Track Your Refund</a></li>
-                <li><a href="#" className="hover:text-orange-400 transition-colors">Tax Due Dates</a></li>
-                <li><a href="#" className="hover:text-orange-400 transition-colors">IRS Tax Forms</a></li>
-                <li><a href="#" className="hover:text-orange-400 transition-colors">State Tax Forms</a></li>
-              </ul>
-            </div>
-
-            {/* Contact */}
-            <div>
-              <h4 className="font-bold text-lg mb-4 text-orange-400">Contact</h4>
-              <div className="space-y-3 text-sm text-gray-300">
-                <p>
-                  <strong className="text-white">Goldline & Company CPA PC</strong>
-                  <br />
-                  40 Exchange Place, Suite 1600
-                  <br />
-                  New York, NY 10005
-                </p>
-                <p className="flex items-center gap-2">
-                  <Phone size={14} />
-                  <a href="tel:2127140655" className="hover:text-orange-400">(212) 714-0655</a>
-                </p>
-                <p className="flex items-center gap-2">
-                  <Mail size={14} />
-                  <a href="mailto:info@goldlinecpa.com" className="hover:text-orange-400">info@goldlinecpa.com</a>
-                </p>
-              </div>
-            </div>
-
-            {/* About */}
-            <div>
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-12 h-12 bg-white rounded flex items-center justify-center">
-                  <Calculator className="w-6 h-6 text-[#1a3a52]" />
-                </div>
-                <div>
-                  <div className="font-bold text-lg">GOLDLINE</div>
-                  <div className="text-xs text-gray-400">& COMPANY CPA</div>
-                </div>
-              </div>
-              <p className="text-sm text-gray-300">
-                Firma de CPA licenciada especializada en servicios de contabilidad, auditoría y tributación para 
-                empresas e individuos.
+              <h3 className="text-2xl font-bold mb-4">Goldline & Company</h3>
+              <p className="text-gray-400 text-sm leading-relaxed">
+                Firma contable especializada con más de 15 años de experiencia brindando servicios de excelencia en contabilidad, tributación y asesoría financiera.
               </p>
+            </div>
+
+            {/* Columna 2: Enlaces Rápidos */}
+            <div>
+              <h4 className="text-xl font-bold mb-4">Enlaces Rápidos</h4>
+              <div className="space-y-2">
+                <p className="text-gray-400 hover:text-white transition-colors cursor-pointer block text-sm">
+                  → Servicios
+                </p>
+                <p className="text-gray-400 hover:text-white transition-colors cursor-pointer block text-sm">
+                  → Sobre Nosotros
+                </p>
+                <p className="text-gray-400 hover:text-white transition-colors cursor-pointer block text-sm">
+                  → Contacto
+                </p>
+                <p className="text-gray-400 hover:text-white transition-colors cursor-pointer block text-sm">
+                  → Blog
+                </p>
+              </div>
+            </div>
+
+            {/* Columna 3: Contacto */}
+            <div>
+              <h4 className="text-xl font-bold mb-4">Contacto</h4>
+              <div className="space-y-3">
+                <div className="flex items-start gap-2">
+                  <MapPin size={16} className="text-teal-400 mt-1 flex-shrink-0" />
+                  <p className="text-gray-400 text-sm">
+                    Av. Principal 123, Edificio Corporativo, Piso 5, Quito, Ecuador
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Phone size={16} className="text-teal-400 flex-shrink-0" />
+                  <p className="text-gray-400 text-sm">
+                    +593 99 999 9999
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Mail size={16} className="text-teal-400 flex-shrink-0" />
+                  <p className="text-gray-400 text-sm">
+                    info@goldlinecpa.com
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Bottom Bar */}
-          <div className="pt-8 border-t border-gray-700 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-gray-400">
-            <p>© Goldline & Company CPA PC 2025 · <a href="#" className="hover:text-orange-400">Site Map</a> · <a href="#" className="hover:text-orange-400">Privacy Policy</a> · <a href="#" className="hover:text-orange-400">Disclaimer</a></p>
-            <div className="flex gap-4">
-              <a href="#" className="hover:text-orange-400">Facebook</a>
-              <a href="#" className="hover:text-orange-400">Twitter</a>
-              <a href="#" className="hover:text-orange-400">LinkedIn</a>
-            </div>
+          {/* Copyright */}
+          <div className="pt-8 border-t border-gray-700">
+            <p className="text-center text-gray-400 text-sm">
+              © 2024 Goldline & Company CPA PC. Todos los derechos reservados.
+            </p>
           </div>
         </div>
       </footer>
@@ -598,7 +554,9 @@ export function ProfessionalClassicTemplate() {
         className="fixed bottom-6 right-6 w-16 h-16 bg-[#25D366] hover:bg-[#20BA5A] text-white rounded-full shadow-lg hover:shadow-xl transition-all flex items-center justify-center z-50 group"
         aria-label="Contactar por WhatsApp"
       >
-        <MessageCircle className="w-8 h-8" />
+        <svg className="w-8 h-8" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
+        </svg>
         
         {/* Tooltip */}
         <span className="absolute right-full mr-3 px-3 py-2 bg-gray-900 text-white text-sm rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">

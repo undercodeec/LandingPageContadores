@@ -19,7 +19,7 @@ const templates = [
     category: 'Firma Contable',
     gradient: 'from-cyan-400 to-blue-600',
     views: '892',
-    type: 'premium' as const
+    type: 'modern-minimalist' as const
   },
   {
     id: 3,
@@ -51,7 +51,7 @@ export function Templates() {
   const [previewModal, setPreviewModal] = useState<{
     isOpen: boolean;
     templateName: string;
-    templateType: 'basic' | 'premium' | 'custom' | 'audit' | 'professional-classic';
+    templateType: 'basic' | 'premium' | 'custom' | 'audit' | 'professional-classic' | 'modern-minimalist';
   }>({
     isOpen: false,
     templateName: '',
@@ -168,6 +168,22 @@ export function Templates() {
                         state: {
                           templateType: 'professional-classic',
                           templateName: 'Professional Classic'
+                        }
+                      })}
+                    >
+                      <Edit3 className="w-4 h-4" />
+                      🎨 Probar Editor Visual
+                    </button>
+                  )}
+                  
+                  {/* Botón especial "Probar Editor" para Modern Minimalist */}
+                  {template.type === 'modern-minimalist' && (
+                    <button 
+                      className="w-full mt-3 py-2 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-lg font-semibold hover:from-purple-700 hover:to-blue-700 transition-all flex items-center justify-center gap-2"
+                      onClick={() => navigate('/dashboard/templates/modern-minimalist/edit', {
+                        state: {
+                          templateType: 'modern-minimalist',
+                          templateName: 'Modern Minimalist'
                         }
                       })}
                     >

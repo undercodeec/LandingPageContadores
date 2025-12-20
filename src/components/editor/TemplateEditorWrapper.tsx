@@ -5,6 +5,9 @@ import { TemplateEditorProvider } from '../../contexts/TemplateEditorContext';
 import { EditorToolbar } from './EditorToolbar';
 import { WidgetPanel } from './WidgetPanel';
 import { DebugWidgetPanel } from './DebugWidgetPanel';
+import { DragScrollDebugger } from './DragScrollDebugger';
+import { DragScrollFixer } from './DragScrollFixer';
+import { ToolbarDragFix } from './ToolbarDragFix';
 
 interface TemplateEditorWrapperProps {
   children: ReactNode;
@@ -25,6 +28,11 @@ export function TemplateEditorWrapper({ children }: TemplateEditorWrapperProps) 
         {/* Widget Panel */}
         <WidgetPanel />
         <DebugWidgetPanel />
+        
+        {/* Drag Scroll Utilities */}
+        <ToolbarDragFix />
+        <DragScrollFixer />
+        <DragScrollDebugger />
       </TemplateEditorProvider>
     </DndProvider>
   );

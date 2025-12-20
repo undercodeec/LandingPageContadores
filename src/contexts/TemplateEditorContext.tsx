@@ -65,6 +65,7 @@ interface TemplateChanges {
   widgets: Widget[];
   sections: CustomSection[];
   customServices: CustomService[]; // Nuevos servicios agregados
+  serviceImages: Record<string, { url: string; file?: File }>; // Imágenes de servicios editadas
   deletedSections: string[]; // IDs de secciones eliminadas
   deletedElements: string[]; // IDs de elementos individuales eliminados (textos, botones, imágenes)
 }
@@ -90,6 +91,8 @@ interface TemplateEditorContextType {
   deleteElement: (elementId: string) => void; // Nueva función para eliminar elementos individuales
   restoreElement: (elementId: string) => void; // Nueva función para restaurar elementos
   isElementDeleted: (elementId: string) => boolean; // Verificar si un elemento está eliminado
+  updateServiceImage: (id: string, url: string, file?: File) => void; // Nueva función para imágenes de servicios
+  getServiceImageUrl: (id: string, defaultUrl: string) => string; // Nueva función para obtener imagen de servicio
   saveChanges: () => Promise<void>;
   resetChanges: () => void;
   getTextContent: (id: string, defaultContent: string) => string;
@@ -119,6 +122,7 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
           widgets: parsed.widgets || [],
           sections: parsed.sections || [],
           customServices: parsed.customServices || [],
+          serviceImages: parsed.serviceImages || {},
           deletedSections: parsed.deletedSections || [],
           deletedElements: parsed.deletedElements || []
         };
@@ -136,6 +140,7 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
       widgets: [],
       sections: [],
       customServices: [],
+      serviceImages: {},
       deletedSections: [],
       deletedElements: []
     };
@@ -295,6 +300,20 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
     return changes.deletedElements.includes(elementId);
   };
 
+  const updateServiceImage = (id: string, url: string, file?: File) => {
+    setChanges(prev => ({
+      ...prev,
+      serviceImages: {
+        ...prev.serviceImages,
+        [id]: { url, file }
+      }
+    }));
+  };
+
+  const getServiceImageUrl = (id: string, defaultUrl: string): string => {
+    return changes.serviceImages[id]?.url || defaultUrl;
+  };
+
   const saveChanges = async () => {
     // TODO: Implementar guardado en backend
     // Por ahora solo guardamos en localStorage para persistencia temporal
@@ -327,6 +346,7 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
       widgets: [],
       sections: [],
       customServices: [],
+      serviceImages: {},
       deletedSections: [],
       deletedElements: []
     });
@@ -376,6 +396,8 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
         deleteElement,
         restoreElement,
         isElementDeleted,
+        updateServiceImage,
+        getServiceImageUrl,
         saveChanges,
         resetChanges,
         getTextContent,

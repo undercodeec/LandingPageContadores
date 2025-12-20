@@ -3,18 +3,19 @@
 // ============================================
 
 export const OPENAI_CONFIG = {
-  // API Key (IMPORTANTE: En producción, esto debe estar en el backend)
-  apiKey: (typeof import.meta !== 'undefined' && import.meta.env?.VITE_OPENAI_API_KEY) || '',
+  // ⚠️ API Key NO debe estar en el frontend
+  // El backend maneja la API key de forma segura
+  apiKey: '', // Vacío - el backend tiene la clave real
   
-  // Modelo a usar
+  // Modelo a usar (solo referencia - el backend controla esto)
   model: 'gpt-4o-mini', // Más económico y rápido
   // model: 'gpt-4o', // Más potente pero más costoso
   
-  // Parámetros
+  // Parámetros (solo referencia - el backend controla esto)
   maxTokens: 500,
   temperature: 0.7, // 0 = más determinístico, 1 = más creativo
   
-  // URL de la API
+  // URL de la API (NO se usa desde el frontend)
   apiUrl: 'https://api.openai.com/v1/chat/completions',
 };
 

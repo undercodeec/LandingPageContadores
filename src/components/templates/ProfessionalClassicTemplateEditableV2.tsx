@@ -42,6 +42,11 @@ export function ProfessionalClassicTemplateEditableV2() {
     'custom',
   ]);
 
+  // Estado para configuración de WhatsApp
+  const [showWhatsAppModal, setShowWhatsAppModal] = useState(false);
+  const [whatsappNumber, setWhatsappNumber] = useState('593999999999');
+  const [whatsappMessage, setWhatsappMessage] = useState('Hola, me interesa obtener información sobre sus servicios contables.');
+
   // Función para mover secciones
   const moveSection = useCallback((dragIndex: number, hoverIndex: number) => {
     setSectionOrder((prevOrder) => {
@@ -53,9 +58,14 @@ export function ProfessionalClassicTemplateEditableV2() {
   }, []);
 
   const handleWhatsApp = () => {
-    const phoneNumber = '593999999999';
-    const message = encodeURIComponent('Hola, me interesa obtener información sobre sus servicios contables.');
-    window.open(`https://wa.me/${phoneNumber}?text=${message}`, '_blank');
+    if (editMode) {
+      // En modo edición, abrir modal para configurar
+      setShowWhatsAppModal(true);
+    } else {
+      // En modo normal, abrir WhatsApp
+      const message = encodeURIComponent(whatsappMessage);
+      window.open(`https://wa.me/${whatsappNumber}?text=${message}`, '_blank');
+    }
   };
 
   // Configuración de secciones
@@ -333,6 +343,98 @@ export function ProfessionalClassicTemplateEditableV2() {
           ¿Necesitas ayuda? Chatea con nosotros
         </span>
       </button>
+
+      {/* Modal de Configuración de WhatsApp */}
+      {showWhatsAppModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[100] p-4" onClick={() => setShowWhatsAppModal(false)}>
+          <div className="bg-white rounded-lg shadow-2xl max-w-md w-full p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 bg-[#25D366] rounded-full flex items-center justify-center">
+                  <MessageCircle className="w-6 h-6 text-white" />
+                </div>
+                <h3 className="text-xl font-bold text-gray-900">Configurar WhatsApp</h3>
+              </div>
+              <button
+                onClick={() => setShowWhatsAppModal(false)}
+                className="text-gray-400 hover:text-gray-600 transition-colors"
+              >
+                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              {/* Número de WhatsApp */}
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  Número de WhatsApp
+                </label>
+                <input
+                  type="text"
+                  value={whatsappNumber}
+                  onChange={(e) => setWhatsappNumber(e.target.value)}
+                  placeholder="593999999999"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#25D366] focus:border-transparent outline-none"
+                />
+                <p className="mt-1 text-xs text-gray-500">
+                  Formato: código de país + número (sin +, espacios ni guiones)
+                </p>
+              </div>
+
+              {/* Mensaje Predeterminado */}
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  Mensaje Predeterminado (Opcional)
+                </label>
+                <textarea
+                  value={whatsappMessage}
+                  onChange={(e) => setWhatsappMessage(e.target.value)}
+                  placeholder="Hola, me interesa obtener información..."
+                  rows={3}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#25D366] focus:border-transparent outline-none resize-none"
+                />
+                <p className="mt-1 text-xs text-gray-500">
+                  Este mensaje se enviará automáticamente al abrir WhatsApp
+                </p>
+              </div>
+
+              {/* Vista Previa */}
+              <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                <p className="text-xs font-semibold text-gray-600 mb-2">VISTA PREVIA:</p>
+                <p className="text-sm text-gray-700 break-words">
+                  <span className="font-semibold">Número:</span> +{whatsappNumber}
+                </p>
+                {whatsappMessage && (
+                  <p className="text-sm text-gray-700 mt-2">
+                    <span className="font-semibold">Mensaje:</span> {whatsappMessage}
+                  </p>
+                )}
+              </div>
+
+              {/* Botones */}
+              <div className="flex gap-3 pt-4">
+                <button
+                  onClick={() => setShowWhatsAppModal(false)}
+                  className="flex-1 px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold rounded-lg transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={() => {
+                    setShowWhatsAppModal(false);
+                    // Aquí se guardaría en el contexto/estado global
+                  }}
+                  className="flex-1 px-4 py-2 bg-[#25D366] hover:bg-[#20BA5A] text-white font-semibold rounded-lg transition-colors"
+                >
+                  Guardar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

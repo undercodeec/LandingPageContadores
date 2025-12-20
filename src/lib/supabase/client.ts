@@ -1,9 +1,17 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 
-// Configuración de Supabase
-const supabaseUrl = 'https://supabase-accountants-landing.bnex.cloud';
-const supabaseAnonKey = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJzdXBhYmFzZSIsImlhdCI6MTc2NTMzNTQ4MCwiZXhwIjo0OTIxMDA5MDgwLCJyb2xlIjoiYW5vbiJ9.y9C_W_g1YVth52av6D1F6gPQMbvWqwldpMfAqMif6og';
+// ✅ Configuración de Supabase usando variables de entorno
+// Las credenciales se cargan desde .env (solo claves públicas)
+const supabaseUrl = 
+  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SUPABASE_URL) || 
+  'https://supabase-accountants-landing.bnex.cloud';
+
+// NOTA: Este es el ANON KEY (clave pública para el cliente)
+// NUNCA uses el SERVICE_ROLE_KEY en el código del cliente por seguridad
+const supabaseAnonKey = 
+  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SUPABASE_ANON_KEY) || 
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlLWFjY291bnRhbnRzLWxhbmRpbmciLCJpYXQiOjE3NjYxMzA0OTksImV4cCI6MjA4MTQ5MDQ5OX0.ewm8DZpNeAn4Px962DBZh5S79vPOFDOIijFZ3odrXh4';
 
 // Crear cliente de Supabase
 export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {

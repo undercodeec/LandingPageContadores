@@ -1,5 +1,5 @@
 import { EditableText } from '../../editor/EditableText';
-import { EditableImage } from '../../editor/EditableImage';
+import { EditableImageWithControls } from '../../editor/EditableImageWithControls';
 import { DeletableSection } from '../../editor/DeletableSection';
 
 export function TaxLawsSection() {
@@ -26,7 +26,7 @@ export function TaxLawsSection() {
 
             {/* Image */}
             <div>
-              <EditableImage
+              <EditableImageWithControls
                 id="tax-section-image"
                 defaultUrl="https://images.unsplash.com/photo-1762427907123-c7ab022a5de7?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxhY2NvdW50aW5nJTIwY2FsY3VsYXRvciUyMGRvY3VtZW50c3xlbnwxfHx8fDE3NjU4NjQwOTJ8MA&ixlib=rb-4.1.0&q=80&w=1080"
                 alt="Documentos contables"

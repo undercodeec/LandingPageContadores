@@ -1,6 +1,7 @@
 import { Users, Building2, Calculator, BarChart3, ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { EditableText } from '../../editor/EditableText';
+import { EditableServiceImage } from '../../editor/EditableServiceImage';
 import { DeletableSection } from '../../editor/DeletableSection';
 import { useTemplateEditor } from '../../../contexts/TemplateEditorContext';
 import { AddServiceModal } from '../../editor/AddServiceModal';
@@ -34,13 +35,12 @@ export function ServicesSection() {
             {/* Persona */}
             <div className="bg-gradient-to-br from-[#1a2c5b] to-[#2d4a8c] rounded-2xl shadow-xl p-8 text-white transform hover:scale-105 transition-all duration-300">
               <div className="flex flex-col items-center mb-6">
-                <div className="w-20 h-20 bg-blue-400 rounded-full flex items-center justify-center mb-4">
-                  <img 
-                    src={personaIcon} 
-                    alt="Persona" 
-                    className="w-12 h-12 object-contain" 
-                  />
-                </div>
+                <EditableServiceImage
+                  id="service-persona-image"
+                  defaultUrl={personaIcon}
+                  alt="Persona"
+                  className="w-24 h-24 object-contain mb-4"
+                />
                 <EditableText
                   id="service-persona-title"
                   defaultContent="Persona"
@@ -97,13 +97,12 @@ export function ServicesSection() {
             {/* Empresas */}
             <div className="bg-gradient-to-br from-[#1a2c5b] to-[#2d4a8c] rounded-2xl shadow-xl p-8 text-white transform hover:scale-105 transition-all duration-300">
               <div className="flex flex-col items-center mb-6">
-                <div className="w-20 h-20 bg-blue-400 rounded-full flex items-center justify-center mb-4">
-                  <img 
-                    src={empresasIcon} 
-                    alt="Empresas" 
-                    className="w-12 h-12 object-contain" 
-                  />
-                </div>
+                <EditableServiceImage
+                  id="service-empresas-image"
+                  defaultUrl={empresasIcon}
+                  alt="Empresas"
+                  className="w-24 h-24 object-contain mb-4"
+                />
                 <EditableText
                   id="service-empresas-title"
                   defaultContent="Empresas"
@@ -151,13 +150,12 @@ export function ServicesSection() {
             {/* Auditoría Externa */}
             <div className="bg-gradient-to-br from-[#1a2c5b] to-[#2d4a8c] rounded-2xl shadow-xl p-8 text-white transform hover:scale-105 transition-all duration-300">
               <div className="flex flex-col items-center mb-6">
-                <div className="w-20 h-20 bg-blue-400 rounded-full flex items-center justify-center mb-4">
-                  <img 
-                    src={auditoriaIcon} 
-                    alt="Auditoría Externa" 
-                    className="w-12 h-12 object-contain" 
-                  />
-                </div>
+                <EditableServiceImage
+                  id="service-auditoria-image"
+                  defaultUrl={auditoriaIcon}
+                  alt="Auditoría Externa"
+                  className="w-24 h-24 object-contain mb-4"
+                />
                 <EditableText
                   id="service-auditoria-title"
                   defaultContent="Auditoría Externa"
@@ -214,13 +212,12 @@ export function ServicesSection() {
             {/* Legales */}
             <div className="bg-gradient-to-br from-[#1a2c5b] to-[#2d4a8c] rounded-2xl shadow-xl p-8 text-white transform hover:scale-105 transition-all duration-300">
               <div className="flex flex-col items-center mb-6">
-                <div className="w-20 h-20 bg-blue-400 rounded-full flex items-center justify-center mb-4">
-                  <img 
-                    src={legalesIcon} 
-                    alt="Legales" 
-                    className="w-12 h-12 object-contain" 
-                  />
-                </div>
+                <EditableServiceImage
+                  id="service-legales-image"
+                  defaultUrl={legalesIcon}
+                  alt="Legales"
+                  className="w-24 h-24 object-contain mb-4"
+                />
                 <EditableText
                   id="service-legales-title"
                   defaultContent="Legales"
@@ -268,13 +265,12 @@ export function ServicesSection() {
             {/* Devolución de Impuestos */}
             <div className="bg-gradient-to-br from-[#1a2c5b] to-[#2d4a8c] rounded-2xl shadow-xl p-8 text-white transform hover:scale-105 transition-all duration-300">
               <div className="flex flex-col items-center mb-6">
-                <div className="w-20 h-20 bg-blue-400 rounded-full flex items-center justify-center mb-4">
-                  <img 
-                    src={devolucionIcon} 
-                    alt="Devolución de Impuestos" 
-                    className="w-12 h-12 object-contain" 
-                  />
-                </div>
+                <EditableServiceImage
+                  id="service-devolucion-image"
+                  defaultUrl={devolucionIcon}
+                  alt="Devolución de Impuestos"
+                  className="w-24 h-24 object-contain mb-4"
+                />
                 <EditableText
                   id="service-devolucion-title"
                   defaultContent="Devolución de Impuestos"
@@ -322,13 +318,12 @@ export function ServicesSection() {
             {/* Supercias */}
             <div className="bg-gradient-to-br from-[#1a2c5b] to-[#2d4a8c] rounded-2xl shadow-xl p-8 text-white transform hover:scale-105 transition-all duration-300">
               <div className="flex flex-col items-center mb-6">
-                <div className="w-20 h-20 bg-blue-400 rounded-full flex items-center justify-center mb-4">
-                  <img 
-                    src={superciasIcon} 
-                    alt="Supercias" 
-                    className="w-12 h-12 object-contain" 
-                  />
-                </div>
+                <EditableServiceImage
+                  id="service-supercias-image"
+                  defaultUrl={superciasIcon}
+                  alt="Supercias"
+                  className="w-24 h-24 object-contain mb-4"
+                />
                 <EditableText
                   id="service-supercias-title"
                   defaultContent="Supercias"
@@ -392,19 +387,17 @@ export function ServicesSection() {
 
                 <div className="flex flex-col items-center mb-6">
                   {service.imageUrl ? (
-                    <div className="w-20 h-20 bg-blue-400 rounded-full flex items-center justify-center mb-4">
-                      <img 
-                        src={service.imageUrl} 
-                        alt={service.name} 
-                        className="w-12 h-12 object-contain" 
-                        onError={(e) => {
-                          e.currentTarget.src = 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=200';
-                        }}
-                      />
-                    </div>
+                    <img 
+                      src={service.imageUrl} 
+                      alt={service.name} 
+                      className="w-24 h-24 object-contain mb-4" 
+                      onError={(e) => {
+                        e.currentTarget.src = 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=200';
+                      }}
+                    />
                   ) : (
-                    <div className="w-20 h-20 bg-blue-400 rounded-full flex items-center justify-center mb-4">
-                      <span className="text-3xl">📋</span>
+                    <div className="w-24 h-24 flex items-center justify-center mb-4">
+                      <span className="text-6xl">📋</span>
                     </div>
                   )}
                   <h3 className="text-2xl font-bold text-center">

@@ -36,13 +36,25 @@ export function DraggableSection({
   const [{ isDragging }, drag, preview] = useDrag({
     type: DRAG_TYPES.SECTION,
     item: () => {
+      console.log('');
       console.log('🚀 DRAG START:', sectionName, 'index:', index);
+      console.log('  ├─ ID:', id);
+      console.log('  ├─ Edit Mode:', editMode);
+      console.log('  ├─ Is Fixed:', isFixed);
+      console.log('  └─ Timestamp:', new Date().toISOString());
       return { type: DRAG_TYPES.SECTION, id, index };
     },
     collect: (monitor) => {
       const dragging = monitor.isDragging();
       if (dragging) {
-        console.log('✅ IS DRAGGING:', sectionName);
+        // Solo log cada 100ms para no saturar
+        if (!ref.current?.dataset.lastLog || 
+            Date.now() - parseInt(ref.current.dataset.lastLog) > 100) {
+          console.log('✅ IS DRAGGING:', sectionName);
+          if (ref.current) {
+            ref.current.dataset.lastLog = Date.now().toString();
+          }
+        }
       }
       return {
         isDragging: dragging,
@@ -54,7 +66,13 @@ export function DraggableSection({
       return canDrag;
     },
     end: (item, monitor) => {
-      console.log('🏁 DRAG END:', sectionName, 'didDrop:', monitor.didDrop());
+      console.log('');
+      console.log('🏁 DRAG END:', sectionName);
+      console.log('  ├─ Did Drop:', monitor.didDrop());
+      console.log('  ├─ Final Index:', item.index);
+      console.log('  ├─ Drop Result:', monitor.getDropResult());
+      console.log('  └─ Timestamp:', new Date().toISOString());
+      console.log('');
     },
   });
 

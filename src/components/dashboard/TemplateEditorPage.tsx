@@ -2,6 +2,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { TemplateEditorWrapper } from '../editor/TemplateEditorWrapper';
 import { ProfessionalClassicTemplateEditableV2 } from '../templates/ProfessionalClassicTemplateEditableV2';
+import { ModernMinimalistEditable } from '../templates/ModernMinimalistEditable';
 
 export function TemplateEditorPage() {
   const location = useLocation();
@@ -32,6 +33,7 @@ export function TemplateEditorPage() {
       <TemplateEditorWrapper>
         {/* Renderizar la plantilla editable según el tipo */}
         {templateType === 'professional-classic' && <ProfessionalClassicTemplateEditableV2 />}
+        {templateType === 'modern-minimalist' && <ModernMinimalistEditable />}
         {/* Aquí se pueden agregar más plantillas editables en el futuro */}
       </TemplateEditorWrapper>
     </div>
