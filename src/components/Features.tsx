@@ -1,160 +1,146 @@
-import { Zap, Palette, Crown, Check } from 'lucide-react';
-import { Link } from 'react-router-dom';
-
-const plans = [
-  {
-    id: 1,
-    icon: Zap,
-    name: 'Plantilla Express',
-    tagline: 'Perfecto para empezar',
-    price: '$150',
-    priceDetail: 'USD',
-    time: '1-2 minutos',
-    description: 'Selecciona tu plantilla favorita, personaliza el contenido y publica. Así de simple.',
-    features: [
-      'Chatbot IA integrado',
-      'Formularios de contacto',
-      'Analytics en tiempo real',
-      'Optimizado para móviles',
-      'Hosting incluido 1 año',
-      'SSL y dominio gratis'
-    ],
-    color: 'purple',
-    popular: true
-  },
-  {
-    id: 2,
-    icon: Palette,
-    name: 'Diseño Personalizado',
-    tagline: 'Tu marca, tu estilo',
-    price: '$500',
-    priceRange: ' - $1500',
-    priceDetail: 'USD',
-    time: '10-30 minutos',
-    description: 'Adaptamos una plantilla premium con tus colores, logo y estructura única.',
-    features: [
-      'Todo de Express',
-      'Diseño semi-personalizado',
-      'Secciones adicionales ilimitadas',
-      'Integración con APIs',
-      'Soporte prioritario 24/7',
-      'Revisiones incluidas'
-    ],
-    color: 'teal',
-    popular: false
-  },
-  {
-    id: 3,
-    icon: Crown,
-    name: 'Premium Custom',
-    tagline: 'Diseño único desde cero',
-    price: '$2000',
-    priceRange: ' - $5000',
-    priceDetail: 'USD',
-    time: '1-2 días',
-    description: 'Desarrollo completo a medida. Diseño exclusivo que refleja tu profesionalismo.',
-    features: [
-      'Todo de Personalizado',
-      'Diseño 100% único',
-      'Funcionalidades avanzadas',
-      'Panel admin personalizado',
-      'Consultoría estratégica',
-      'Mantenimiento 6 meses gratis'
-    ],
-    color: 'slate',
-    popular: false
-  }
-];
-
 export function Features() {
+  const problems = [
+    {
+      id: 1,
+      emoji: '❌',
+      title: 'Pierdes Clientes Todos los Días',
+      description: 'Sin presencia digital profesional, estás INVISIBLE ante tus clientes ideales. Cada día que pasa es dinero que no llega a tu bolsillo.'
+    },
+    {
+      id: 2,
+      emoji: '📉',
+      title: 'Tus Competidores te Roban Clientes',
+      description: 'Aparecen primero en Google con páginas que SÍ convierten. Mientras tanto, tus clientes ideales los encuentran a ellos, no a ti.'
+    },
+    {
+      id: 3,
+      emoji: '😟',
+      title: 'Los Clientes Dudan de Ti',
+      description: 'Sin página web profesional, pierden confianza. Solo redes sociales te hace verse como principiante, no como profesional establecido.'
+    },
+    {
+      id: 4,
+      emoji: '💤',
+      title: 'Tu Negocio Se Detiene Cuando Tú Te Detienes',
+      description: 'Dependes 100% del boca a boca. No generas leads mientras duermes. Sin máquina de generación de clientes, estás limitado a tu tiempo.'
+    }
+  ];
+
+  const solutions = [
+    {
+      id: 1,
+      title: 'Máquina de Generar Clientes 24/7',
+      description: 'Tu página convierte visitantes en leads automáticamente, incluso mientras duermes'
+    },
+    {
+      id: 2,
+      title: 'Fórmula Probada de Conversión',
+      description: 'Copywriting persuasivo diseñado específicamente para contadores. Genera DESEO por tus servicios'
+    },
+    {
+      id: 3,
+      title: 'Diferenciación Total',
+      description: 'Comunica claramente POR QUÉ elegirte a ti y no a la competencia'
+    },
+    {
+      id: 4,
+      title: 'Propuesta de Valor Personalizada',
+      description: 'Adaptada específicamente a tu negocio y especialidad contable'
+    },
+    {
+      id: 5,
+      title: 'Contacto Instantáneo',
+      description: 'Botón WhatsApp flotante + formulario optimizado para máximas conversiones'
+    },
+    {
+      id: 6,
+      title: 'Posicionamiento como Experto',
+      description: 'Comunica beneficios, no solo servicios. Te posiciona como autoridad en tu nicho'
+    },
+    {
+      id: 7,
+      title: 'Credibilidad Instantánea',
+      description: 'Los clientes confían más en contadores con presencia digital profesional'
+    },
+    {
+      id: 8,
+      title: 'Control Total Sin Dependencia',
+      description: 'Tutorial incluido para actualizar contenido tú mismo. Accesos completos, sin bloqueos'
+    }
+  ];
+
   return (
     <section id="features" className="py-20 px-4 sm:px-6 lg:px-8 bg-white">
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="text-center max-w-3xl mx-auto mb-16">
-          <div className="inline-block px-4 py-2 bg-teal-50 rounded-full text-teal-700 font-semibold text-sm mb-6">
-            Planes Flexibles
+      {/* SUBSECCIÓN 1: EL PROBLEMA */}
+      <div className="max-w-7xl mx-auto mb-20">
+        {/* Header Problema */}
+        <div className="text-center mb-12">
+          <div className="inline-block px-4 py-2 bg-red-50 border border-red-200 rounded-full text-red-700 font-semibold text-sm mb-6">
+            ⚠️ Sin Presencia Digital
           </div>
           <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-4">
-            Elige el Plan que se Adapte a tu Negocio
+            El Reto que Enfrentas como Contador
           </h2>
-          <p className="text-lg text-gray-600">
-            Desde soluciones instantáneas hasta diseños completamente personalizados.
+          <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+            Reconoce los problemas que te están costando clientes ahora mismo
           </p>
         </div>
 
-        {/* Plans Grid */}
-        <div className="grid md:grid-cols-3 gap-8">
-          {plans.map((plan) => {
-            const Icon = plan.icon;
-            return (
-              <div
-                key={plan.id}
-                className={`relative bg-white rounded-2xl border-2 p-8 transition-all ${
-                  plan.popular
-                    ? 'border-teal-500 shadow-xl scale-105'
-                    : 'border-gray-200 hover:border-gray-300 hover:shadow-lg'
-                }`}
-              >
-                {/* Popular Badge */}
-                {plan.popular && (
-                  <div className="absolute -top-4 left-1/2 -translate-x-1/2 px-6 py-2 bg-gradient-to-r from-teal-600 to-cyan-600 text-white rounded-full text-sm font-bold shadow-lg">
-                    🔥 Más Popular
-                  </div>
-                )}
+        {/* Grid de Problemas */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 max-w-6xl mx-auto">
+          {problems.map((problem) => (
+            <div
+              key={problem.id}
+              className="bg-red-50 border border-red-200 rounded-xl p-6 hover:shadow-lg transition-shadow"
+            >
+              <div className="text-4xl mb-4">{problem.emoji}</div>
+              <h3 className="text-base font-bold text-red-800 mb-3">
+                {problem.title}
+              </h3>
+              <p className="text-sm text-gray-700 leading-relaxed">
+                {problem.description}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
 
-                {/* Icon */}
-                <div className={`w-14 h-14 rounded-xl bg-gradient-to-br ${
-                  plan.color === 'purple' ? 'from-teal-500 to-cyan-500' :
-                  plan.color === 'teal' ? 'from-cyan-500 to-blue-500' :
-                  'from-slate-600 to-slate-800'
-                } flex items-center justify-center mb-6 shadow-lg`}>
-                  <Icon className="w-7 h-7 text-white" />
-                </div>
+      {/* Separador visual */}
+      <div className="max-w-7xl mx-auto mb-20">
+        <div className="h-px bg-gray-200"></div>
+      </div>
 
-                {/* Content */}
-                <h3 className="text-xl font-bold text-gray-900 mb-2">{plan.name}</h3>
-                <p className="text-gray-600 mb-6">{plan.tagline}</p>
+      {/* SUBSECCIÓN 2: NUESTRA SOLUCIÓN */}
+      <div className="max-w-7xl mx-auto">
+        {/* Header Solución */}
+        <div className="text-center mb-12">
+          <div className="inline-block px-4 py-2 bg-teal-50 border border-teal-200 rounded-full text-teal-700 font-semibold text-sm mb-6">
+            ✨ Tus Herramientas
+          </div>
+          <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-4">
+            Lo Que Obtienes con Nosotros
+          </h2>
+          <p className="text-lg text-gray-600 max-w-3xl mx-auto">
+            Una solución integral diseñada específicamente para contadores ecuatorianos que quieren generar clientes automáticamente
+          </p>
+        </div>
 
-                {/* Price */}
-                <div className="mb-6">
-                  <div className="flex items-baseline gap-1 mb-2">
-                    <span className="text-4xl font-bold text-gray-900">{plan.price}</span>
-                    {plan.priceRange && (
-                      <span className="text-2xl font-bold text-gray-500">{plan.priceRange}</span>
-                    )}
-                    <span className="text-gray-600 text-sm ml-1">{plan.priceDetail}</span>
-                  </div>
-                  <div className="text-sm text-gray-600">⏱️ {plan.time} de setup</div>
-                </div>
-
-                {/* Description */}
-                <p className="text-gray-700 mb-6 text-sm">{plan.description}</p>
-
-                {/* Features */}
-                <ul className="space-y-3 mb-8">
-                  {plan.features.map((feature, idx) => (
-                    <li key={idx} className="flex items-start gap-2">
-                      <Check className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
-                      <span className="text-gray-700 text-sm">{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                {/* CTA */}
-                <Link
-                  to="/register"
-                  className={`w-full py-3 rounded-xl font-semibold transition-all text-center block ${
-                    plan.popular
-                      ? 'bg-gradient-to-r from-teal-600 to-cyan-600 text-white shadow-lg hover:shadow-xl'
-                      : 'bg-white border-2 border-gray-300 text-gray-900 hover:border-gray-400'
-                  }`}
-                >
-                  {plan.popular ? 'Comenzar Ahora' : 'Más Información'}
-                </Link>
-              </div>
-            );
-          })}
+        {/* Grid de Soluciones */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 max-w-6xl mx-auto">
+          {solutions.map((solution) => (
+            <div
+              key={solution.id}
+              className="bg-teal-50 border border-teal-200 rounded-lg p-5 flex flex-col items-start min-h-[140px] hover:shadow-md transition-shadow"
+            >
+              <div className="text-2xl text-teal-600 mb-3">✅</div>
+              <h3 className="text-sm font-bold text-teal-700 mb-2">
+                {solution.title}
+              </h3>
+              <p className="text-xs text-gray-600 leading-relaxed">
+                {solution.description}
+              </p>
+            </div>
+          ))}
         </div>
       </div>
     </section>

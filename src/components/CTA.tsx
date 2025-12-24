@@ -23,7 +23,7 @@ export function CTA() {
         </h2>
 
         <p className="text-xl text-white/90 mb-12 max-w-2xl mx-auto">
-          Únete a más de 150 contadores que ya están atrayendo más clientes. <strong>Tu web lista en 2 minutos.</strong>
+          Únete a más de <strong>150+ contadores activos</strong> que ya están generando clientes 24/7. <strong>Tu máquina de conversión lista en 2 minutos.</strong>
         </p>
 
         {/* CTA Buttons */}

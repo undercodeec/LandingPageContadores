@@ -1,16 +1,60 @@
 import { useTemplateEditor } from '../../contexts/TemplateEditorContext';
 import { Edit3, Eye, Save, RotateCcw, CheckCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 
 export function EditorToolbar() {
-  const { editMode, toggleEditMode, saveChanges, resetChanges, changes } = useTemplateEditor();
+  const navigate = useNavigate();
+  const { editMode, toggleEditMode, saveChanges, resetChanges, changes, templateType, templateName } = useTemplateEditor();
+  const [pulseKey, setPulseKey] = useState(0);
 
-  const hasChanges = 
-    Object.keys(changes.texts).length > 0 || 
-    Object.keys(changes.images).length > 0 || 
-    changes.widgets.length > 0 ||
-    changes.deletedSections.length > 0 ||
-    changes.deletedElements.length > 0;
+  // Detectar cuando cambia el timestamp para animar el contador
+  useEffect(() => {
+    if (changes.changeTimestamp > 0) {
+      setPulseKey(prev => prev + 1);
+    }
+  }, [changes.changeTimestamp]);
+
+  // Calcular todos los contadores individuales
+  const textChanges = Object.keys(changes.texts).length;
+  const imageChanges = Object.keys(changes.images).length;
+  const imageSizeChanges = Object.keys(changes.imageSizes).length;
+  const colorChanges = Object.keys(changes.colors).length;
+  const textStyleChanges = Object.keys(changes.textStyles).length;
+  const buttonActionChanges = Object.keys(changes.buttonActions).length;
+  const widgetChanges = changes.widgets.length;
+  const sectionChanges = changes.sections.length;
+  const customServiceChanges = changes.customServices.length;
+  const serviceImageChanges = Object.keys(changes.serviceImages).length;
+  const serviceImageSizeChanges = Object.keys(changes.serviceImageSizes).length;
+  const deletedSectionChanges = changes.deletedSections.length;
+  const deletedElementChanges = changes.deletedElements.length;
+  const sectionOrderChanges = changes.sectionReorderCount; // Nuevo: usar contador de reordenamientos
+  // Contar las secciones con layout swap activo (solo existen keys si es true)
+  const layoutSwapChanges = Object.keys(changes.layoutSwaps).length; 
+  const servicesOrderChanges = changes.servicesReorderCount; // Nuevo: usar contador de reordenamientos
+
+  // Calcular total de cambios
+  const totalChanges = 
+    textChanges +
+    imageChanges +
+    imageSizeChanges +
+    colorChanges +
+    textStyleChanges +
+    buttonActionChanges +
+    widgetChanges +
+    sectionChanges +
+    customServiceChanges +
+    serviceImageChanges +
+    serviceImageSizeChanges +
+    deletedSectionChanges +
+    deletedElementChanges +
+    sectionOrderChanges + // Incluir reordenamiento en total
+    layoutSwapChanges + // Incluir intercambios de layout en total
+    servicesOrderChanges; // Incluir reordenamientos de servicios en total
+
+  const hasChanges = totalChanges > 0;
 
   return (
     <motion.div
@@ -58,29 +102,140 @@ export function EditorToolbar() {
               className="bg-white/20 px-4 py-2 rounded-lg backdrop-blur-sm"
             >
               <div className="flex items-center gap-3 text-sm">
-                <div className="flex items-center gap-1">
-                  <span className="font-semibold">{Object.keys(changes.texts).length}</span>
-                  <span className="text-purple-100">textos</span>
-                </div>
-                <div className="w-1 h-1 bg-white/50 rounded-full"></div>
-                <div className="flex items-center gap-1">
-                  <span className="font-semibold">{Object.keys(changes.images).length}</span>
-                  <span className="text-purple-100">imágenes</span>
-                </div>
-                <div className="w-1 h-1 bg-white/50 rounded-full"></div>
-                <div className="flex items-center gap-1">
-                  <span className="font-semibold">{changes.widgets.length}</span>
-                  <span className="text-purple-100">widgets</span>
-                </div>
-                <div className="w-1 h-1 bg-white/50 rounded-full"></div>
-                <div className="flex items-center gap-1">
-                  <span className="font-semibold">{changes.deletedSections.length}</span>
-                  <span className="text-purple-100">secciones eliminadas</span>
-                </div>
-                <div className="w-1 h-1 bg-white/50 rounded-full"></div>
-                <div className="flex items-center gap-1">
-                  <span className="font-semibold">{changes.deletedElements.length}</span>
-                  <span className="text-purple-100">elementos eliminados</span>
+                {/* Total de cambios - Siempre visible con animación de pulso */}
+                <motion.div 
+                  key={pulseKey}
+                  initial={{ scale: 1 }}
+                  animate={{ 
+                    scale: [1, 1.15, 1],
+                    backgroundColor: ['rgba(255,255,255,0.2)', 'rgba(255,255,255,0.4)', 'rgba(255,255,255,0.2)']
+                  }}
+                  transition={{ duration: 0.4 }}
+                  className="flex items-center gap-2 px-3 py-1 bg-white/20 rounded-lg"
+                >
+                  <span className="font-bold text-lg">{totalChanges}</span>
+                  <span className="text-purple-100">cambios totales</span>
+                </motion.div>
+                
+                {/* Desglose - Solo mostrar los que tienen valores */}
+                <div className="flex items-center gap-2 flex-wrap">
+                  {textChanges > 0 && (
+                    <>
+                      <div className="w-1 h-1 bg-white/50 rounded-full"></div>
+                      <div className="flex items-center gap-1">
+                        <span className="font-semibold">{textChanges}</span>
+                        <span className="text-purple-100">textos</span>
+                      </div>
+                    </>
+                  )}
+                  {imageChanges > 0 && (
+                    <>
+                      <div className="w-1 h-1 bg-white/50 rounded-full"></div>
+                      <div className="flex items-center gap-1">
+                        <span className="font-semibold">{imageChanges}</span>
+                        <span className="text-purple-100">imágenes</span>
+                      </div>
+                    </>
+                  )}
+                  {imageSizeChanges > 0 && (
+                    <>
+                      <div className="w-1 h-1 bg-white/50 rounded-full"></div>
+                      <div className="flex items-center gap-1">
+                        <span className="font-semibold">{imageSizeChanges}</span>
+                        <span className="text-purple-100">redimensionadas</span>
+                      </div>
+                    </>
+                  )}
+                  {colorChanges > 0 && (
+                    <>
+                      <div className="w-1 h-1 bg-white/50 rounded-full"></div>
+                      <div className="flex items-center gap-1">
+                        <span className="font-semibold">{colorChanges}</span>
+                        <span className="text-purple-100">colores</span>
+                      </div>
+                    </>
+                  )}
+                  {textStyleChanges > 0 && (
+                    <>
+                      <div className="w-1 h-1 bg-white/50 rounded-full"></div>
+                      <div className="flex items-center gap-1">
+                        <span className="font-semibold">{textStyleChanges}</span>
+                        <span className="text-purple-100">estilos</span>
+                      </div>
+                    </>
+                  )}
+                  {buttonActionChanges > 0 && (
+                    <>
+                      <div className="w-1 h-1 bg-white/50 rounded-full"></div>
+                      <div className="flex items-center gap-1">
+                        <span className="font-semibold">{buttonActionChanges}</span>
+                        <span className="text-purple-100">botones</span>
+                      </div>
+                    </>
+                  )}
+                  {widgetChanges > 0 && (
+                    <>
+                      <div className="w-1 h-1 bg-white/50 rounded-full"></div>
+                      <div className="flex items-center gap-1">
+                        <span className="font-semibold">{widgetChanges}</span>
+                        <span className="text-purple-100">widgets</span>
+                      </div>
+                    </>
+                  )}
+                  {sectionChanges > 0 && (
+                    <>
+                      <div className="w-1 h-1 bg-white/50 rounded-full"></div>
+                      <div className="flex items-center gap-1">
+                        <span className="font-semibold">{sectionChanges}</span>
+                        <span className="text-purple-100">secciones</span>
+                      </div>
+                    </>
+                  )}
+                  {customServiceChanges > 0 && (
+                    <>
+                      <div className="w-1 h-1 bg-white/50 rounded-full"></div>
+                      <div className="flex items-center gap-1">
+                        <span className="font-semibold">{customServiceChanges}</span>
+                        <span className="text-purple-100">servicios</span>
+                      </div>
+                    </>
+                  )}
+                  {(deletedSectionChanges + deletedElementChanges) > 0 && (
+                    <>
+                      <div className="w-1 h-1 bg-white/50 rounded-full"></div>
+                      <div className="flex items-center gap-1">
+                        <span className="font-semibold">{deletedSectionChanges + deletedElementChanges}</span>
+                        <span className="text-purple-100">eliminados</span>
+                      </div>
+                    </>
+                  )}
+                  {sectionOrderChanges > 0 && (
+                    <>
+                      <div className="w-1 h-1 bg-white/50 rounded-full"></div>
+                      <div className="flex items-center gap-1">
+                        <span className="font-semibold">{sectionOrderChanges}</span>
+                        <span className="text-purple-100">reordenadas</span>
+                      </div>
+                    </>
+                  )}
+                  {layoutSwapChanges > 0 && (
+                    <>
+                      <div className="w-1 h-1 bg-white/50 rounded-full"></div>
+                      <div className="flex items-center gap-1">
+                        <span className="font-semibold">{layoutSwapChanges}</span>
+                        <span className="text-purple-100">intercambios de layout</span>
+                      </div>
+                    </>
+                  )}
+                  {servicesOrderChanges > 0 && (
+                    <>
+                      <div className="w-1 h-1 bg-white/50 rounded-full"></div>
+                      <div className="flex items-center gap-1">
+                        <span className="font-semibold">{servicesOrderChanges}</span>
+                        <span className="text-purple-100">reordenamientos de servicios</span>
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
             </motion.div>
@@ -92,7 +247,27 @@ export function EditorToolbar() {
           {hasChanges && (
             <>
               <button
-                onClick={resetChanges}
+                onClick={() => {
+                  // Confirmación antes de resetear
+                  const confirmed = window.confirm(
+                    '⚠️ ¿Estás seguro de que quieres resetear TODOS los cambios?\n\n' +
+                    'Esto eliminará:\n' +
+                    '• Todos los textos editados\n' +
+                    '• Todas las imágenes cambiadas\n' +
+                    '• Todos los colores personalizados\n' +
+                    '• Todos los reordenamientos\n' +
+                    '• Todas las secciones y servicios agregados\n\n' +
+                    'Esta acción NO se puede deshacer.'
+                  );
+                  
+                  if (confirmed) {
+                    resetChanges();
+                    // Desactivar modo edición para ver los cambios inmediatamente
+                    if (editMode) {
+                      toggleEditMode();
+                    }
+                  }
+                }}
                 className="px-4 py-2 bg-red-500/20 hover:bg-red-500/30 rounded-lg font-semibold transition-all flex items-center gap-2 border border-red-300/30"
               >
                 <RotateCcw size={16} />
@@ -100,7 +275,15 @@ export function EditorToolbar() {
               </button>
               
               <button
-                onClick={saveChanges}
+                onClick={() => {
+                  saveChanges();
+                  // Guardar cambios Y información de plantilla en sessionStorage para acceso en preview
+                  sessionStorage.setItem('templateChanges', JSON.stringify(changes));
+                  sessionStorage.setItem('previewTemplateType', templateType);
+                  sessionStorage.setItem('previewTemplateName', templateName);
+                  // Navegar a la página de preview después de guardar
+                  navigate('/preview-template');
+                }}
                 className="px-6 py-2 bg-green-500 hover:bg-green-600 rounded-lg font-semibold transition-all flex items-center gap-2 shadow-lg hover:shadow-xl"
               >
                 <Save size={16} />

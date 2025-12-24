@@ -1,16 +1,25 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Eye, EyeOff, Mail, Lock, User, ArrowLeft, Loader2, UserPlus } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { toast } from 'sonner';
 
 export function RegisterPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { register } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  
+  // Obtener información del state de navegación
+  const locationState = location.state as { 
+    from?: string; 
+    templateType?: string; 
+    templateName?: string;
+    message?: string;
+  } | null;
   
   const [formData, setFormData] = useState({
     fullName: '',
@@ -19,6 +28,15 @@ export function RegisterPage() {
     confirmPassword: '',
     acceptTerms: false
   });
+
+  // Mostrar mensaje si viene de una redirección
+  useEffect(() => {
+    if (locationState?.message) {
+      toast.info(locationState.message, {
+        duration: 5000,
+      });
+    }
+  }, [locationState?.message]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target;
@@ -64,19 +82,17 @@ export function RegisterPage() {
       
       toast.success('¡Cuenta creada exitosamente!');
       
-      // Verificar si hay una plantilla pendiente
-      const pendingTemplate = localStorage.getItem('pendingTemplate');
-      if (pendingTemplate) {
-        try {
-          const templateData = JSON.parse(pendingTemplate);
-          localStorage.removeItem('pendingTemplate');
-          navigate('/dashboard/sites/new', { state: templateData });
-        } catch (error) {
-          console.error('Error parsing pending template:', error);
-          navigate('/dashboard');
-        }
+      // Si viene de una redirección al editor, redirigir allí
+      if (locationState?.from && locationState?.templateType && locationState?.templateName) {
+        navigate(locationState.from, {
+          state: {
+            templateType: locationState.templateType,
+            templateName: locationState.templateName
+          }
+        });
       } else {
-        navigate('/dashboard');
+        // Si no, ir a la home
+        navigate('/');
       }
     } catch (error: any) {
       const errorMessage = error.message || 'Error al crear la cuenta';
@@ -107,6 +123,18 @@ export function RegisterPage() {
               LandingPage.ec
             </h1>
             <p className="text-gray-600">Crea tu cuenta profesional</p>
+            
+            {/* Mensaje especial si viene del editor */}
+            {locationState?.templateName && (
+              <div className="mt-4 p-3 bg-gradient-to-r from-purple-50 to-blue-50 border border-purple-200 rounded-lg">
+                <p className="text-sm text-purple-900">
+                  ✨ <strong>{locationState.templateName}</strong> te está esperando
+                </p>
+                <p className="text-xs text-purple-700 mt-1">
+                  Regístrate para personalizar esta plantilla
+                </p>
+              </div>
+            )}
           </div>
 
           {/* Form */}

@@ -42,10 +42,10 @@ export function EditableText({
 
   // Calcular estilos inline basados en textStyle
   const inlineStyles: React.CSSProperties = {
-    fontSize: textStyle.fontSize,
-    color: textStyle.color,
-    fontWeight: textStyle.fontWeight,
-    textAlign: textStyle.textAlign,
+    fontSize: textStyle?.fontSize,
+    color: textStyle?.color,
+    fontWeight: textStyle?.fontWeight,
+    textAlign: textStyle?.textAlign,
   };
 
   // Calcular posición inicial del panel
@@ -345,23 +345,53 @@ export function EditableText({
               <label className="block text-xs font-medium text-gray-700 mb-1">
                 Tamaño
               </label>
-              <select
-                value={textStyle.fontSize || ''}
-                onChange={(e) => updateTextStyle(id, { fontSize: e.target.value || undefined })}
-                className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-              >
-                <option value="">Por defecto</option>
-                <option value="12px">12px - Muy pequeño</option>
-                <option value="14px">14px - Pequeño</option>
-                <option value="16px">16px - Normal</option>
-                <option value="18px">18px - Mediano</option>
-                <option value="20px">20px - Grande</option>
-                <option value="24px">24px - Muy grande</option>
-                <option value="28px">28px - Extra grande</option>
-                <option value="32px">32px - Título</option>
-                <option value="36px">36px - Título grande</option>
-                <option value="48px">48px - Hero</option>
-              </select>
+              <div className="flex gap-2">
+                {/* Selector predefinido */}
+                <select
+                  value={textStyle?.fontSize || ''}
+                  onChange={(e) => updateTextStyle(id, { fontSize: e.target.value || undefined })}
+                  className="flex-1 px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                >
+                  <option value="">Por defecto</option>
+                  <option value="12px">12px - Muy pequeño</option>
+                  <option value="14px">14px - Pequeño</option>
+                  <option value="16px">16px - Normal</option>
+                  <option value="18px">18px - Mediano</option>
+                  <option value="20px">20px - Grande</option>
+                  <option value="24px">24px - Muy grande</option>
+                  <option value="28px">28px - Extra grande</option>
+                  <option value="32px">32px - Título</option>
+                  <option value="36px">36px - Título grande</option>
+                  <option value="48px">48px - Hero</option>
+                </select>
+                
+                {/* Input manual de píxeles */}
+                <div className="relative w-24">
+                  <input
+                    type="number"
+                    min="8"
+                    max="200"
+                    placeholder="px"
+                    value={textStyle?.fontSize ? parseInt(textStyle.fontSize) : ''}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      if (value === '') {
+                        updateTextStyle(id, { fontSize: undefined });
+                      } else {
+                        const px = Math.max(8, Math.min(200, parseInt(value) || 16));
+                        updateTextStyle(id, { fontSize: `${px}px` });
+                      }
+                    }}
+                    className="w-full px-2 py-1.5 pr-7 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  />
+                  <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-gray-400 pointer-events-none">
+                    px
+                  </span>
+                </div>
+              </div>
+              <p className="text-xs text-gray-500 mt-1">
+                Usa el selector o ingresa el tamaño manualmente (8-200px)
+              </p>
             </div>
 
             {/* Font Weight */}
@@ -370,7 +400,7 @@ export function EditableText({
                 Grosor
               </label>
               <select
-                value={textStyle.fontWeight || ''}
+                value={textStyle?.fontWeight || ''}
                 onChange={(e) => updateTextStyle(id, { fontWeight: e.target.value || undefined })}
                 className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-purple-500 focus:border-transparent"
               >
@@ -393,13 +423,13 @@ export function EditableText({
               <div className="flex gap-2">
                 <input
                   type="color"
-                  value={textStyle.color || '#000000'}
+                  value={textStyle?.color || '#000000'}
                   onChange={(e) => updateTextStyle(id, { color: e.target.value })}
                   className="w-12 h-9 border border-gray-300 rounded cursor-pointer"
                 />
                 <input
                   type="text"
-                  value={textStyle.color || ''}
+                  value={textStyle?.color || ''}
                   onChange={(e) => updateTextStyle(id, { color: e.target.value || undefined })}
                   placeholder="#000000"
                   className="flex-1 px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-purple-500 focus:border-transparent"
@@ -416,7 +446,7 @@ export function EditableText({
                 <button
                   onClick={() => updateTextStyle(id, { textAlign: 'left' })}
                   className={`flex-1 px-2 py-1.5 border rounded transition-colors ${
-                    textStyle.textAlign === 'left' || !textStyle.textAlign
+                    textStyle?.textAlign === 'left' || !textStyle?.textAlign
                       ? 'bg-purple-500 text-white border-purple-500'
                       : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
                   }`}
@@ -427,7 +457,7 @@ export function EditableText({
                 <button
                   onClick={() => updateTextStyle(id, { textAlign: 'center' })}
                   className={`flex-1 px-2 py-1.5 border rounded transition-colors ${
-                    textStyle.textAlign === 'center'
+                    textStyle?.textAlign === 'center'
                       ? 'bg-purple-500 text-white border-purple-500'
                       : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
                   }`}
@@ -438,7 +468,7 @@ export function EditableText({
                 <button
                   onClick={() => updateTextStyle(id, { textAlign: 'right' })}
                   className={`flex-1 px-2 py-1.5 border rounded transition-colors ${
-                    textStyle.textAlign === 'right'
+                    textStyle?.textAlign === 'right'
                       ? 'bg-purple-500 text-white border-purple-500'
                       : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
                   }`}
@@ -449,7 +479,7 @@ export function EditableText({
                 <button
                   onClick={() => updateTextStyle(id, { textAlign: 'justify' })}
                   className={`flex-1 px-2 py-1.5 border rounded transition-colors ${
-                    textStyle.textAlign === 'justify'
+                    textStyle?.textAlign === 'justify'
                       ? 'bg-purple-500 text-white border-purple-500'
                       : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
                   }`}

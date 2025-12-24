@@ -18,9 +18,10 @@ interface ChatWidgetProps {
 }
 
 export function ChatWidget({ onSplashComplete = false }: ChatWidgetProps) {
-  const { isVisible } = useChatWidget();
+  const { isVisible, autoMessage, setAutoMessage } = useChatWidget();
   const [isOpen, setIsOpen] = useState(false);
   const [showSpotlight, setShowSpotlight] = useState(false);
+  const [showAttentionPulse, setShowAttentionPulse] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
     {
       id: 1,
@@ -35,6 +36,7 @@ export function ChatWidget({ onSplashComplete = false }: ChatWidgetProps) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const auth = useAuth();
   const navigate = useNavigate();
+  const hasProcessedAutoMessage = useRef(false);
 
   // Auto-scroll al último mensaje
   const scrollToBottom = () => {
@@ -44,6 +46,73 @@ export function ChatWidget({ onSplashComplete = false }: ChatWidgetProps) {
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
+
+  // Procesar mensaje automático cuando se establece
+  useEffect(() => {
+    if (autoMessage && !hasProcessedAutoMessage.current && auth?.isAuthenticated) {
+      hasProcessedAutoMessage.current = true;
+      setIsOpen(true);
+      setShowSpotlight(false);
+      
+      // Esperar un momento para que el chat se abra
+      setTimeout(() => {
+        // Agregar mensaje del usuario
+        const userMessage: Message = {
+          id: messages.length + 1,
+          text: autoMessage,
+          sender: 'user',
+          timestamp: new Date()
+        };
+        
+        setMessages(prev => [...prev, userMessage]);
+        setIsTyping(true);
+
+        // Obtener respuesta del chatbot
+        getChatbotResponse(autoMessage)
+          .then(response => {
+            const aiResponse: Message = {
+              id: messages.length + 2,
+              text: response,
+              sender: 'ai',
+              timestamp: new Date()
+            };
+            setMessages(prev => [...prev, aiResponse]);
+            setIsTyping(false);
+          })
+          .catch(err => {
+            setError('Hubo un error al obtener la respuesta del chatbot. Por favor, intenta nuevamente.');
+            setIsTyping(false);
+          });
+
+        // Limpiar el mensaje automático
+        setAutoMessage(null);
+      }, 500);
+    } else if (autoMessage && !hasProcessedAutoMessage.current && !auth?.isAuthenticated) {
+      // Si no está autenticado, abrir el chat y mostrar mensaje de login
+      hasProcessedAutoMessage.current = true;
+      setIsOpen(true);
+      setShowSpotlight(false);
+      
+      setTimeout(() => {
+        const userMessage: Message = {
+          id: messages.length + 1,
+          text: autoMessage,
+          sender: 'user',
+          timestamp: new Date()
+        };
+        
+        const loginMessage: Message = {
+          id: messages.length + 2,
+          text: '🔒 Para usar el asistente IA necesitas iniciar sesión o registrarte. ¡Es completamente gratis y solo toma unos segundos! 🚀',
+          sender: 'ai',
+          timestamp: new Date()
+        };
+        
+        setMessages(prev => [...prev, userMessage, loginMessage]);
+        setAutoMessage(null);
+      }, 500);
+    }
+  }, [autoMessage, auth?.isAuthenticated, setAutoMessage]);
 
   // Efecto spotlight - SOLO la primera vez que visita el sitio
   useEffect(() => {
@@ -69,12 +138,35 @@ export function ChatWidget({ onSplashComplete = false }: ChatWidgetProps) {
     }
   }, [onSplashComplete]);
 
+  // Efecto de atención periódico - Parpadea cada 10 segundos
+  useEffect(() => {
+    // Solo activar si el chat está cerrado y el spotlight inicial ya terminó
+    if (!isOpen && !showSpotlight) {
+      const intervalId = setInterval(() => {
+        setShowAttentionPulse(true);
+        
+        // Desactivar después de 2.5 segundos
+        setTimeout(() => {
+          setShowAttentionPulse(false);
+        }, 2500);
+      }, 10000); // Cada 10 segundos
+      
+      return () => clearInterval(intervalId);
+    }
+  }, [isOpen, showSpotlight]);
+
   // Marcar como visto cuando el usuario abre el chat manualmente
   const handleOpenChat = () => {
     setIsOpen(true);
     setShowSpotlight(false);
     // Guardar que ya vio el spotlight
     localStorage.setItem('chatbot-spotlight-seen', 'true');
+  };
+  
+  const handleCloseChat = () => {
+    setIsOpen(false);
+    // Resetear el flag para permitir que se procese un nuevo mensaje automático
+    hasProcessedAutoMessage.current = false;
   };
 
   const handleSendMessage = () => {
@@ -157,7 +249,7 @@ export function ChatWidget({ onSplashComplete = false }: ChatWidgetProps) {
                 <motion.button
                   initial={{ scale: 0 }}
                   animate={{ 
-                    scale: showSpotlight ? [1, 1.15, 1, 1.15, 1] : 1,
+                    scale: (showSpotlight || showAttentionPulse) ? [1, 1.15, 1, 1.15, 1] : 1,
                   }}
                   exit={{ scale: 0 }}
                   whileHover={{ scale: 1.1 }}
@@ -166,7 +258,7 @@ export function ChatWidget({ onSplashComplete = false }: ChatWidgetProps) {
                   transition={{
                     scale: {
                       duration: 2,
-                      repeat: showSpotlight ? Infinity : 0,
+                      repeat: (showSpotlight || showAttentionPulse) ? Infinity : 0,
                       repeatType: "loop"
                     }
                   }}
@@ -174,12 +266,14 @@ export function ChatWidget({ onSplashComplete = false }: ChatWidgetProps) {
                   style={{
                     boxShadow: showSpotlight 
                       ? '0 0 0 0 rgba(33, 128, 137, 0.7), 0 0 0 10px rgba(33, 128, 137, 0.5), 0 0 0 20px rgba(33, 128, 137, 0.3), 0 0 40px rgba(33, 128, 137, 0.8)'
+                      : showAttentionPulse
+                      ? '0 0 20px rgba(33, 128, 137, 0.6), 0 0 40px rgba(33, 128, 137, 0.4)'
                       : undefined
                   }}
                 >
                   <Bot className="w-6 h-6" />
                   
-                  {/* Anillos de brillo animados */}
+                  {/* Anillos de brillo animados - Spotlight completo */}
                   {showSpotlight && (
                     <>
                       <motion.div
@@ -207,6 +301,52 @@ export function ChatWidget({ onSplashComplete = false }: ChatWidgetProps) {
                           delay: 0.4
                         }}
                       />
+                    </>
+                  )}
+                  
+                  {/* Anillos de brillo animados - Pulso de atención (más sutil) */}
+                  {showAttentionPulse && !showSpotlight && (
+                    <>
+                      <motion.div
+                        className="absolute inset-0 rounded-full border-3 border-teal-400"
+                        animate={{
+                          scale: [1, 1.6, 1.6],
+                          opacity: [0.7, 0, 0]
+                        }}
+                        transition={{
+                          duration: 1.5,
+                          repeat: Infinity,
+                          ease: "easeOut"
+                        }}
+                      />
+                      <motion.div
+                        className="absolute inset-0 rounded-full border-3 border-cyan-400"
+                        animate={{
+                          scale: [1, 1.8, 1.8],
+                          opacity: [0.5, 0, 0]
+                        }}
+                        transition={{
+                          duration: 1.5,
+                          repeat: Infinity,
+                          ease: "easeOut",
+                          delay: 0.3
+                        }}
+                      />
+                      
+                      {/* Pequeño badge de notificación */}
+                      <motion.div
+                        className="absolute -top-1 -right-1 w-4 h-4 bg-gradient-to-r from-pink-500 to-red-500 rounded-full border-2 border-white"
+                        animate={{
+                          scale: [1, 1.2, 1],
+                        }}
+                        transition={{
+                          duration: 0.8,
+                          repeat: Infinity,
+                          ease: "easeInOut"
+                        }}
+                      >
+                        <span className="absolute inset-0 rounded-full bg-pink-500 animate-ping opacity-75"></span>
+                      </motion.div>
                     </>
                   )}
                 </motion.button>
@@ -261,7 +401,7 @@ export function ChatWidget({ onSplashComplete = false }: ChatWidgetProps) {
                     </div>
                   </div>
                   <button
-                    onClick={() => setIsOpen(false)}
+                    onClick={handleCloseChat}
                     className="p-2 hover:bg-white/20 rounded-lg transition-all"
                   >
                     <X className="w-5 h-5" />

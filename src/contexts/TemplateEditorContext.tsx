@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, ReactNode } from 'react';
+import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { ColumnLayout } from '../components/editor/ColumnLayoutSelector';
 
 interface TextChange {
@@ -10,6 +10,11 @@ interface ImageChange {
   id: string;
   url: string;
   file?: File;
+}
+
+interface ImageSize {
+  width: number;
+  height: number;
 }
 
 interface ColorChange {
@@ -42,10 +47,24 @@ interface Widget {
   buttonAction?: ButtonAction; // Para botones
 }
 
+// Interfaces para secciones personalizadas con columnas
+export interface SectionWidget {
+  id: string;
+  type: 'text' | 'image' | 'video';
+  content: string;
+}
+
+export interface SectionColumn {
+  id: string;
+  width: string;
+  widgets: SectionWidget[];
+}
+
 interface CustomSection {
   id: string;
   layout: ColumnLayout;
   position: number;
+  columns?: SectionColumn[]; // Contenido de las columnas
 }
 
 export interface CustomService {
@@ -56,9 +75,24 @@ export interface CustomService {
   items: string[]; // Lista de items del servicio
 }
 
+export interface SocialNetwork {
+  id: string;
+  type: string;
+  url: string;
+}
+
+export interface ContactInfo {
+  id: string;
+  type: string;
+  label: string;
+  content: string;
+  color?: string;
+}
+
 interface TemplateChanges {
   texts: Record<string, string>;
   images: Record<string, { url: string; file?: File }>;
+  imageSizes: Record<string, ImageSize>;
   colors: Record<string, string>;
   textStyles: Record<string, TextStyle>;
   buttonActions: Record<string, ButtonAction>;
@@ -66,40 +100,65 @@ interface TemplateChanges {
   sections: CustomSection[];
   customServices: CustomService[]; // Nuevos servicios agregados
   serviceImages: Record<string, { url: string; file?: File }>; // Imágenes de servicios editadas
+  serviceImageSizes: Record<string, ImageSize>; // Tamaños de imágenes de servicios
   deletedSections: string[]; // IDs de secciones eliminadas
   deletedElements: string[]; // IDs de elementos individuales eliminados (textos, botones, imágenes)
+  sectionOrder: string[]; // Nuevo: orden de las secciones de la plantilla principal
+  sectionReorderCount: number; // Nuevo: contador de reordenamientos de secciones principales
+  layoutSwaps: Record<string, boolean>; // Nuevo: intercambios de layout de secciones (sectionId -> isSwapped)
+  servicesOrder: string[]; // Nuevo: orden de los servicios dentro de ServicesSection
+  servicesReorderCount: number; // Nuevo: contador de reordenamientos de servicios
+  socialNetworks: SocialNetwork[]; // Nuevo: redes sociales personalizadas
+  contactInfo: ContactInfo[]; // Nuevo: información de contacto personalizada
+  changeTimestamp: number; // Timestamp del último cambio para forzar detección de cambios nuevos
 }
 
 interface TemplateEditorContextType {
   editMode: boolean;
-  changes: TemplateChanges;
   toggleEditMode: () => void;
+  changes: TemplateChanges;
   updateText: (id: string, content: string) => void;
   updateImage: (id: string, url: string, file?: File) => void;
+  updateImageSize: (id: string, size: ImageSize) => void;
   updateColor: (id: string, color: string) => void;
-  updateTextStyle: (id: string, style: Partial<TextStyle>) => void;
+  updateTextStyle: (id: string, style: TextStyle) => void;
   updateButtonAction: (id: string, action: ButtonAction) => void;
   addWidget: (widget: Omit<Widget, 'id'>) => void;
+  updateWidget: (id: string, updates: Partial<Widget>) => void;
   removeWidget: (id: string) => void;
   addSection: (section: Omit<CustomSection, 'id'>) => void;
+  updateSection: (id: string, updates: Partial<CustomSection>) => void;
+  updateSectionContent: (id: string, columns: SectionColumn[]) => void; // ✅ Nueva: actualizar contenido de secciones
   removeSection: (id: string) => void;
+  reorderSections: (dragIndex: number, hoverIndex: number) => void; // Nueva función para reordenar secciones
+  updateSectionOrder: (newOrder: string[]) => void; // Nueva función para actualizar orden de secciones principales
+  updateServicesOrder: (newOrder: string[]) => void; // Nueva función para actualizar orden de servicios
   addCustomService: (service: Omit<CustomService, 'id'>) => void; // Nueva función
+  updateCustomService: (id: string, updates: Partial<CustomService>) => void; // Nueva función
   removeCustomService: (id: string) => void; // Nueva función
-  deleteSection: (sectionId: string) => void; // Nueva función para eliminar secciones built-in
-  restoreSection: (sectionId: string) => void; // Nueva función para restaurar secciones
-  isSectionDeleted: (sectionId: string) => boolean; // Verificar si una sección está eliminada
-  deleteElement: (elementId: string) => void; // Nueva función para eliminar elementos individuales
-  restoreElement: (elementId: string) => void; // Nueva función para restaurar elementos
-  isElementDeleted: (elementId: string) => boolean; // Verificar si un elemento está eliminado
-  updateServiceImage: (id: string, url: string, file?: File) => void; // Nueva función para imágenes de servicios
-  getServiceImageUrl: (id: string, defaultUrl: string) => string; // Nueva función para obtener imagen de servicio
-  saveChanges: () => Promise<void>;
+  updateServiceImage: (serviceId: string, url: string, file?: File) => void; // Nueva función
+  updateServiceImageSize: (serviceId: string, size: ImageSize) => void; // Nueva función
+  toggleLayoutSwap: (sectionId: string) => void; // Nueva función para intercambiar layouts
+  deleteElement: (id: string, type: 'section' | 'element') => void; // Nueva función para marcar elementos como eliminados
+  updateSocialNetworks: (networks: SocialNetwork[]) => void; // Nueva
+  updateContactInfo: (contacts: ContactInfo[]) => void; // Nueva
+  saveChanges: () => void;
   resetChanges: () => void;
+  resetKey: number; // Nuevo: key para forzar re-render de componentes
   getTextContent: (id: string, defaultContent: string) => string;
   getImageUrl: (id: string, defaultUrl: string) => string;
+  getImageSize: (id: string, defaultSize?: ImageSize) => ImageSize | undefined;
   getColor: (id: string, defaultColor: string) => string;
-  getTextStyle: (id: string) => TextStyle;
+  getTextStyle: (id: string, defaultStyle?: TextStyle) => TextStyle | undefined;
   getButtonAction: (id: string) => ButtonAction | undefined;
+  templateType: string;
+  templateName: string;
+  setTemplateInfo: (type: string, name: string) => void; // Nuevo: función para establecer tipo y nombre de plantilla
+  isSectionDeleted: (id: string) => boolean; // Nueva: función para verificar si una sección/elemento está eliminado
+  isElementDeleted: (id: string) => boolean; // Nueva: función para verificar si un elemento está eliminado
+  getLayoutSwap: (sectionId: string) => boolean; // Nueva: función para obtener el estado de swap de layout
+  getServiceImageUrl: (serviceId: string, defaultUrl: string) => string; // Nueva: obtener URL de imagen de servicio
+  getServiceImageSize: (serviceId: string, defaultSize?: ImageSize) => ImageSize | undefined; // Nueva: obtener tamaño de imagen de servicio
 }
 
 const TemplateEditorContext = createContext<TemplateEditorContextType | undefined>(undefined);
@@ -107,15 +166,34 @@ const TemplateEditorContext = createContext<TemplateEditorContextType | undefine
 export function TemplateEditorProvider({ children }: { children: ReactNode }) {
   const [editMode, setEditMode] = useState(false);
   
+  // Cargar tipo y nombre de plantilla desde sessionStorage al iniciar
+  const loadTemplateInfo = () => {
+    const savedType = sessionStorage.getItem('currentTemplateType') || sessionStorage.getItem('previewTemplateType') || '';
+    const savedName = sessionStorage.getItem('currentTemplateName') || sessionStorage.getItem('previewTemplateName') || '';
+    return { type: savedType, name: savedName };
+  };
+  
+  const initialTemplateInfo = loadTemplateInfo();
+  const [templateType, setTemplateType] = useState<string>(initialTemplateInfo.type);
+  const [templateName, setTemplateName] = useState<string>(initialTemplateInfo.name);
+  
   // Cargar cambios desde localStorage al iniciar
   const loadFromLocalStorage = (): TemplateChanges => {
     try {
-      const saved = localStorage.getItem('template-changes');
+      // Primero intentar cargar desde sessionStorage (para preview)
+      let saved = sessionStorage.getItem('templateChanges');
+      
+      // Si no hay en sessionStorage, cargar desde localStorage (persistente)
+      if (!saved) {
+        saved = localStorage.getItem('template-changes');
+      }
+      
       if (saved) {
         const parsed = JSON.parse(saved);
         return {
           texts: parsed.texts || {},
           images: parsed.images || {},
+          imageSizes: parsed.imageSizes || {},
           colors: parsed.colors || {},
           textStyles: parsed.textStyles || {},
           buttonActions: parsed.buttonActions || {},
@@ -123,8 +201,17 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
           sections: parsed.sections || [],
           customServices: parsed.customServices || [],
           serviceImages: parsed.serviceImages || {},
+          serviceImageSizes: parsed.serviceImageSizes || {},
           deletedSections: parsed.deletedSections || [],
-          deletedElements: parsed.deletedElements || []
+          deletedElements: parsed.deletedElements || [],
+          sectionOrder: parsed.sectionOrder || [],
+          sectionReorderCount: parsed.sectionReorderCount || 0,
+          layoutSwaps: parsed.layoutSwaps || {},
+          servicesOrder: parsed.servicesOrder || [],
+          servicesReorderCount: parsed.servicesReorderCount || 0,
+          socialNetworks: parsed.socialNetworks || [],
+          contactInfo: parsed.contactInfo || [],
+          changeTimestamp: parsed.changeTimestamp || Date.now()
         };
       }
     } catch (error) {
@@ -134,6 +221,7 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
     return {
       texts: {},
       images: {},
+      imageSizes: {},
       colors: {},
       textStyles: {},
       buttonActions: {},
@@ -141,12 +229,36 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
       sections: [],
       customServices: [],
       serviceImages: {},
+      serviceImageSizes: {},
       deletedSections: [],
-      deletedElements: []
+      deletedElements: [],
+      sectionOrder: [],
+      sectionReorderCount: 0,
+      layoutSwaps: {},
+      servicesOrder: [],
+      servicesReorderCount: 0,
+      socialNetworks: [],
+      contactInfo: [],
+      changeTimestamp: Date.now()
     };
   };
 
   const [changes, setChanges] = useState<TemplateChanges>(loadFromLocalStorage());
+
+  // ✅ NUEVO: Auto-guardar cambios en sessionStorage cada vez que cambian
+  useEffect(() => {
+    // Guardar en sessionStorage para persistencia temporal (usado en preview)
+    sessionStorage.setItem('templateChanges', JSON.stringify(changes));
+    // También guardar en localStorage para persistencia entre sesiones
+    localStorage.setItem('template-changes', JSON.stringify(changes));
+  }, [changes]);
+
+  const setTemplateInfo = (type: string, name: string) => {
+    setTemplateType(type);
+    setTemplateName(name);
+    sessionStorage.setItem('currentTemplateType', type);
+    sessionStorage.setItem('currentTemplateName', name);
+  };
 
   const toggleEditMode = () => {
     setEditMode(prev => !prev);
@@ -158,7 +270,8 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
       texts: {
         ...prev.texts,
         [id]: content
-      }
+      },
+      changeTimestamp: Date.now()
     }));
   };
 
@@ -168,7 +281,19 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
       images: {
         ...prev.images,
         [id]: { url, file }
-      }
+      },
+      changeTimestamp: Date.now()
+    }));
+  };
+
+  const updateImageSize = (id: string, size: ImageSize) => {
+    setChanges(prev => ({
+      ...prev,
+      imageSizes: {
+        ...prev.imageSizes,
+        [id]: size
+      },
+      changeTimestamp: Date.now()
     }));
   };
 
@@ -178,20 +303,19 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
       colors: {
         ...prev.colors,
         [id]: color
-      }
+      },
+      changeTimestamp: Date.now()
     }));
   };
 
-  const updateTextStyle = (id: string, style: Partial<TextStyle>) => {
+  const updateTextStyle = (id: string, style: TextStyle) => {
     setChanges(prev => ({
       ...prev,
       textStyles: {
         ...prev.textStyles,
-        [id]: {
-          ...prev.textStyles[id],
-          ...style
-        }
-      }
+        [id]: style
+      },
+      changeTimestamp: Date.now()
     }));
   };
 
@@ -201,7 +325,8 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
       buttonActions: {
         ...prev.buttonActions,
         [id]: action
-      }
+      },
+      changeTimestamp: Date.now()
     }));
   };
 
@@ -213,7 +338,16 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
     
     setChanges(prev => ({
       ...prev,
-      widgets: [...prev.widgets, newWidget]
+      widgets: [...prev.widgets, newWidget],
+      changeTimestamp: Date.now()
+    }));
+  };
+
+  const updateWidget = (id: string, updates: Partial<Widget>) => {
+    setChanges(prev => ({
+      ...prev,
+      widgets: prev.widgets.map(w => w.id === id ? { ...w, ...updates } : w),
+      changeTimestamp: Date.now()
     }));
   };
 
@@ -221,7 +355,8 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
     setChanges(prev => ({
       ...prev,
       widgets: prev.widgets.filter(w => w.id !== id),
-      deletedElements: [...prev.deletedElements, id]
+      deletedElements: [...prev.deletedElements, id],
+      changeTimestamp: Date.now()
     }));
   };
 
@@ -233,7 +368,24 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
     
     setChanges(prev => ({
       ...prev,
-      sections: [...prev.sections, newSection]
+      sections: [...prev.sections, newSection],
+      changeTimestamp: Date.now()
+    }));
+  };
+
+  const updateSection = (id: string, updates: Partial<CustomSection>) => {
+    setChanges(prev => ({
+      ...prev,
+      sections: prev.sections.map(s => s.id === id ? { ...s, ...updates } : s),
+      changeTimestamp: Date.now()
+    }));
+  };
+
+  const updateSectionContent = (id: string, columns: SectionColumn[]) => {
+    setChanges(prev => ({
+      ...prev,
+      sections: prev.sections.map(s => s.id === id ? { ...s, columns } : s),
+      changeTimestamp: Date.now()
     }));
   };
 
@@ -241,8 +393,56 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
     setChanges(prev => ({
       ...prev,
       sections: prev.sections.filter(s => s.id !== id),
-      deletedSections: [...prev.deletedSections, id]
+      deletedSections: [...prev.deletedSections, id],
+      changeTimestamp: Date.now()
     }));
+  };
+
+  const reorderSections = (dragIndex: number, hoverIndex: number) => {
+    setChanges(prev => {
+      const newSections = [...prev.sections];
+      const [movedSection] = newSections.splice(dragIndex, 1);
+      newSections.splice(hoverIndex, 0, movedSection);
+      return {
+        ...prev,
+        sections: newSections,
+        changeTimestamp: Date.now()
+      };
+    });
+  };
+
+  const updateSectionOrder = (newOrder: string[]) => {
+    setChanges(prev => {
+      const newCount = prev.sectionReorderCount + 1;
+      console.log(`🔄 Reordenamiento de Secciones #${newCount}:`, { 
+        newOrder, 
+        totalReorderings: newCount,
+        timestamp: Date.now() 
+      });
+      return {
+        ...prev,
+        sectionOrder: newOrder,
+        sectionReorderCount: newCount,
+        changeTimestamp: Date.now()
+      };
+    });
+  };
+
+  const updateServicesOrder = (newOrder: string[]) => {
+    setChanges(prev => {
+      const newCount = prev.servicesReorderCount + 1;
+      console.log(`🔄 Reordenamiento de Servicios #${newCount}:`, { 
+        newOrder, 
+        totalReorderings: newCount,
+        timestamp: Date.now() 
+      });
+      return {
+        ...prev,
+        servicesOrder: newOrder,
+        servicesReorderCount: newCount,
+        changeTimestamp: Date.now()
+      };
+    });
   };
 
   const addCustomService = (service: Omit<CustomService, 'id'>) => {
@@ -253,93 +453,158 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
     
     setChanges(prev => ({
       ...prev,
-      customServices: [...prev.customServices, newService]
+      customServices: [...prev.customServices, newService],
+      changeTimestamp: Date.now()
+    }));
+  };
+
+  const updateCustomService = (id: string, updates: Partial<CustomService>) => {
+    setChanges(prev => ({
+      ...prev,
+      customServices: prev.customServices.map(s => s.id === id ? { ...s, ...updates } : s),
+      changeTimestamp: Date.now()
     }));
   };
 
   const removeCustomService = (id: string) => {
     setChanges(prev => ({
       ...prev,
-      customServices: prev.customServices.filter(s => s.id !== id)
+      customServices: prev.customServices.filter(s => s.id !== id),
+      changeTimestamp: Date.now()
     }));
   };
 
-  const deleteSection = (sectionId: string) => {
-    setChanges(prev => ({
-      ...prev,
-      deletedSections: [...prev.deletedSections, sectionId]
-    }));
-  };
-
-  const restoreSection = (sectionId: string) => {
-    setChanges(prev => ({
-      ...prev,
-      deletedSections: prev.deletedSections.filter(id => id !== sectionId)
-    }));
-  };
-
-  const isSectionDeleted = (sectionId: string) => {
-    return changes.deletedSections.includes(sectionId);
-  };
-
-  const deleteElement = (elementId: string) => {
-    setChanges(prev => ({
-      ...prev,
-      deletedElements: [...prev.deletedElements, elementId]
-    }));
-  };
-
-  const restoreElement = (elementId: string) => {
-    setChanges(prev => ({
-      ...prev,
-      deletedElements: prev.deletedElements.filter(id => id !== elementId)
-    }));
-  };
-
-  const isElementDeleted = (elementId: string) => {
-    return changes.deletedElements.includes(elementId);
-  };
-
-  const updateServiceImage = (id: string, url: string, file?: File) => {
+  const updateServiceImage = (serviceId: string, url: string, file?: File) => {
     setChanges(prev => ({
       ...prev,
       serviceImages: {
         ...prev.serviceImages,
-        [id]: { url, file }
-      }
+        [serviceId]: { url, file }
+      },
+      changeTimestamp: Date.now()
     }));
   };
 
-  const getServiceImageUrl = (id: string, defaultUrl: string): string => {
-    return changes.serviceImages[id]?.url || defaultUrl;
+  const updateServiceImageSize = (serviceId: string, size: ImageSize) => {
+    setChanges(prev => ({
+      ...prev,
+      serviceImageSizes: {
+        ...prev.serviceImageSizes,
+        [serviceId]: size
+      },
+      changeTimestamp: Date.now()
+    }));
   };
 
-  const saveChanges = async () => {
-    // TODO: Implementar guardado en backend
-    // Por ahora solo guardamos en localStorage para persistencia temporal
-    try {
-      const dataToSave = {
-        ...changes,
-        // Convertir File objects a base64 para localStorage
-        images: Object.entries(changes.images).reduce((acc, [id, img]) => {
-          acc[id] = { url: img.url };
-          return acc;
-        }, {} as Record<string, { url: string }>)
-      };
+  const toggleLayoutSwap = (sectionId: string) => {
+    console.log('🔄 toggleLayoutSwap llamado:', { sectionId, timestamp: Date.now() });
+    setChanges(prev => {
+      const currentValue = prev.layoutSwaps[sectionId] || false;
+      const newValue = !currentValue;
+      console.log('  Estado anterior:', currentValue, '→ Nuevo estado:', newValue);
       
-      localStorage.setItem('template-changes', JSON.stringify(dataToSave));
-      console.log('✅ Cambios guardados:', dataToSave);
-      alert('¡Cambios guardados exitosamente!');
-    } catch (error) {
-      console.error('❌ Error al guardar cambios:', error);
-      alert('Error al guardar los cambios');
-    }
+      // Si el nuevo valor es false, eliminarlo del objeto en vez de guardarlo
+      // Esto evita acumular keys con valor false
+      if (!newValue) {
+        const { [sectionId]: removed, ...rest } = prev.layoutSwaps;
+        return {
+          ...prev,
+          layoutSwaps: rest,
+          changeTimestamp: Date.now()
+        };
+      }
+      
+      // Si el nuevo valor es true, agregarlo
+      return {
+        ...prev,
+        layoutSwaps: {
+          ...prev.layoutSwaps,
+          [sectionId]: true
+        },
+        changeTimestamp: Date.now()
+      };
+    });
   };
+
+  const deleteElement = (id: string, type: 'section' | 'element') => {
+    setChanges(prev => {
+      if (type === 'section') {
+        return {
+          ...prev,
+          deletedSections: [...prev.deletedSections, id],
+          changeTimestamp: Date.now()
+        };
+      } else {
+        return {
+          ...prev,
+          deletedElements: [...prev.deletedElements, id],
+          changeTimestamp: Date.now()
+        };
+      }
+    });
+  };
+
+  const updateSocialNetworks = (networks: SocialNetwork[]) => {
+    setChanges(prev => ({
+      ...prev,
+      socialNetworks: networks,
+      changeTimestamp: Date.now()
+    }));
+  };
+
+  const updateContactInfo = (contacts: ContactInfo[]) => {
+    setChanges(prev => ({
+      ...prev,
+      contactInfo: contacts,
+      changeTimestamp: Date.now()
+    }));
+  };
+
+  const saveChanges = () => {
+    // TODO BACKEND: Aquí irá la llamada al API para guardar en Supabase
+    // POST /api/templates/save
+    // Body: {
+    //   templateId: "plantilla_id",
+    //   userId: "usuario_actual_id", 
+    //   changes: changes, // Todo el objeto changes con TODOS los cambios
+    //   timestamp: new Date().toISOString()
+    // }
+    
+    console.log('💾 GUARDANDO CAMBIOS - Datos para enviar al backend:', {
+      changes,
+      totalChanges: Object.keys(changes.texts).length + 
+                    Object.keys(changes.images).length + 
+                    Object.keys(changes.imageSizes).length +
+                    Object.keys(changes.colors).length +
+                    Object.keys(changes.textStyles).length +
+                    Object.keys(changes.buttonActions).length +
+                    changes.widgets.length +
+                    changes.sections.length +
+                    changes.customServices.length +
+                    Object.keys(changes.serviceImages).length +
+                    Object.keys(changes.serviceImageSizes).length +
+                    changes.deletedSections.length +
+                    changes.deletedElements.length +
+                    (changes.sectionOrder.length > 0 ? 1 : 0)
+    });
+    
+    // Por ahora solo mostramos un mensaje de éxito
+    alert('✅ Cambios guardados correctamente (mock - conectar con backend)');
+    
+    // TODO BACKEND: Después de guardar exitosamente, navegar a preview
+    // navigate('/preview-template');
+  };
+
+  const [resetKey, setResetKey] = useState(0);
 
   const resetChanges = () => {
+    console.log('🔄 RESETEANDO TODOS LOS CAMBIOS...');
+    
+    // Resetear el estado a valores iniciales
     setChanges({
       texts: {},
       images: {},
+      imageSizes: {},
       colors: {},
       textStyles: {},
       buttonActions: {},
@@ -347,10 +612,27 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
       sections: [],
       customServices: [],
       serviceImages: {},
+      serviceImageSizes: {},
       deletedSections: [],
-      deletedElements: []
+      deletedElements: [],
+      sectionOrder: [],
+      sectionReorderCount: 0,
+      layoutSwaps: {},
+      servicesOrder: [],
+      servicesReorderCount: 0,
+      socialNetworks: [],
+      contactInfo: [],
+      changeTimestamp: Date.now()
     });
+    
+    // Limpiar AMBOS storages
     localStorage.removeItem('template-changes');
+    sessionStorage.removeItem('templateChanges');
+    
+    // Incrementar resetKey para forzar re-render de todos los componentes
+    setResetKey(prev => prev + 1);
+    
+    console.log('✅ Cambios reseteados completamente');
   };
 
   const getTextContent = (id: string, defaultContent: string): string => {
@@ -361,50 +643,90 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
     return changes.images[id]?.url || defaultUrl;
   };
 
+  const getImageSize = (id: string, defaultSize?: ImageSize): ImageSize | undefined => {
+    return changes.imageSizes[id] || defaultSize;
+  };
+
   const getColor = (id: string, defaultColor: string): string => {
     return changes.colors[id] || defaultColor;
   };
 
-  const getTextStyle = (id: string): TextStyle => {
-    return changes.textStyles[id] || {};
+  const getTextStyle = (id: string, defaultStyle?: TextStyle): TextStyle | undefined => {
+    return changes.textStyles[id] || defaultStyle;
   };
 
   const getButtonAction = (id: string): ButtonAction | undefined => {
     return changes.buttonActions[id];
   };
 
+  const isSectionDeleted = (id: string): boolean => {
+    return changes.deletedSections.includes(id) || changes.deletedElements.includes(id);
+  };
+
+  const isElementDeleted = (id: string): boolean => {
+    return changes.deletedElements.includes(id);
+  };
+
+  const getLayoutSwap = (sectionId: string): boolean => {
+    return changes.layoutSwaps[sectionId] || false;
+  };
+
+  const getServiceImageUrl = (serviceId: string, defaultUrl: string): string => {
+    return changes.serviceImages[serviceId]?.url || defaultUrl;
+  };
+
+  const getServiceImageSize = (serviceId: string, defaultSize?: ImageSize): ImageSize | undefined => {
+    return changes.serviceImageSizes[serviceId] || defaultSize;
+  };
+
   return (
     <TemplateEditorContext.Provider 
       value={{
         editMode,
-        changes,
         toggleEditMode,
+        changes,
         updateText,
         updateImage,
+        updateImageSize,
         updateColor,
         updateTextStyle,
         updateButtonAction,
         addWidget,
+        updateWidget,
         removeWidget,
         addSection,
+        updateSection,
+        updateSectionContent,
         removeSection,
+        reorderSections,
+        updateSectionOrder,
+        updateServicesOrder,
         addCustomService,
+        updateCustomService,
         removeCustomService,
-        deleteSection,
-        restoreSection,
-        isSectionDeleted,
-        deleteElement,
-        restoreElement,
-        isElementDeleted,
         updateServiceImage,
-        getServiceImageUrl,
+        updateServiceImageSize,
+        toggleLayoutSwap,
+        deleteElement,
+        updateSocialNetworks,
+        updateContactInfo,
         saveChanges,
         resetChanges,
+        resetKey,
         getTextContent,
         getImageUrl,
+        getImageSize,
         getColor,
         getTextStyle,
-        getButtonAction
+        getButtonAction,
+        templateType,
+        templateName,
+        setTemplateInfo,
+        isSectionDeleted,
+        isElementDeleted,
+        getLayoutSwap,
+        getServiceImageUrl,
+        getServiceImageSize
       }}
     >
       {children}

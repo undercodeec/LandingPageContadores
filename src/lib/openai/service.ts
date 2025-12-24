@@ -26,6 +26,7 @@ export interface ChatCompletionResponse {
 
 class OpenAIService {
   private conversationHistory: ChatMessage[] = [];
+  private sessionId: string;
 
   constructor() {
     // Inicializar con el prompt del sistema
@@ -35,6 +36,8 @@ class OpenAIService {
         content: SYSTEM_PROMPT,
       },
     ];
+    // Generar ID de sesión único
+    this.sessionId = `session_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`;
   }
 
   /**
@@ -70,7 +73,8 @@ class OpenAIService {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          messages: this.conversationHistory,
+          message: userMessage.trim(),
+          sessionId: this.sessionId,
         }),
       });
 
@@ -135,6 +139,12 @@ class OpenAIService {
       // Llamar al endpoint de reset del backend
       await fetch(`${API_URL}/api/chat/reset`, {
         method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          sessionId: this.sessionId,
+        }),
       });
     } catch (error) {
       console.error('Error resetting conversation:', error);

@@ -12,48 +12,34 @@ interface Section {
 }
 
 export function CustomSectionsArea() {
-  const { editMode } = useTemplateEditor();
-  const [sections, setSections] = useState<Section[]>([]);
+  const { editMode, changes, addSection, removeSection, reorderSections } = useTemplateEditor();
   const [showLayoutSelector, setShowLayoutSelector] = useState(false);
+
+  // Usar las secciones del contexto en lugar de estado local
+  const sections = changes.sections;
 
   const handleAddSection = () => {
     setShowLayoutSelector(true);
   };
 
   const handleLayoutSelect = (layout: ColumnLayout) => {
-    const newSection: Section = {
-      id: `section-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-      layout
-    };
-
-    setSections(prev => [...prev, newSection]);
+    // Usar addSection del contexto para que se detecte el cambio
+    addSection({
+      layout,
+      position: sections.length // Posición al final
+    });
     setShowLayoutSelector(false);
   };
 
   const handleDeleteSection = (sectionId: string) => {
-    setSections(prev => prev.filter(s => s.id !== sectionId));
+    // Usar removeSection del contexto para que se detecte el cambio
+    removeSection(sectionId);
   };
 
   const moveSection = useCallback((dragIndex: number, hoverIndex: number) => {
-    setSections((prevSections) => {
-      // Validar que los índices sean válidos
-      if (dragIndex < 0 || dragIndex >= prevSections.length || 
-          hoverIndex < 0 || hoverIndex >= prevSections.length) {
-        return prevSections;
-      }
-      
-      const newSections = [...prevSections];
-      const [movedSection] = newSections.splice(dragIndex, 1);
-      
-      // Validar que la sección movida exista
-      if (!movedSection) {
-        return prevSections;
-      }
-      
-      newSections.splice(hoverIndex, 0, movedSection);
-      return newSections;
-    });
-  }, []);
+    // Usar reorderSections del contexto para persistir el cambio
+    reorderSections(dragIndex, hoverIndex);
+  }, [reorderSections]);
 
   // En modo edición, siempre renderizar (incluso si no hay secciones) para mantener estructura de drag
   if (!editMode && sections.length === 0) return null;
@@ -97,12 +83,14 @@ export function CustomSectionsArea() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -20 }}
+                className="mt-16 first:mt-4"
               >
                 <DraggableSection
                   id={section.id}
                   index={index}
                   onMove={moveSection}
                   sectionName={`Sección Personalizada ${index + 1}`}
+                  dragType="custom-section"
                 >
                   <CustomSection
                     sectionId={section.id}
@@ -115,31 +103,6 @@ export function CustomSectionsArea() {
           })}
         </AnimatePresence>
       </div>
-
-      {/* Información útil cuando no hay secciones */}
-      {editMode && sections.length === 0 && (
-        <div className="max-w-7xl mx-auto px-4 mt-8">
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-6">
-            <div className="flex items-start gap-4">
-              <div className="w-12 h-12 bg-blue-500 rounded-lg flex items-center justify-center flex-shrink-0">
-                <LayoutGrid className="text-white" size={24} />
-              </div>
-              <div>
-                <h3 className="font-bold text-blue-900 mb-2">💡 Sistema de Edición Tipo Elementor</h3>
-                <p className="text-blue-800 text-sm mb-2">
-                  Puedes agregar secciones personalizadas con diferentes estructuras de columnas:
-                </p>
-                <ul className="text-blue-700 text-sm space-y-1 list-disc list-inside">
-                  <li>Selecciona estructura de columnas (1, 2, 3 o 4 columnas)</li>
-                  <li>Agrega texto, imágenes o videos en cada columna</li>
-                  <li>Edita el contenido directamente con doble clic</li>
-                  <li>Elimina secciones cuando ya no las necesites</li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Modal de selección de layout */}
       <AnimatePresence>

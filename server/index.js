@@ -228,6 +228,456 @@ app.post('/api/chat/reset', (req, res) => {
   res.json({ success: true });
 });
 
+// ============================================
+// TEMPLATE VERSIONS ENDPOINTS
+// ============================================
+
+// Guardar versión de plantilla
+app.post('/api/templates/save', async (req, res) => {
+  try {
+    const { userId, landingPageId, changes, versionName } = req.body;
+
+    if (!userId || !changes) {
+      return res.status(400).json({
+        success: false,
+        error: 'userId y changes son requeridos',
+      });
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from('template_versions')
+      .insert({
+        user_id: userId,
+        landing_page_id: landingPageId || null,
+        changes: changes,
+        version_name: versionName || `Versión ${new Date().toLocaleString('es-EC')}`,
+        is_published: false,
+      })
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Error guardando versión:', error);
+      return res.status(400).json({ success: false, error: error.message });
+    }
+
+    console.log(`💾 Template guardado: ${data.id}`);
+    res.json({ success: true, version: data });
+  } catch (error) {
+    console.error('Error en save template:', error);
+    res.status(500).json({ success: false, error: 'Error interno del servidor' });
+  }
+});
+
+// Obtener versiones de un usuario
+app.get('/api/templates/user/:userId', async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    const { data, error } = await supabaseAdmin
+      .from('template_versions')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      return res.status(400).json({ success: false, error: error.message });
+    }
+
+    res.json({ success: true, versions: data });
+  } catch (error) {
+    console.error('Error obteniendo templates:', error);
+    res.status(500).json({ success: false, error: 'Error interno del servidor' });
+  }
+});
+
+// Obtener una versión específica
+app.get('/api/templates/version/:versionId', async (req, res) => {
+  try {
+    const { versionId } = req.params;
+
+    const { data, error } = await supabaseAdmin
+      .from('template_versions')
+      .select('*')
+      .eq('id', versionId)
+      .single();
+
+    if (error) {
+      return res.status(404).json({ success: false, error: 'Versión no encontrada' });
+    }
+
+    res.json({ success: true, version: data });
+  } catch (error) {
+    console.error('Error obteniendo versión:', error);
+    res.status(500).json({ success: false, error: 'Error interno del servidor' });
+  }
+});
+
+// Eliminar versión
+app.delete('/api/templates/version/:versionId', async (req, res) => {
+  try {
+    const { versionId } = req.params;
+
+    const { error } = await supabaseAdmin
+      .from('template_versions')
+      .delete()
+      .eq('id', versionId);
+
+    if (error) {
+      return res.status(400).json({ success: false, error: error.message });
+    }
+
+    res.json({ success: true, message: 'Versión eliminada' });
+  } catch (error) {
+    console.error('Error eliminando versión:', error);
+    res.status(500).json({ success: false, error: 'Error interno del servidor' });
+  }
+});
+
+// ============================================
+// PUBLISHED SITES ENDPOINTS
+// ============================================
+
+// Publicar sitio web
+app.post('/api/sites/publish', async (req, res) => {
+  try {
+    const { 
+      userId, 
+      templateVersionId, 
+      domainType, 
+      domain, 
+      customDomain, 
+      businessName, 
+      emails 
+    } = req.body;
+
+    if (!userId || !domain || !businessName) {
+      return res.status(400).json({
+        success: false,
+        error: 'userId, domain y businessName son requeridos',
+      });
+    }
+
+    // Verificar si el dominio ya existe
+    const { data: existingDomain } = await supabaseAdmin
+      .from('published_sites')
+      .select('id')
+      .eq('domain', domain)
+      .single();
+
+    if (existingDomain) {
+      return res.status(400).json({
+        success: false,
+        error: 'Este dominio ya está en uso',
+      });
+    }
+
+    // Crear sitio publicado
+    const { data, error } = await supabaseAdmin
+      .from('published_sites')
+      .insert({
+        user_id: userId,
+        template_version_id: templateVersionId || null,
+        domain_type: domainType || 'subdomain',
+        domain: domain,
+        custom_domain: customDomain || null,
+        business_name: businessName,
+        emails: emails || [],
+        site_url: `https://${domain}`,
+        is_active: true,
+        deployment_id: `deploy_${Date.now()}`, // TODO: Reemplazar con ID real de Netlify/Vercel
+      })
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Error publicando sitio:', error);
+      return res.status(400).json({ success: false, error: error.message });
+    }
+
+    // Si hay templateVersionId, marcarlo como publicado
+    if (templateVersionId) {
+      await supabaseAdmin
+        .from('template_versions')
+        .update({ is_published: true })
+        .eq('id', templateVersionId);
+    }
+
+    console.log(`🌐 Sitio publicado: ${domain}`);
+    res.json({ 
+      success: true, 
+      site: data,
+      siteUrl: `https://${domain}`,
+    });
+  } catch (error) {
+    console.error('Error en publish:', error);
+    res.status(500).json({ success: false, error: 'Error interno del servidor' });
+  }
+});
+
+// Obtener sitios de un usuario
+app.get('/api/sites/user/:userId', async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    const { data, error } = await supabaseAdmin
+      .from('published_sites')
+      .select('*')
+      .eq('user_id', userId)
+      .order('published_at', { ascending: false });
+
+    if (error) {
+      return res.status(400).json({ success: false, error: error.message });
+    }
+
+    res.json({ success: true, sites: data });
+  } catch (error) {
+    console.error('Error obteniendo sitios:', error);
+    res.status(500).json({ success: false, error: 'Error interno del servidor' });
+  }
+});
+
+// Verificar disponibilidad de dominio
+app.get('/api/sites/check-domain/:domain', async (req, res) => {
+  try {
+    const { domain } = req.params;
+
+    const { data } = await supabaseAdmin
+      .from('published_sites')
+      .select('id')
+      .eq('domain', domain)
+      .single();
+
+    res.json({ 
+      success: true, 
+      available: !data,
+      domain: domain,
+    });
+  } catch (error) {
+    console.error('Error verificando dominio:', error);
+    res.status(500).json({ success: false, error: 'Error interno del servidor' });
+  }
+});
+
+// Desactivar/eliminar sitio
+app.delete('/api/sites/:siteId', async (req, res) => {
+  try {
+    const { siteId } = req.params;
+
+    const { error } = await supabaseAdmin
+      .from('published_sites')
+      .update({ is_active: false })
+      .eq('id', siteId);
+
+    if (error) {
+      return res.status(400).json({ success: false, error: error.message });
+    }
+
+    res.json({ success: true, message: 'Sitio desactivado' });
+  } catch (error) {
+    console.error('Error desactivando sitio:', error);
+    res.status(500).json({ success: false, error: 'Error interno del servidor' });
+  }
+});
+
+// ============================================
+// SUBSCRIPTIONS ENDPOINTS
+// ============================================
+
+// Obtener suscripción de usuario
+app.get('/api/subscriptions/user/:userId', async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    const { data, error } = await supabaseAdmin
+      .from('subscriptions')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('status', 'active')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .single();
+
+    if (error && error.code !== 'PGRST116') { // PGRST116 = no rows
+      return res.status(400).json({ success: false, error: error.message });
+    }
+
+    res.json({ 
+      success: true, 
+      subscription: data || null,
+      hasActiveSubscription: !!data,
+    });
+  } catch (error) {
+    console.error('Error obteniendo suscripción:', error);
+    res.status(500).json({ success: false, error: 'Error interno del servidor' });
+  }
+});
+
+// Crear suscripción (para uso después de pago exitoso)
+app.post('/api/subscriptions/create', async (req, res) => {
+  try {
+    const { 
+      userId, 
+      planType, 
+      amount, 
+      stripeSubscriptionId,
+      stripeCustomerId,
+      payphoneTransactionId,
+    } = req.body;
+
+    if (!userId || !planType) {
+      return res.status(400).json({
+        success: false,
+        error: 'userId y planType son requeridos',
+      });
+    }
+
+    // Calcular fecha de fin según el plan
+    const endDate = new Date();
+    if (planType === 'express') {
+      endDate.setFullYear(endDate.getFullYear() + 1); // 1 año
+    } else if (planType === 'premium') {
+      endDate.setMonth(endDate.getMonth() + 1); // 1 mes
+    } else if (planType === 'custom') {
+      endDate.setFullYear(endDate.getFullYear() + 1); // 1 año
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from('subscriptions')
+      .insert({
+        user_id: userId,
+        plan_type: planType,
+        status: 'active',
+        amount: amount || null,
+        stripe_subscription_id: stripeSubscriptionId || null,
+        stripe_customer_id: stripeCustomerId || null,
+        payphone_transaction_id: payphoneTransactionId || null,
+        start_date: new Date().toISOString(),
+        end_date: endDate.toISOString(),
+      })
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Error creando suscripción:', error);
+      return res.status(400).json({ success: false, error: error.message });
+    }
+
+    console.log(`💳 Suscripción creada: ${planType} para ${userId}`);
+    res.json({ success: true, subscription: data });
+  } catch (error) {
+    console.error('Error en create subscription:', error);
+    res.status(500).json({ success: false, error: 'Error interno del servidor' });
+  }
+});
+
+// Cancelar suscripción
+app.post('/api/subscriptions/cancel', async (req, res) => {
+  try {
+    const { subscriptionId } = req.body;
+
+    if (!subscriptionId) {
+      return res.status(400).json({
+        success: false,
+        error: 'subscriptionId es requerido',
+      });
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from('subscriptions')
+      .update({ 
+        status: 'cancelled',
+        cancelled_at: new Date().toISOString(),
+      })
+      .eq('id', subscriptionId)
+      .select()
+      .single();
+
+    if (error) {
+      return res.status(400).json({ success: false, error: error.message });
+    }
+
+    res.json({ success: true, subscription: data, message: 'Suscripción cancelada' });
+  } catch (error) {
+    console.error('Error cancelando suscripción:', error);
+    res.status(500).json({ success: false, error: 'Error interno del servidor' });
+  }
+});
+
+// ============================================
+// PAYMENTS ENDPOINTS (Preparación para Stripe/PayPhone)
+// ============================================
+
+// Registrar pago (para uso después de webhook)
+app.post('/api/payments/record', async (req, res) => {
+  try {
+    const { 
+      userId, 
+      landingPageId,
+      amount, 
+      paymentMethod,
+      paymentIntentId,
+      status,
+      metadata,
+    } = req.body;
+
+    if (!userId || !amount) {
+      return res.status(400).json({
+        success: false,
+        error: 'userId y amount son requeridos',
+      });
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from('payments')
+      .insert({
+        user_id: userId,
+        landing_page_id: landingPageId || null,
+        amount: amount,
+        currency: 'USD',
+        status: status || 'completed',
+        payment_method: paymentMethod || 'stripe',
+        payment_intent_id: paymentIntentId || null,
+        metadata: metadata || {},
+      })
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Error registrando pago:', error);
+      return res.status(400).json({ success: false, error: error.message });
+    }
+
+    console.log(`💰 Pago registrado: $${amount} de ${userId}`);
+    res.json({ success: true, payment: data });
+  } catch (error) {
+    console.error('Error en record payment:', error);
+    res.status(500).json({ success: false, error: 'Error interno del servidor' });
+  }
+});
+
+// Obtener pagos de un usuario
+app.get('/api/payments/user/:userId', async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    const { data, error } = await supabaseAdmin
+      .from('payments')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      return res.status(400).json({ success: false, error: error.message });
+    }
+
+    res.json({ success: true, payments: data });
+  } catch (error) {
+    console.error('Error obteniendo pagos:', error);
+    res.status(500).json({ success: false, error: 'Error interno del servidor' });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`🚀 Servidor backend corriendo en http://localhost:${PORT}`);
 });

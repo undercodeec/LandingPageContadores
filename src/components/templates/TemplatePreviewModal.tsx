@@ -3,18 +3,20 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useChatWidget } from '../../contexts/ChatWidgetContext';
 import { useEffect } from 'react';
-import { BasicTemplate } from './BasicTemplate';
 import { PremiumTemplate } from './PremiumTemplate';
 import { CustomTemplate } from './CustomTemplate';
 import { AuditTemplate } from './AuditTemplate';
 import { ProfessionalClassicTemplate } from './ProfessionalClassicTemplate';
 import ModernMinimalistPreview from './ModernMinimalistPreview';
+import CorporateElitePreview from './CorporateElitePreview';
+import TrustBuilderPreview from './TrustBuilderPreview';
+import { ExecutiveProPreview } from './ExecutiveProPreview';
 
 interface TemplatePreviewModalProps {
   isOpen: boolean;
   onClose: () => void;
   templateName: string;
-  templateType: 'basic' | 'premium' | 'custom' | 'audit' | 'professional-classic' | 'modern-minimalist';
+  templateType: 'premium' | 'custom' | 'audit' | 'professional-classic' | 'modern-minimalist' | 'corporate-elite' | 'executive-pro';
 }
 
 export function TemplatePreviewModal({ 
@@ -80,12 +82,13 @@ export function TemplatePreviewModal({
             <h2 className="text-xl font-bold text-white">Vista Previa: {templateName}</h2>
             <p className="text-sm text-teal-100">
               Plantilla {
-                templateType === 'basic' ? 'Básica' : 
                 templateType === 'premium' ? 'Premium' : 
                 templateType === 'custom' ? 'Personalizada' : 
                 templateType === 'audit' ? 'Auditoría' : 
                 templateType === 'professional-classic' ? 'Profesional Clásica' :
                 templateType === 'modern-minimalist' ? 'Modern Minimalist' :
+                templateType === 'corporate-elite' ? 'Corporate Elite' :
+                templateType === 'executive-pro' ? 'Executive Pro' :
                 'Desconocida'
               }
             </p>
@@ -129,12 +132,13 @@ export function TemplatePreviewModal({
           
           <div className="min-h-full">
             {/* Render the template based on type */}
-            {templateType === 'basic' && <BasicTemplate />}
             {templateType === 'premium' && <PremiumTemplate />}
             {templateType === 'custom' && <CustomTemplate />}
-            {templateType === 'audit' && <AuditTemplate />}
+            {templateType === 'audit' && <TrustBuilderPreview />}
             {templateType === 'professional-classic' && <ProfessionalClassicTemplate />}
             {templateType === 'modern-minimalist' && <ModernMinimalistPreview />}
+            {templateType === 'corporate-elite' && <CorporateElitePreview />}
+            {templateType === 'executive-pro' && <ExecutiveProPreview />}
           </div>
         </div>
       </div>

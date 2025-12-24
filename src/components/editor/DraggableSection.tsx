@@ -1,8 +1,6 @@
-import { ReactNode, useRef, useEffect } from 'react';
-import { useDrag, useDrop } from 'react-dnd';
-import { GripVertical } from 'lucide-react';
+import { ReactNode, useState } from 'react';
+import { GripVertical, MoveVertical } from 'lucide-react';
 import { useTemplateEditor } from '../../contexts/TemplateEditorContext';
-import { DRAG_TYPES } from '../../contexts/DragDropContext';
 
 interface DraggableSectionProps {
   id: string;
@@ -12,14 +10,13 @@ interface DraggableSectionProps {
   isFixed?: boolean; // Para navbar y footer que no se pueden mover
   className?: string;
   sectionName?: string; // Nombre amigable de la sección
+  dragType?: 'section' | 'custom-section'; // Tipo de drag para evitar conflictos
 }
 
-interface DragItem {
-  type: string;
-  id: string;
-  index: number;
-}
-
+/**
+ * DraggableSection con drag & drop HTML5 nativo
+ * Permite reordenar secciones completas arrastrándolas de arriba a abajo
+ */
 export function DraggableSection({
   id,
   index,
@@ -28,119 +25,120 @@ export function DraggableSection({
   isFixed = false,
   className = '',
   sectionName,
+  dragType = 'section',
 }: DraggableSectionProps) {
   const { editMode } = useTemplateEditor();
-  const ref = useRef<HTMLDivElement>(null);
-  const dragHandleRef = useRef<HTMLDivElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [isOver, setIsOver] = useState(false);
 
-  const [{ isDragging }, drag, preview] = useDrag({
-    type: DRAG_TYPES.SECTION,
-    item: () => {
-      console.log('');
-      console.log('🚀 DRAG START:', sectionName, 'index:', index);
-      console.log('  ├─ ID:', id);
-      console.log('  ├─ Edit Mode:', editMode);
-      console.log('  ├─ Is Fixed:', isFixed);
-      console.log('  └─ Timestamp:', new Date().toISOString());
-      return { type: DRAG_TYPES.SECTION, id, index };
-    },
-    collect: (monitor) => {
-      const dragging = monitor.isDragging();
-      if (dragging) {
-        // Solo log cada 100ms para no saturar
-        if (!ref.current?.dataset.lastLog || 
-            Date.now() - parseInt(ref.current.dataset.lastLog) > 100) {
-          console.log('✅ IS DRAGGING:', sectionName);
-          if (ref.current) {
-            ref.current.dataset.lastLog = Date.now().toString();
-          }
-        }
-      }
-      return {
-        isDragging: dragging,
-      };
-    },
-    canDrag: () => {
-      const canDrag = editMode && !isFixed;
-      console.log('❓ CAN DRAG:', sectionName, '=', canDrag, '(editMode:', editMode, 'isFixed:', isFixed, ')');
-      return canDrag;
-    },
-    end: (item, monitor) => {
-      console.log('');
-      console.log('🏁 DRAG END:', sectionName);
-      console.log('  ├─ Did Drop:', monitor.didDrop());
-      console.log('  ├─ Final Index:', item.index);
-      console.log('  ├─ Drop Result:', monitor.getDropResult());
-      console.log('  └─ Timestamp:', new Date().toISOString());
-      console.log('');
-    },
-  });
-
-  const [{ isOver, canDrop }, drop] = useDrop({
-    accept: DRAG_TYPES.SECTION,
-    hover(item: DragItem, monitor) {
-      if (!ref.current) {
-        return;
-      }
-
-      const dragIndex = item.index;
-      const hoverIndex = index;
-
-      // No hacer nada si es el mismo índice
-      if (dragIndex === hoverIndex) {
-        return;
-      }
-
-      // Obtener el rectángulo del elemento
-      const hoverBoundingRect = ref.current.getBoundingClientRect();
-
-      // Obtener el punto medio vertical
-      const hoverMiddleY = (hoverBoundingRect.bottom - hoverBoundingRect.top) / 2;
-
-      // Obtener la posición del mouse
-      const clientOffset = monitor.getClientOffset();
-      if (!clientOffset) {
-        return;
-      }
-
-      // Obtener la posición relativa del mouse
-      const hoverClientY = clientOffset.y - hoverBoundingRect.top;
-
-      // Solo realizar el movimiento cuando el mouse ha cruzado la mitad del elemento
-      // Arrastrando hacia abajo
-      if (dragIndex < hoverIndex && hoverClientY < hoverMiddleY) {
-        return;
-      }
-
-      // Arrastrando hacia arriba
-      if (dragIndex > hoverIndex && hoverClientY > hoverMiddleY) {
-        return;
-      }
-
-      // Realizar el movimiento
-      onMove(dragIndex, hoverIndex);
-
-      // Actualizar el índice para futuras comparaciones
-      item.index = hoverIndex;
-    },
-    canDrop: () => !isFixed,
-    collect: (monitor) => ({
-      isOver: monitor.isOver(),
-      canDrop: monitor.canDrop(),
-    }),
-  });
-
-  // Conectar drag y drop
-  // El preview se conecta al contenedor completo
-  preview(drop(ref));
-  
-  // Usar useEffect para conectar el drag handle cuando el componente se monte
-  useEffect(() => {
-    if (dragHandleRef.current && editMode && !isFixed) {
-      console.log('🔗 CONECTANDO DRAG HANDLE para:', sectionName);
-      drag(dragHandleRef);
+  // Handlers para drag and drop nativo HTML5
+  const handleDragStart = (e: React.DragEvent) => {
+    if (!editMode || isFixed) {
+      e.preventDefault();
+      return;
     }
-  }, [drag, editMode, isFixed, sectionName]);
+    
+    // CRÍTICO: Solo permitir drag de sección si viene del handle específico
+    const target = e.target as HTMLElement;
+    const isDragHandle = target.closest('[data-drag-handle="section"]');
+    
+    if (!isDragHandle) {
+      // Si no es el handle de sección, podría ser drag de columna u otro elemento
+      // No hacer nada para permitir que otros handlers lo manejen
+      return;
+    }
+    
+    e.stopPropagation();
+    setIsDragging(true);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', index.toString());
+    e.dataTransfer.setData('section-id', id);
+    e.dataTransfer.setData('drag-type', dragType); // Identificar tipo de drag
+    
+    // Imagen fantasma personalizada
+    const dragImage = document.createElement('div');
+    dragImage.style.position = 'absolute';
+    dragImage.style.top = '-1000px';
+    dragImage.style.padding = '20px';
+    dragImage.style.background = 'linear-gradient(to right, #9333ea, #ec4899)';
+    dragImage.style.color = 'white';
+    dragImage.style.borderRadius = '12px';
+    dragImage.style.fontWeight = 'bold';
+    dragImage.style.fontSize = '16px';
+    dragImage.textContent = `📦 ${sectionName || 'Sección'}`;
+    document.body.appendChild(dragImage);
+    e.dataTransfer.setDragImage(dragImage, 0, 0);
+    setTimeout(() => document.body.removeChild(dragImage), 0);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    if (!editMode || isFixed) return;
+    
+    // CRÍTICO: Solo aceptar drop del MISMO tipo de drag
+    try {
+      const incomingDragType = e.dataTransfer.getData('drag-type');
+      // Si ya tenemos el dato, validar que coincida con nuestro tipo
+      if (incomingDragType && incomingDragType !== dragType) {
+        // Tipos diferentes - rechazar
+        return;
+      }
+    } catch (err) {
+      // En algunos navegadores getData no funciona en dragOver
+      // Verificar si el tipo está presente en types array
+      const hasColumnDrag = Array.from(e.dataTransfer.types).some(type => 
+        type.includes('column')
+      );
+      // Si detectamos drag de columna y nosotros NO somos columna, rechazar
+      if (hasColumnDrag) return;
+    }
+    
+    const draggedIndex = parseInt(e.dataTransfer.getData('text/plain') || '-1');
+    if (draggedIndex === -1 || draggedIndex === index) return;
+    
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = 'move';
+    setIsOver(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.stopPropagation();
+    const relatedTarget = e.relatedTarget as HTMLElement;
+    if (!relatedTarget || !(e.currentTarget as HTMLElement).contains(relatedTarget)) {
+      setIsOver(false);
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    if (!editMode || isFixed) return;
+    
+    e.preventDefault();
+    e.stopPropagation();
+    
+    // CRÍTICO: Solo procesar drop del MISMO tipo de drag
+    const incomingDragType = e.dataTransfer.getData('drag-type');
+    if (incomingDragType !== dragType) {
+      // Tipos diferentes - rechazar
+      setIsOver(false);
+      return;
+    }
+    
+    const draggedIndex = parseInt(e.dataTransfer.getData('text/plain') || '-1');
+    if (draggedIndex === -1 || draggedIndex === index) {
+      setIsOver(false);
+      return;
+    }
+    
+    // Llamar al callback para mover la sección
+    onMove(draggedIndex, index);
+    setIsOver(false);
+  };
+
+  const handleDragEnd = (e: React.DragEvent) => {
+    e.stopPropagation();
+    setIsDragging(false);
+    setIsOver(false);
+  };
 
   // Si no está en modo edición, solo renderizar children
   if (!editMode) {
@@ -163,17 +161,16 @@ export function DraggableSection({
 
   return (
     <div
-      ref={ref}
       className={`relative transition-all duration-200 ${className} ${
         isDragging ? 'opacity-40 scale-[0.98]' : 'opacity-100 scale-100'
-      }`}
-      style={{
-        cursor: isDragging ? 'grabbing' : 'grab',
-      }}
+      } ${isOver ? 'ring-4 ring-purple-500 ring-opacity-50' : ''}`}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
     >
-      {/* Indicador superior cuando se arrastra sobre este */}
-      {isOver && canDrop && (
-        <div className="absolute -top-3 left-0 right-0 h-2 z-50">
+      {/* Indicador superior cuando se arrastra sobre esta sección */}
+      {isOver && (
+        <div className="absolute -top-3 left-0 right-0 h-2 z-50 pointer-events-none">
           <div className="h-full bg-gradient-to-r from-transparent via-purple-500 to-transparent animate-pulse" />
           <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-purple-600 text-white px-4 py-1 rounded-full text-xs font-bold shadow-xl whitespace-nowrap">
             ⬇️ Soltar aquí
@@ -181,41 +178,65 @@ export function DraggableSection({
         </div>
       )}
 
-      {/* Handle de arrastre visible */}
+      {/* Handle de arrastre visible - SIEMPRE fuera del children */}
       {editMode && !isFixed && (
-        <div className="absolute top-4 left-4 z-[60] group pointer-events-auto">
+        <div 
+          className="absolute -top-12 left-4 z-[100] pointer-events-auto"
+          style={{ touchAction: 'none' }}
+        >
           <div
-            className="flex items-center gap-2 bg-gradient-to-r from-purple-600 to-pink-600 text-white px-4 py-2 rounded-lg shadow-xl cursor-grab active:cursor-grabbing hover:from-purple-700 hover:to-pink-700 transition-all hover:scale-110"
-            onMouseDown={(e) => {
-              // Asegurar que el elemento es arrastrable
-              console.log('Handle clicked for section:', sectionName, 'index:', index);
-            }}
-            ref={dragHandleRef}
+            draggable={true}
+            onDragStart={handleDragStart}
+            onDragEnd={handleDragEnd}
+            className={`flex items-center gap-2 bg-gradient-to-r from-purple-600 to-pink-600 text-white px-4 py-2 rounded-lg shadow-xl transition-all hover:scale-110 animate-pulse mt-4 mb-2 ${
+              isDragging 
+                ? 'cursor-grabbing scale-110' 
+                : 'cursor-grab hover:from-purple-700 hover:to-pink-700'
+            }`}
+            title="🔼🔽 Arrastra para cambiar el orden de esta sección"
+            data-drag-handle="section"
           >
             <GripVertical size={20} className="animate-pulse" />
             <div className="flex flex-col">
               <span className="text-sm font-bold">
                 {sectionName || 'Arrastra para mover'}
               </span>
-              <span className="text-xs opacity-80">Posición {index + 1}</span>
+              <span className="text-xs opacity-80 flex items-center gap-1">
+                <MoveVertical size={12} />
+                Posición {index + 1}
+              </span>
             </div>
           </div>
         </div>
       )}
 
-      {/* Borde punteado cuando se arrastra sobre este */}
-      {isOver && canDrop && (
+      {/* Indicador de ayuda flotante cuando se arrastra */}
+      {isDragging && (
+        <div className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-[100] pointer-events-none">
+          <div className="bg-gradient-to-r from-purple-600 to-pink-600 text-white px-6 py-3 rounded-lg shadow-2xl animate-bounce">
+            <div className="flex items-center gap-3">
+              <MoveVertical size={24} className="animate-pulse" />
+              <span className="font-bold text-lg">
+                Suelta sobre otra sección para mover
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Borde punteado cuando se arrastra sobre esta sección */}
+      {isOver && (
         <div className="absolute inset-0 border-4 border-dashed border-purple-500 rounded-lg pointer-events-none z-30 bg-purple-100/10 backdrop-blur-sm" />
       )}
 
-      {/* Contenido con padding superior para el handle */}
-      <div className={editMode && !isFixed ? 'pt-16' : ''}>
+      {/* Contenido SIN padding - el handle está fuera */}
+      <div>
         {children}
       </div>
 
-      {/* Indicador inferior */}
-      {isOver && canDrop && (
-        <div className="absolute -bottom-3 left-0 right-0 h-2 z-50">
+      {/* Indicador inferior cuando se arrastra sobre esta sección */}
+      {isOver && (
+        <div className="absolute -bottom-3 left-0 right-0 h-2 z-50 pointer-events-none">
           <div className="h-full bg-gradient-to-r from-transparent via-purple-500 to-transparent animate-pulse" />
         </div>
       )}

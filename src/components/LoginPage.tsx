@@ -35,10 +35,10 @@ export function LoginPage() {
           });
         } catch (error) {
           console.error('Error parsing pending template:', error);
-          navigate('/dashboard');
+          navigate('/');
         }
       } else {
-        navigate('/dashboard');
+        navigate('/');
       }
     } catch (error: any) {
       toast.error(error.message || 'Error al iniciar sesión');
@@ -63,10 +63,10 @@ export function LoginPage() {
           navigate('/dashboard/sites/new', { state: templateData });
         } catch (error) {
           console.error('Error parsing pending template:', error);
-          navigate('/dashboard');
+          navigate('/');
         }
       } else {
-        navigate('/dashboard');
+        navigate('/');
       }
     } catch (error: any) {
       toast.error(error.message || 'Error en acceso demo');

@@ -6,11 +6,11 @@ import { Trash2 } from 'lucide-react';
 export function CustomWidgets() {
   const { changes, removeWidget, editMode } = useTemplateEditor();
 
-  // En modo edición, siempre renderizar (incluso si no hay widgets) para mantener estructura de drag
-  if (changes.widgets.length === 0 && !editMode) return null;
+  // No renderizar nada si no hay widgets (incluso en modo edición)
+  if (changes.widgets.length === 0) return null;
 
   return (
-    <section className="py-16 bg-white">{changes.widgets.length > 0 && (
+    <section className="py-16 bg-white">
       <div className="max-w-7xl mx-auto px-4">
         <div className="space-y-8">
           {changes.widgets.map((widget, index) => (
@@ -50,7 +50,6 @@ export function CustomWidgets() {
           ))}
         </div>
       </div>
-    )}
     </section>
   );
 }

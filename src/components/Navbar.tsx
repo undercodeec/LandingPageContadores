@@ -1,15 +1,26 @@
 import { useState } from 'react';
 import { Menu, X } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 export function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
+  const location = useLocation();
 
   const scrollToSection = (sectionId: string) => {
     const element = document.getElementById(sectionId);
     if (element) {
       element.scrollIntoView({ behavior: 'smooth' });
       setIsOpen(false);
+    }
+  };
+
+  const handlePricingClick = () => {
+    // Si estamos en la home, hacer scroll a la sección
+    if (location.pathname === '/') {
+      scrollToSection('pricing');
+    } else {
+      // Si estamos en otra página, navegar a home con hash
+      window.location.href = '/#pricing';
     }
   };
 
@@ -28,31 +39,31 @@ export function Navbar() {
           <div className="hidden md:flex items-center space-x-8">
             <button
               onClick={() => scrollToSection('hero')}
-              className="text-gray-700 hover:text-teal-600 transition-colors"
+              className="text-gray-700 hover:text-teal-600 transition-colors font-medium text-sm"
             >
               Inicio
             </button>
             <button
               onClick={() => scrollToSection('features')}
-              className="text-gray-700 hover:text-teal-600 transition-colors"
+              className="text-gray-700 hover:text-teal-600 transition-colors font-medium text-sm"
             >
               Características
             </button>
             <button
               onClick={() => scrollToSection('templates')}
-              className="text-gray-700 hover:text-teal-600 transition-colors"
+              className="text-gray-700 hover:text-teal-600 transition-colors font-medium text-sm"
             >
               Plantillas
             </button>
-            <Link
-              to="/pricing"
-              className="text-gray-700 hover:text-teal-600 transition-colors"
+            <button
+              onClick={handlePricingClick}
+              className="text-gray-700 hover:text-teal-600 transition-colors font-medium text-sm"
             >
               Precios
-            </Link>
+            </button>
             <button
               onClick={() => scrollToSection('faq')}
-              className="text-gray-700 hover:text-teal-600 transition-colors"
+              className="text-gray-700 hover:text-teal-600 transition-colors font-medium text-sm"
             >
               FAQ
             </button>
@@ -81,10 +92,36 @@ export function Navbar() {
         {isOpen && (
           <div className="md:hidden pb-4">
             <div className="flex flex-col space-y-3">
-              <a href="#features" className="text-gray-700 py-2">Características</a>
-              <a href="#pricing" className="text-gray-700 py-2">Precios</a>
-              <a href="#templates" className="text-gray-700 py-2">Plantillas</a>
-              <a href="#faq" className="text-gray-700 py-2">FAQ</a>
+              <button
+                onClick={() => scrollToSection('hero')}
+                className="text-gray-700 py-2 text-left"
+              >
+                Inicio
+              </button>
+              <button
+                onClick={() => scrollToSection('features')}
+                className="text-gray-700 py-2 text-left"
+              >
+                Características
+              </button>
+              <button
+                onClick={() => scrollToSection('templates')}
+                className="text-gray-700 py-2 text-left"
+              >
+                Plantillas
+              </button>
+              <button
+                onClick={handlePricingClick}
+                className="text-gray-700 py-2 text-left"
+              >
+                Precios
+              </button>
+              <button
+                onClick={() => scrollToSection('faq')}
+                className="text-gray-700 py-2 text-left"
+              >
+                FAQ
+              </button>
               <Link to="/login" className="w-full px-4 py-2 text-gray-700 border border-gray-300 rounded-lg text-center">
                 Iniciar Sesión
               </Link>

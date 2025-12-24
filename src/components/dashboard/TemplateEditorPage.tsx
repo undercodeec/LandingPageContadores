@@ -3,6 +3,9 @@ import { ArrowLeft } from 'lucide-react';
 import { TemplateEditorWrapper } from '../editor/TemplateEditorWrapper';
 import { ProfessionalClassicTemplateEditableV2 } from '../templates/ProfessionalClassicTemplateEditableV2';
 import { ModernMinimalistEditable } from '../templates/ModernMinimalistEditable';
+import { CorporateEliteEditable } from '../templates/CorporateEliteEditable';
+import { TrustBuilderEditable } from '../templates/TrustBuilderEditable';
+import { ExecutiveProEditable } from '../templates/ExecutiveProEditable';
 
 export function TemplateEditorPage() {
   const location = useLocation();
@@ -30,10 +33,13 @@ export function TemplateEditorPage() {
       </div>
 
       {/* Template Editor */}
-      <TemplateEditorWrapper>
+      <TemplateEditorWrapper templateType={templateType} templateName={templateName}>
         {/* Renderizar la plantilla editable según el tipo */}
         {templateType === 'professional-classic' && <ProfessionalClassicTemplateEditableV2 />}
         {templateType === 'modern-minimalist' && <ModernMinimalistEditable />}
+        {templateType === 'corporate-elite' && <CorporateEliteEditable />}
+        {templateType === 'audit' && <TrustBuilderEditable />}
+        {templateType === 'executive-pro' && <ExecutiveProEditable />}
         {/* Aquí se pueden agregar más plantillas editables en el futuro */}
       </TemplateEditorWrapper>
     </div>

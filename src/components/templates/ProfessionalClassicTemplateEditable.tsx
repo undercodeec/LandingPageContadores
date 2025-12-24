@@ -8,6 +8,7 @@ import { CustomWidgets } from '../editor/CustomWidgets';
 import { CustomSectionsArea } from '../editor/CustomSectionsArea';
 import { useTemplateEditor } from '../../contexts/TemplateEditorContext';
 import { DraggableSection } from '../editor/DraggableSection';
+import logoSri from 'figma:asset/c27a93e679dc2e73dc26753124ea37ff5461e5bd.png';
 
 // Definir tipos de secciones
 type SectionKey = 'hero' | 'quicklinks' | 'services' | 'about' | 'taxlaws' | 'contact' | 'widgets' | 'custom';
@@ -74,9 +75,9 @@ export function ProfessionalClassicTemplateEditable() {
             <div className="flex items-center gap-3">
               <EditableImage
                 id="company-logo"
-                defaultUrl="https://images.unsplash.com/photo-1660071155921-7204712d7d1a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxwcm9mZXNzaW9uYWwlMjBhY2NvdW50aW5nJTIwbG9nb3xlbnwxfHx8fDE3NjU5MTUzNjJ8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral"
+                defaultUrl={logoSri}
                 alt="Logo de la empresa"
-                className="w-12 h-12 rounded object-cover bg-white"
+                className="w-20 h-20 rounded object-cover bg-white"
                 maxWidth={500}
                 maxHeight={500}
               />
@@ -577,7 +578,7 @@ export function ProfessionalClassicTemplateEditable() {
             />
             <EditableText
               id="contact-subtitle"
-              defaultContent="Estamos aqu�� para ayudarle con todas sus necesidades contables y tributarias. No dude en ponerse en contacto con nosotros."
+              defaultContent="Estamos aqu para ayudarle con todas sus necesidades contables y tributarias. No dude en ponerse en contacto con nosotros."
               className="text-lg text-gray-600 max-w-2xl mx-auto"
               tag="p"
             />

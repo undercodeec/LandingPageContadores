@@ -31,7 +31,6 @@ export function Footer() {
           <div>
             <h4 className="font-semibold mb-4">Producto</h4>
             <ul className="space-y-2 text-sm">
-              <li><a href="#features" className="text-gray-400 hover:text-white transition-colors">Características</a></li>
               <li><a href="#pricing" className="text-gray-400 hover:text-white transition-colors">Precios</a></li>
               <li><a href="#templates" className="text-gray-400 hover:text-white transition-colors">Plantillas</a></li>
               <li><a href="#" className="text-gray-400 hover:text-white transition-colors">Casos de Éxito</a></li>

@@ -1,7 +1,9 @@
 import { Navbar } from './Navbar';
 import { Hero } from './Hero';
 import { Features } from './Features';
+import { PricingSection } from './PricingSection';
 import { Templates } from './Templates';
+import { Testimonials } from './Testimonials';
 import { FAQ } from './FAQ';
 import { CTA } from './CTA';
 import { Footer } from './Footer';
@@ -17,7 +19,9 @@ export function LandingPage({ onSplashComplete = false }: LandingPageProps) {
       <Navbar />
       <Hero />
       <Features />
+      <PricingSection />
       <Templates />
+      <Testimonials />
       <FAQ />
       <CTA />
       <Footer />

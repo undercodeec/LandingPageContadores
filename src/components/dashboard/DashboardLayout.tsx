@@ -1,10 +1,9 @@
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   LayoutDashboard,
   Globe,
-  BarChart3,
   CreditCard,
   Settings,
   LogOut,
@@ -15,7 +14,6 @@ import {
   Bell,
   HelpCircle
 } from 'lucide-react';
-import { useState } from 'react';
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -36,7 +34,6 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
     { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard' },
     { icon: Globe, label: 'Mis Sitios', path: '/dashboard/sites' },
     { icon: FileText, label: 'Plantillas', path: '/dashboard/templates' },
-    { icon: BarChart3, label: 'Analytics', path: '/dashboard/analytics' },
     { icon: CreditCard, label: 'Suscripción', path: '/dashboard/subscription' },
     { icon: Settings, label: 'Configuración', path: '/dashboard/settings' },
   ];

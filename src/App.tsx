@@ -12,11 +12,9 @@ import { ForgotPasswordPage } from './components/ForgotPasswordPage';
 import { ResetPasswordPage } from './components/ResetPasswordPage';
 import { DashboardPage } from './components/dashboard/DashboardPage';
 import { SitesPage } from './components/dashboard/SitesPage';
-import { CreateSitePage } from './components/dashboard/CreateSitePage';
 import { EditSitePage } from './components/dashboard/EditSitePage';
 import { TemplatesPage } from './components/dashboard/TemplatesPage';
 import { TemplateEditorPage } from './components/dashboard/TemplateEditorPage';
-import { AnalyticsPage } from './components/dashboard/AnalyticsPage';
 import { SettingsPage } from './components/dashboard/SettingsPage';
 import { SubscriptionManagePage } from './components/dashboard/SubscriptionManagePage';
 import { PricingPage } from './components/pricing/PricingPage';
@@ -25,6 +23,8 @@ import { PaymentSuccessPage } from './components/checkout/PaymentSuccessPage';
 import { PaymentCancelPage } from './components/checkout/PaymentCancelPage';
 import { NotFoundPage } from './components/NotFoundPage';
 import TestModernMinimalist from './test-modern-minimalist';
+import { PreviewTemplate } from './pages/PreviewTemplate';
+import { PublishConfig } from './pages/PublishConfig';
 
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
@@ -94,14 +94,6 @@ export default function App() {
                   } 
                 />
                 <Route 
-                  path="/dashboard/sites/new" 
-                  element={
-                    <PrivateRoute>
-                      <CreateSitePage />
-                    </PrivateRoute>
-                  } 
-                />
-                <Route 
                   path="/dashboard/sites/:id/edit" 
                   element={
                     <PrivateRoute>
@@ -126,14 +118,6 @@ export default function App() {
                   } 
                 />
                 <Route 
-                  path="/dashboard/analytics" 
-                  element={
-                    <PrivateRoute>
-                      <AnalyticsPage />
-                    </PrivateRoute>
-                  } 
-                />
-                <Route 
                   path="/dashboard/settings" 
                   element={
                     <PrivateRoute>
@@ -146,6 +130,24 @@ export default function App() {
                   element={
                     <PrivateRoute>
                       <SubscriptionManagePage />
+                    </PrivateRoute>
+                  } 
+                />
+                
+                {/* Template Editor - Preview & Publish Routes */}
+                <Route 
+                  path="/preview-template" 
+                  element={
+                    <PrivateRoute>
+                      <PreviewTemplate />
+                    </PrivateRoute>
+                  } 
+                />
+                <Route 
+                  path="/publish-config" 
+                  element={
+                    <PrivateRoute>
+                      <PublishConfig />
                     </PrivateRoute>
                   } 
                 />

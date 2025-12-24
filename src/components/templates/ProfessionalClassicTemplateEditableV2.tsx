@@ -1,5 +1,5 @@
 import { Phone, Home } from 'lucide-react';
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { EditableText } from '../editor/EditableText';
 import { EditableImage } from '../editor/EditableImage';
 import { EditableColor } from '../editor/EditableColor';
@@ -8,6 +8,7 @@ import { CustomWidgets } from '../editor/CustomWidgets';
 import { CustomSectionsArea } from '../editor/CustomSectionsArea';
 import { useTemplateEditor } from '../../contexts/TemplateEditorContext';
 import { DraggableSection } from '../editor/DraggableSection';
+import logoSri from 'figma:asset/c27a93e679dc2e73dc26753124ea37ff5461e5bd.png';
 
 // Secciones separadas
 import { HeroSection } from './sections/HeroSection';
@@ -28,7 +29,7 @@ interface SectionConfig {
 }
 
 export function ProfessionalClassicTemplateEditableV2() {
-  const { editMode } = useTemplateEditor();
+  const { editMode, changes, updateSectionOrder, updateButtonAction, getButtonAction } = useTemplateEditor();
 
   // Estado para el orden de las secciones
   const [sectionOrder, setSectionOrder] = useState<SectionKey[]>([
@@ -47,24 +48,60 @@ export function ProfessionalClassicTemplateEditableV2() {
   const [whatsappNumber, setWhatsappNumber] = useState('593999999999');
   const [whatsappMessage, setWhatsappMessage] = useState('Hola, me interesa obtener información sobre sus servicios contables.');
 
+  // Lista de secciones válidas
+  const validSectionKeys: SectionKey[] = ['hero', 'quicklinks', 'services', 'about', 'taxlaws', 'contact', 'widgets', 'custom'];
+
+  // ✅ NUEVO: Cargar el orden guardado desde el contexto al montar el componente
+  useEffect(() => {
+    if (changes.sectionOrder.length > 0) {
+      console.log('📋 Cargando orden guardado de secciones:', changes.sectionOrder);
+      // Filtrar solo las secciones que son válidas
+      const validSections = changes.sectionOrder.filter(key => 
+        validSectionKeys.includes(key as SectionKey)
+      );
+      console.log('✅ Secciones válidas:', validSections);
+      if (validSections.length > 0) {
+        setSectionOrder(validSections as SectionKey[]);
+      }
+    }
+  }, []); // Solo ejecutar al montar
+
+  // ✅ NUEVO: Cargar configuración guardada de WhatsApp al abrir el modal
+  useEffect(() => {
+    if (showWhatsAppModal) {
+      const savedAction = getButtonAction('whatsapp-fab-button');
+      if (savedAction && savedAction.type === 'whatsapp') {
+        setWhatsappNumber(savedAction.whatsappNumber || '593999999999');
+        setWhatsappMessage(savedAction.whatsappMessage || 'Hola, me interesa obtener información sobre sus servicios contables.');
+      }
+    }
+  }, [showWhatsAppModal, getButtonAction]);
+
   // Función para mover secciones
   const moveSection = useCallback((dragIndex: number, hoverIndex: number) => {
     setSectionOrder((prevOrder) => {
       const newOrder = [...prevOrder];
       const [movedSection] = newOrder.splice(dragIndex, 1);
       newOrder.splice(hoverIndex, 0, movedSection);
+      
+      // ✅ NUEVO: Registrar el cambio en el contexto
+      updateSectionOrder(newOrder);
+      
       return newOrder;
     });
-  }, []);
+  }, [updateSectionOrder]);
 
   const handleWhatsApp = () => {
     if (editMode) {
       // En modo edición, abrir modal para configurar
       setShowWhatsAppModal(true);
     } else {
-      // En modo normal, abrir WhatsApp
-      const message = encodeURIComponent(whatsappMessage);
-      window.open(`https://wa.me/${whatsappNumber}?text=${message}`, '_blank');
+      // En modo normal, abrir WhatsApp con valores guardados o por defecto
+      const savedAction = getButtonAction('whatsapp-fab-button');
+      const number = savedAction?.whatsappNumber || whatsappNumber;
+      const msg = savedAction?.whatsappMessage || whatsappMessage;
+      const message = encodeURIComponent(msg);
+      window.open(`https://wa.me/${number}?text=${message}`, '_blank');
     }
   };
 
@@ -90,11 +127,12 @@ export function ProfessionalClassicTemplateEditableV2() {
             <div className="flex items-center gap-3">
               <EditableImage
                 id="company-logo"
-                defaultUrl="https://images.unsplash.com/photo-1660071155921-7204712d7d1a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxwcm9mZXNzaW9uYWwlMjBhY2NvdW50aW5nJTIwbG9nb3xlbnwxfHx8fDE3NjU5MTUzNjJ8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral"
+                defaultUrl={logoSri}
                 alt="Logo de la empresa"
-                className="w-12 h-12 rounded object-cover bg-white"
+                className="w-50 h-12 rounded object-contain"
                 maxWidth={500}
                 maxHeight={500}
+                allowResize={true}
               />
             </div>
 
@@ -188,7 +226,19 @@ export function ProfessionalClassicTemplateEditableV2() {
       <div className="space-y-0">
         {sectionOrder.map((sectionKey, index) => {
           const section = sections[sectionKey];
+          
+          // Si la sección no existe, saltarla
+          if (!section) {
+            console.warn(`⚠️ Sección "${sectionKey}" no encontrada en sections`);
+            return null;
+          }
+          
           const SectionComponent = section.component;
+          
+          // Saltar la sección de widgets si no hay widgets
+          if (sectionKey === 'widgets' && changes.widgets.length === 0) {
+            return null;
+          }
           
           return (
             <DraggableSection
@@ -211,11 +261,14 @@ export function ProfessionalClassicTemplateEditableV2() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-12 mb-12">
               {/* Columna 1: Sobre Nosotros */}
               <div>
-                <EditableText
-                  id="footer-title"
-                  defaultContent="Goldline & Company"
-                  className="text-2xl font-bold mb-4"
-                  tag="h3"
+                <EditableImage
+                  id="footer-logo"
+                  defaultUrl={logoSri}
+                  alt="Logo de la empresa"
+                  className="w-48 h-auto mb-4"
+                  maxWidth={500}
+                  maxHeight={500}
+                  allowResize={true}
                 />
                 <EditableText
                   id="footer-description"
@@ -297,6 +350,7 @@ export function ProfessionalClassicTemplateEditableV2() {
                       tag="p"
                     />
                   </div>
+                                    
                 </div>
               </div>
             </div>
@@ -425,6 +479,11 @@ export function ProfessionalClassicTemplateEditableV2() {
                   onClick={() => {
                     setShowWhatsAppModal(false);
                     // Aquí se guardaría en el contexto/estado global
+                    updateButtonAction('whatsapp-fab-button', {
+                      type: 'whatsapp',
+                      whatsappNumber,
+                      whatsappMessage,
+                    });
                   }}
                   className="flex-1 px-4 py-2 bg-[#25D366] hover:bg-[#20BA5A] text-white font-semibold rounded-lg transition-colors"
                 >

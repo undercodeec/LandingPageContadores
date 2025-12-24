@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MapPin, X, Check } from 'lucide-react';
+import { MapPin, X, Check, AlertCircle } from 'lucide-react';
 import { useTemplateEditor } from '../../contexts/TemplateEditorContext';
 
 interface EditableMapProps {
@@ -18,32 +18,137 @@ export function EditableMap({
   const { editMode, updateText, getTextContent } = useTemplateEditor();
   const [isEditing, setIsEditing] = useState(false);
   const [tempUrl, setTempUrl] = useState('');
+  const [error, setError] = useState('');
   
   // Obtener la URL guardada o usar la por defecto
   const currentUrl = getTextContent(id, defaultUrl);
 
+  /**
+   * Convierte URLs de Google Maps a formato embed
+   * Acepta múltiples formatos:
+   * 1. URL normal: https://www.google.com/maps/place/...
+   * 2. URL corta: https://goo.gl/maps/...
+   * 3. URL de compartir: https://maps.app.goo.gl/...
+   * 4. Código iframe completo
+   * 5. URL embed directa
+   */
+  const convertToEmbedUrl = (input: string): string | null => {
+    try {
+      setError('');
+      const trimmedInput = input.trim();
+
+      // Si ya es una URL embed válida, devolverla
+      if (trimmedInput.includes('google.com/maps/embed')) {
+        console.log('✅ URL embed detectada directamente');
+        return trimmedInput;
+      }
+
+      // Si pegaron un iframe completo, extraer el src
+      if (trimmedInput.includes('<iframe')) {
+        const srcMatch = trimmedInput.match(/src=["']([^"']+)["']/);
+        if (srcMatch && srcMatch[1]) {
+          console.log('✅ URL extraída de iframe:', srcMatch[1]);
+          return srcMatch[1];
+        }
+      }
+
+      // Convertir URLs normales de Google Maps a embed
+      let url: URL;
+      
+      try {
+        url = new URL(trimmedInput);
+      } catch {
+        // Si no es una URL válida, intentar agregarle https://
+        url = new URL('https://' + trimmedInput);
+      }
+
+      // Caso 1: URL de lugar específico (google.com/maps/place/...)
+      if (url.pathname.includes('/place/')) {
+        const placeMatch = url.pathname.match(/\/place\/([^/]+)/);
+        if (placeMatch) {
+          const placeName = placeMatch[1];
+          const embedUrl = `https://www.google.com/maps/embed/v1/place?key=AIzaSyBFw0Qbyq9zTFTd-tUY6dZWTgaQzuU17R8&q=${encodeURIComponent(placeName)}`;
+          console.log('✅ Convertida URL de lugar a embed:', embedUrl);
+          return embedUrl;
+        }
+      }
+
+      // Caso 2: URL con coordenadas (@lat,lng)
+      if (url.pathname.includes('/@')) {
+        const coordMatch = url.pathname.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+        if (coordMatch) {
+          const lat = coordMatch[1];
+          const lng = coordMatch[2];
+          const embedUrl = `https://www.google.com/maps/embed/v1/view?key=AIzaSyBFw0Qbyq9zTFTd-tUY6dZWTgaQzuU17R8&center=${lat},${lng}&zoom=15`;
+          console.log('✅ Convertida URL con coordenadas a embed:', embedUrl);
+          return embedUrl;
+        }
+      }
+
+      // Caso 3: URL corta o de compartir (goo.gl o maps.app.goo.gl)
+      if (url.hostname.includes('goo.gl') || url.hostname.includes('maps.app.goo.gl')) {
+        // Para URLs cortas, usamos un fallback genérico
+        // En producción, el backend podría expandir estas URLs
+        console.log('⚠️ URL corta detectada, se necesita expandir en el backend');
+        setError('Por favor, usa la URL completa de Google Maps en lugar de la versión corta.');
+        return null;
+      }
+
+      // Caso 4: URL de búsqueda (google.com/maps/search/...)
+      if (url.pathname.includes('/search/')) {
+        const searchMatch = url.pathname.match(/\/search\/([^/]+)/);
+        if (searchMatch) {
+          const searchQuery = decodeURIComponent(searchMatch[1]);
+          const embedUrl = `https://www.google.com/maps/embed/v1/place?key=AIzaSyBFw0Qbyq9zTFTd-tUY6dZWTgaQzuU17R8&q=${encodeURIComponent(searchQuery)}`;
+          console.log('✅ Convertida URL de búsqueda a embed:', embedUrl);
+          return embedUrl;
+        }
+      }
+
+      // Si no pudimos convertir, mostrar error
+      setError('No se pudo procesar esta URL. Por favor, usa el botón "Compartir → Insertar mapa" en Google Maps.');
+      return null;
+
+    } catch (error) {
+      console.error('❌ Error al procesar URL:', error);
+      setError('URL inválida. Por favor, verifica que sea una URL de Google Maps.');
+      return null;
+    }
+  };
+
   const handleEdit = () => {
     setTempUrl(currentUrl);
+    setError('');
     setIsEditing(true);
   };
 
   const handleSave = () => {
-    if (tempUrl.trim()) {
-      // Validar que sea una URL de Google Maps embed
-      if (tempUrl.includes('google.com/maps/embed') || tempUrl.includes('iframe')) {
-        // Extraer solo la URL si pegaron el iframe completo
-        const urlMatch = tempUrl.match(/src="([^"]+)"/);
-        const finalUrl = urlMatch ? urlMatch[1] : tempUrl;
-        updateText(id, finalUrl);
-      } else {
-        updateText(id, tempUrl);
-      }
+    if (!tempUrl.trim()) {
+      setError('Por favor, ingresa una URL de Google Maps.');
+      return;
     }
-    setIsEditing(false);
+
+    const embedUrl = convertToEmbedUrl(tempUrl);
+    
+    if (embedUrl) {
+      updateText(id, embedUrl);
+      
+      // Log detallado del cambio
+      console.log('%c🗺️ CAMBIO DETECTADO: Mapa Actualizado', 'color: #8b5cf6; font-weight: bold; font-size: 14px;');
+      console.log('  📍 ID:', id);
+      console.log('  🔗 URL Original:', tempUrl);
+      console.log('  🌐 URL Embed:', embedUrl);
+      console.log('  💾 Guardado en contexto');
+      
+      setIsEditing(false);
+      setTempUrl('');
+      setError('');
+    }
   };
 
   const handleCancel = () => {
     setTempUrl('');
+    setError('');
     setIsEditing(false);
   };
 
@@ -95,27 +200,56 @@ export function EditableMap({
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  URL de Google Maps Embed
+                  URL de Google Maps
                 </label>
                 <textarea
                   value={tempUrl}
-                  onChange={(e) => setTempUrl(e.target.value)}
-                  placeholder="Pega aquí la URL de Google Maps o el código iframe completo"
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                  onChange={(e) => {
+                    setTempUrl(e.target.value);
+                    setError(''); // Limpiar error al escribir
+                  }}
+                  placeholder="Ejemplo: https://www.google.com/maps/place/..."
+                  className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none ${
+                    error ? 'border-red-300 bg-red-50' : 'border-gray-300'
+                  }`}
                   rows={4}
                 />
+                {error && (
+                  <div className="mt-2 flex items-start gap-2 text-red-600 text-sm">
+                    <AlertCircle size={16} className="mt-0.5 flex-shrink-0" />
+                    <span>{error}</span>
+                  </div>
+                )}
               </div>
 
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                <p className="text-sm text-gray-700 mb-2 font-medium">📍 ¿Cómo obtener la URL de Google Maps?</p>
-                <ol className="text-xs text-gray-600 space-y-1 ml-4 list-decimal">
-                  <li>Ve a <a href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" className="text-blue-600 underline">Google Maps</a></li>
-                  <li>Busca tu dirección</li>
-                  <li>Haz clic en el botón "Compartir"</li>
-                  <li>Selecciona la pestaña "Insertar un mapa"</li>
-                  <li>Copia el código HTML completo o solo la URL del src</li>
-                  <li>Pégalo aquí arriba</li>
-                </ol>
+              <div className="bg-gradient-to-br from-blue-50 to-cyan-50 border border-blue-200 rounded-lg p-4">
+                <p className="text-sm text-gray-900 mb-3 font-semibold flex items-center gap-2">
+                  <MapPin size={16} className="text-blue-600" />
+                  ¿Cómo obtener la URL de Google Maps?
+                </p>
+                <div className="space-y-3">
+                  <div>
+                    <p className="text-xs font-medium text-gray-700 mb-1">📌 Método Recomendado (URL Embed):</p>
+                    <ol className="text-xs text-gray-600 space-y-1 ml-4 list-decimal">
+                      <li>Ve a <a href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" className="text-blue-600 underline hover:text-blue-700">Google Maps</a></li>
+                      <li>Busca tu dirección o lugar</li>
+                      <li>Haz clic en el botón <strong>"Compartir"</strong></li>
+                      <li>Selecciona la pestaña <strong>"Insertar un mapa"</strong></li>
+                      <li>Copia el código HTML completo (incluye &lt;iframe&gt;)</li>
+                      <li>Pégalo aquí y se extraerá automáticamente la URL</li>
+                    </ol>
+                  </div>
+                  
+                  <div className="border-t border-blue-200 pt-2">
+                    <p className="text-xs font-medium text-gray-700 mb-1">🔗 Método Alternativo (URL Normal):</p>
+                    <ol className="text-xs text-gray-600 space-y-1 ml-4 list-decimal">
+                      <li>Busca tu ubicación en Google Maps</li>
+                      <li>Copia la URL completa desde la barra de direcciones</li>
+                      <li>Pégala aquí (se convertirá automáticamente a formato embed)</li>
+                    </ol>
+                    <p className="text-xs text-amber-600 mt-2 italic">⚠️ Nota: Algunas URLs cortas pueden no funcionar correctamente.</p>
+                  </div>
+                </div>
               </div>
 
               <div className="flex gap-3 justify-end">

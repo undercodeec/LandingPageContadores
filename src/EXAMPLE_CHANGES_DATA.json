@@ -1,0 +1,168 @@
+{
+  "// EJEMPLO REAL DEL OBJETO changes QUE SE ENVÍA AL BACKEND": "Este es un ejemplo de todos los cambios que puede hacer un usuario",
+  
+  "texts": {
+    "hero-title": "Mi Empresa Contable",
+    "hero-subtitle": "Servicios profesionales de contabilidad",
+    "nav-inicio": "Home",
+    "nav-servicios": "Our Services",
+    "plan1-name": "Basic Plan",
+    "testimonial-text-0": "Excelente servicio, muy recomendado"
+  },
+  
+  "images": {
+    "logo": {
+      "url": "https://images.unsplash.com/photo-1234567890/new-logo.jpg",
+      "file": null
+    },
+    "hero-bg": {
+      "url": "blob:http://localhost:5173/abc123-def456",
+      "file": "[File object - se procesará en backend]"
+    },
+    "team-member-image-0": {
+      "url": "https://cdn.supabase.co/uploaded-image.jpg"
+    }
+  },
+  
+  "imageSizes": {
+    "logo": {
+      "width": 200,
+      "height": 80
+    },
+    "hero-bg": {
+      "width": 1920,
+      "height": 1080
+    }
+  },
+  
+  "colors": {
+    "header-bg": "#ffffff",
+    "hero-cta1-bg": "#218089",
+    "footer-bg": "#134252",
+    "services-title-color": "#1a1a1a"
+  },
+  
+  "textStyles": {
+    "hero-title": {
+      "fontSize": "4rem",
+      "fontWeight": "bold",
+      "textAlign": "center",
+      "color": "#ffffff"
+    },
+    "plan1-name": {
+      "fontSize": "1.5rem",
+      "fontWeight": "600"
+    }
+  },
+  
+  "buttonActions": {
+    "hero-cta1": {
+      "type": "whatsapp",
+      "whatsappNumber": "+593999999999",
+      "whatsappMessage": "Hola, me interesa el servicio de contabilidad"
+    },
+    "contactcta-whatsapp": {
+      "type": "phone",
+      "phoneNumber": "+593999999999"
+    },
+    "nav-contactar": {
+      "type": "redirect",
+      "redirectUrl": "https://calendly.com/mi-empresa"
+    }
+  },
+  
+  "widgets": [
+    {
+      "id": "widget-1703345678901-abc123",
+      "type": "text",
+      "content": "Texto adicional agregado por el usuario",
+      "insertAfter": "hero-subtitle"
+    },
+    {
+      "id": "widget-1703345678902-def456",
+      "type": "button",
+      "content": "Agendar Consulta",
+      "insertAfter": "plan2-cta",
+      "buttonColor": "#ff5459",
+      "buttonAction": {
+        "type": "redirect",
+        "redirectUrl": "https://calendly.com/consulta"
+      }
+    },
+    {
+      "id": "widget-1703345678903-ghi789",
+      "type": "image",
+      "content": "Certificado ISO",
+      "url": "https://images.unsplash.com/photo-certificate.jpg",
+      "insertAfter": "testimonials-title"
+    }
+  ],
+  
+  "sections": [
+    {
+      "id": "section-1703345678904-jkl012",
+      "layout": "two-columns",
+      "position": 5
+    },
+    {
+      "id": "section-1703345678905-mno345",
+      "layout": "three-columns",
+      "position": 8
+    }
+  ],
+  
+  "customServices": [
+    {
+      "id": "service-1703345678906-pqr678",
+      "name": "Asesoría Tributaria Especializada",
+      "description": "Servicio personalizado de optimización fiscal",
+      "imageUrl": "https://images.unsplash.com/photo-tax-consulting.jpg",
+      "items": [
+        "Análisis de carga tributaria",
+        "Planificación fiscal anual",
+        "Reportes mensuales"
+      ]
+    }
+  ],
+  
+  "serviceImages": {
+    "service-custom-0": {
+      "url": "https://cdn.supabase.co/custom-service.jpg"
+    }
+  },
+  
+  "serviceImageSizes": {
+    "service-custom-0": {
+      "width": 400,
+      "height": 300
+    }
+  },
+  
+  "deletedSections": [
+    "testimonials",
+    "team"
+  ],
+  
+  "deletedElements": [
+    "plan3-feature-4",
+    "footer-service-3"
+  ],
+  
+  "sectionOrder": [
+    "header",
+    "hero",
+    "services",
+    "whychoose",
+    "pricing",
+    "contactinfo",
+    "contactcta",
+    "footer"
+  ],
+  
+  "// METADATA ADICIONAL": {
+    "totalChanges": 47,
+    "lastModified": "2024-12-23T10:30:00.000Z",
+    "userAgent": "Mozilla/5.0...",
+    "sessionDuration": "00:15:30"
+  }
+}
