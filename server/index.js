@@ -678,6 +678,188 @@ app.get('/api/payments/user/:userId', async (req, res) => {
   }
 });
 
+// ============================================
+// PAGOPLUX INTEGRATION ENDPOINTS
+// ============================================
+
+/**
+ * Generar QR de PagoPlux
+ * POST /api/payments/pagoplux/qr
+ * 
+ * Este endpoint genera un código QR para que el usuario pague
+ * usando la app de PagoPlux
+ */
+app.post('/api/payments/pagoplux/qr', async (req, res) => {
+  try {
+    const { monto, cedula, correo, nombre, descripcion } = req.body;
+
+    // Validaciones
+    if (!monto || !cedula || !correo || !nombre) {
+      return res.status(400).json({
+        success: false,
+        error: 'monto, cedula, correo y nombre son requeridos',
+      });
+    }
+
+    // Credenciales de PagoPlux desde variables de entorno
+    const pagopluxUser = process.env.PAGOPLUX_USER;
+    const pagopluxPassword = process.env.PAGOPLUX_PASSWORD;
+
+    if (!pagopluxUser || !pagopluxPassword) {
+      console.error('❌ Credenciales de PagoPlux no configuradas');
+      return res.status(500).json({
+        success: false,
+        error: 'Servicio de pagos no configurado',
+      });
+    }
+
+    // Crear autenticación Basic en Base64
+    const credentials = Buffer.from(`${pagopluxUser}:${pagopluxPassword}`).toString('base64');
+
+    // Preparar body para PagoPlux API
+    const pagopluxBody = {
+      // Datos obligatorios según documentación
+      idTransaccion: `TX_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      monto: parseFloat(monto).toFixed(2),
+      cedula: cedula.toString(),
+      correo: correo,
+      nombre: nombre,
+      descripcion: descripcion || 'Pago LandingPage.ec',
+      
+      // Flags obligatorios para QR
+      esQR: true,
+      linkUnico: true,
+      
+      // Config adicional
+      urlRetorno: process.env.PAGOPLUX_URL_RETORNO || 'http://localhost:5173/checkout/success',
+    };
+
+    console.log('📤 Enviando a PagoPlux:', {
+      ...pagopluxBody,
+      cedula: '***' + cedula.toString().slice(-4), // Ocultar cedula en logs
+    });
+
+    // Llamar a API de PagoPlux
+    const response = await fetch('https://apipre.pagoplux.com/intv1/integrations/createLinkFacturaResource', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Basic ${credentials}`,
+      },
+      body: JSON.stringify(pagopluxBody),
+    });
+
+    const data = await response.json();
+    console.log('📥 Respuesta PagoPlux:', { code: data.code, message: data.message });
+
+    // Verificar respuesta exitosa
+    if (data.code === 0 || data.code === '0') {
+      // Extraer imagen QR Base64
+      const qrImage = data.detail?.QR || data.QR || null;
+      const linkPago = data.detail?.link || data.link || null;
+      const idTransaccion = data.detail?.idTransaccion || pagopluxBody.idTransaccion;
+
+      console.log(`✅ QR generado exitosamente: ${idTransaccion}`);
+
+      res.json({
+        success: true,
+        qrImage: qrImage, // Imagen en Base64 para mostrar en frontend
+        linkPago: linkPago, // Link de pago alternativo
+        idTransaccion: idTransaccion,
+        monto: monto,
+      });
+    } else {
+      // Error de PagoPlux
+      console.error('❌ Error PagoPlux:', data);
+      res.status(400).json({
+        success: false,
+        error: data.message || 'Error al generar QR de pago',
+        code: data.code,
+      });
+    }
+  } catch (error) {
+    console.error('❌ Error en PagoPlux QR:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Error interno al procesar pago',
+    });
+  }
+});
+
+/**
+ * Webhook de PagoPlux
+ * POST /api/payments/pagoplux/webhook
+ * 
+ * Este endpoint recibe notificaciones automáticas de PagoPlux
+ * cuando un pago cambia de estado (aprobado, rechazado, etc.)
+ * 
+ * IMPORTANTE: Este endpoint debe responder rápidamente con 200 OK
+ */
+app.post('/api/payments/pagoplux/webhook', async (req, res) => {
+  try {
+    // Responder inmediatamente con 200 OK para confirmar recepción
+    // PagoPlux necesita respuesta rápida
+    res.status(200).json({ received: true });
+
+    // Log completo de la notificación
+    console.log('🔔 ═══════════════════════════════════════════');
+    console.log('🔔 NOTIFICACIÓN PAGOPLUX RECIBIDA');
+    console.log('🔔 ═══════════════════════════════════════════');
+    console.log('🔔 Timestamp:', new Date().toISOString());
+    console.log('🔔 Body:', JSON.stringify(req.body, null, 2));
+    console.log('🔔 Headers:', JSON.stringify(req.headers, null, 2));
+    console.log('🔔 ═══════════════════════════════════════════');
+
+    // Extraer datos relevantes (ajustar según documentación real de PagoPlux)
+    const {
+      idTransaccion,
+      estado,
+      monto,
+      fechaPago,
+      codigoAutorizacion,
+    } = req.body;
+
+    if (idTransaccion) {
+      console.log(`💳 Transacción: ${idTransaccion}`);
+      console.log(`📊 Estado: ${estado || 'no especificado'}`);
+      console.log(`💰 Monto: $${monto || 'no especificado'}`);
+    }
+
+    // TODO: Aquí procesar el pago cuando implementes lógica completa:
+    // 1. Verificar firma/autenticidad del webhook
+    // 2. Buscar la transacción en tu base de datos
+    // 3. Actualizar estado del pago
+    // 4. Crear/activar suscripción si el pago fue exitoso
+    // 5. Enviar email de confirmación al usuario
+
+  } catch (error) {
+    console.error('❌ Error procesando webhook PagoPlux:', error);
+    // Ya respondimos 200, así que solo logueamos el error
+  }
+});
+
+/**
+ * Verificar estado de transacción PagoPlux
+ * GET /api/payments/pagoplux/status/:idTransaccion
+ */
+app.get('/api/payments/pagoplux/status/:idTransaccion', async (req, res) => {
+  try {
+    const { idTransaccion } = req.params;
+
+    // Por ahora retornar pending - implementar consulta real a PagoPlux
+    // cuando tengas documentación del endpoint de consulta
+    res.json({
+      success: true,
+      idTransaccion: idTransaccion,
+      status: 'pending',
+      message: 'Consulta de estado pendiente de implementar',
+    });
+  } catch (error) {
+    console.error('Error consultando estado:', error);
+    res.status(500).json({ success: false, error: 'Error interno' });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`🚀 Servidor backend corriendo en http://localhost:${PORT}`);
 });
