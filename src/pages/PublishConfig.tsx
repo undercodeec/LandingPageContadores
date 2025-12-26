@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Globe, Mail, Check, Sparkles, Server, ExternalLink } from 'lucide-react';
 import { motion } from 'motion/react';
+import { PublishWizardModal } from '../components/PublishWizardModal';
+import { useAuth } from '../contexts/AuthContext';
 
 /**
  * Página de Configuración de Publicación
@@ -12,6 +14,7 @@ import { motion } from 'motion/react';
  */
 export function PublishConfig() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [changes, setChanges] = useState<any>(null);
 
   useEffect(() => {
@@ -32,6 +35,24 @@ export function PublishConfig() {
   const [emails, setEmails] = useState<string[]>(['']);
   const [isPublishing, setIsPublishing] = useState(false);
   const [publishSuccess, setPublishSuccess] = useState(false);
+  
+  // Estados para el Wizard Modal
+  const [isWizardOpen, setIsWizardOpen] = useState(false);
+  const [userHasPlan, setUserHasPlan] = useState(false);
+
+  // Simular verificación de plan activo (TODO BACKEND: obtener esto del usuario)
+  useEffect(() => {
+    // TODO BACKEND: Verificar si el usuario tiene un plan activo
+    // const checkUserPlan = async () => {
+    //   const response = await fetch('/api/user/subscription');
+    //   const data = await response.json();
+    //   setUserHasPlan(data.hasActivePlan);
+    // };
+    // checkUserPlan();
+    
+    // Por ahora, simular que NO tiene plan para mostrar el wizard
+    setUserHasPlan(false);
+  }, [user]);
 
   // Generar subdominio automático
   const generateSubdomain = () => {
@@ -75,6 +96,14 @@ export function PublishConfig() {
 
   // Manejar publicación
   const handlePublish = async () => {
+    // Verificar si el usuario tiene un plan activo
+    if (!userHasPlan) {
+      // Abrir el wizard modal si no tiene plan
+      setIsWizardOpen(true);
+      return;
+    }
+
+    // Si tiene plan, publicar directamente (comportamiento original)
     setIsPublishing(true);
 
     // TODO BACKEND: Llamada al API para publicar el sitio
@@ -122,6 +151,18 @@ export function PublishConfig() {
       alert(`✅ ¡Sitio publicado exitosamente!\n\nURL: https://${finalDomain}\n\nPuedes acceder a tu sitio en el enlace proporcionado.`);
       // navigate('/dashboard'); // Descomentar cuando tengas dashboard
     }, 1500);
+  };
+
+  // Callback cuando se completa el pago en el wizard
+  const handleWizardSuccess = () => {
+    setUserHasPlan(true);
+    setIsWizardOpen(false);
+    setPublishSuccess(true);
+    
+    // Mostrar mensaje de éxito
+    setTimeout(() => {
+      alert(`✅ ¡Pago completado y sitio publicado!\n\nTu sitio está siendo configurado y estará listo en unos minutos.`);
+    }, 500);
   };
 
   // Validar formulario
@@ -395,6 +436,14 @@ export function PublishConfig() {
           </ul>
         </motion.div>
       </div>
+
+      {/* Wizard Modal */}
+      <PublishWizardModal
+        isOpen={isWizardOpen}
+        onClose={() => setIsWizardOpen(false)}
+        userHasPlan={userHasPlan}
+        onPublishSuccess={handleWizardSuccess}
+      />
     </div>
   );
 }

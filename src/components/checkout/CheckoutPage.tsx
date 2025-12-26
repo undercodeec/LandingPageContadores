@@ -1,191 +1,180 @@
 import { useState, useEffect } from 'react';
-import { useLocation, useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { mockPayment } from '../../services/paymentService';
+import { CreatePaymentIntent } from '../../config/payment-gateways';
 import {
   CreditCard,
   Lock,
   ArrowLeft,
   Check,
   AlertCircle,
-  Loader2
+  Loader2,
+  Package,
+  Mail,
+  Sparkles,
+  Building2,
+  User,
+  MapPin,
+  Phone,
+  FileText,
+  Landmark,
+  QrCode,
+  X
 } from 'lucide-react';
 
-// Simulated Stripe card element (in production, use @stripe/react-stripe-js)
-function CardElement({ onChange }: { onChange: (valid: boolean) => void }) {
-  const [cardNumber, setCardNumber] = useState('');
-  const [expiry, setExpiry] = useState('');
-  const [cvc, setCvc] = useState('');
-
-  useEffect(() => {
-    // Simple validation
-    const isValid = cardNumber.length === 19 && expiry.length === 5 && cvc.length === 3;
-    onChange(isValid);
-  }, [cardNumber, expiry, cvc, onChange]);
-
-  const formatCardNumber = (value: string) => {
-    const v = value.replace(/\s+/g, '').replace(/[^0-9]/gi, '');
-    const matches = v.match(/\d{4,16}/g);
-    const match = (matches && matches[0]) || '';
-    const parts = [];
-
-    for (let i = 0; i < match.length; i += 4) {
-      parts.push(match.substring(i, i + 4));
-    }
-
-    if (parts.length) {
-      return parts.join(' ');
-    } else {
-      return value;
-    }
-  };
-
-  const formatExpiry = (value: string) => {
-    const v = value.replace(/\s+/g, '').replace(/[^0-9]/gi, '');
-    if (v.length >= 2) {
-      return v.slice(0, 2) + '/' + v.slice(2, 4);
-    }
-    return v;
-  };
-
-  return (
-    <div className="space-y-4">
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          Número de Tarjeta
-        </label>
-        <div className="relative">
-          <input
-            type="text"
-            value={cardNumber}
-            onChange={(e) => setCardNumber(formatCardNumber(e.target.value))}
-            placeholder="1234 5678 9012 3456"
-            maxLength={19}
-            className="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
-          />
-          <CreditCard className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Fecha de Expiración
-          </label>
-          <input
-            type="text"
-            value={expiry}
-            onChange={(e) => setExpiry(formatExpiry(e.target.value))}
-            placeholder="MM/AA"
-            maxLength={5}
-            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
-          />
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            CVC
-          </label>
-          <input
-            type="text"
-            value={cvc}
-            onChange={(e) => setCvc(e.target.value.replace(/\D/g, '').slice(0, 3))}
-            placeholder="123"
-            maxLength={3}
-            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
-          />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const planDetails: Record<string, any> = {
-  express: {
-    name: 'Express',
-    price: 150,
-    billingPeriod: 'pago único',
-    features: ['1 sitio web', 'Plantillas prediseñadas', 'Diseño responsivo', 'Soporte por email']
+// Plan definitions
+const PLANS = {
+  'landing-page': {
+    id: 'landing-page',
+    name: 'Landing Page Profesional',
+    price: 180,
+    priceText: '$180',
+    priceDetail: 'USD',
+    description: 'Tu máquina automática de generar leads',
+    icon: Package,
+    features: [
+      'Hosting Premium incluido',
+      'Dominio .com',
+      'Diseño 100% Personalizado',
+      'Copywriting Persuasivo',
+    ],
   },
-  premium: {
-    name: 'Premium',
-    price: 800,
-    billingPeriod: 'mensual',
-    features: ['Hasta 5 sitios', 'Diseño personalizado', 'Analytics completo', 'Soporte prioritario']
+  'email-corporativo': {
+    id: 'email-corporativo',
+    name: 'Email Profesional Clientes Premium',
+    price: 39,
+    priceText: '$39',
+    priceDetail: 'USD/AÑO',
+    description: 'Credibilidad instantánea',
+    icon: Mail,
+    features: [
+      '5 cuentas corporativas',
+      'Cifrado de seguridad',
+      'Backup automático',
+      'Compatibilidad total',
+    ],
   },
-  custom: {
-    name: 'Custom',
-    price: 3000,
-    billingPeriod: 'proyecto',
-    features: ['Sitios ilimitados', 'Diseño único', 'Desarrollo a medida', 'Gestor dedicado']
-  }
+  'paquete-completo': {
+    id: 'paquete-completo',
+    name: 'Presencia Digital Profesional Total',
+    price: 200,
+    priceText: '$200',
+    priceDetail: 'USD',
+    description: 'Web + Email - Combinación completa',
+    icon: Sparkles,
+    features: [
+      'Landing Page Profesional',
+      '5 Emails corporativos',
+      'Hosting y dominio incluidos',
+      'Soporte prioritario',
+    ],
+  },
 };
 
+type PaymentMethod = 'credit-card' | 'payphone' | 'pagoplux' | 'transfer';
+
 export function CheckoutPage() {
-  const location = useLocation();
   const navigate = useNavigate();
   const { user } = useAuth();
-  
-  const [paymentMethod, setPaymentMethod] = useState<'stripe' | 'payphone'>('stripe');
-  const [isCardValid, setIsCardValid] = useState(false);
+  const [searchParams] = useSearchParams();
   const [isProcessing, setIsProcessing] = useState(false);
-  const [error, setError] = useState('');
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<PaymentMethod>('credit-card');
   
-  // Get plan info from navigation state
-  const planId = location.state?.planId || 'premium';
-  const customPrice = location.state?.price;
-  const plan = planDetails[planId];
-  const finalPrice = customPrice || plan.price;
-
-  // Billing info
+  // PagoPlux specific states
+  const [showQRModal, setShowQRModal] = useState(false);
+  const [qrImageData, setQrImageData] = useState<string>('');
+  const [isGeneratingQR, setIsGeneratingQR] = useState(false);
+  
+  // Billing Information
   const [billingInfo, setBillingInfo] = useState({
-    fullName: user?.fullName || '',
+    fullName: '',
     email: user?.email || '',
-    country: 'Ecuador',
-    city: '',
+    phone: '',
+    identificationType: 'cedula', // cedula, ruc, passport
+    identificationNumber: '',
     address: '',
-    postalCode: ''
+    city: '',
+    country: 'Ecuador',
+    businessName: '', // Optional for RUC
   });
 
-  const tax = finalPrice * 0.12; // 12% IVA Ecuador
-  const total = finalPrice + tax;
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // Get selected plan
+  const planParam = searchParams.get('plan');
+  const selectedPlan = planParam && PLANS[planParam as keyof typeof PLANS] 
+    ? PLANS[planParam as keyof typeof PLANS] 
+    : null;
+
+  useEffect(() => {
+    if (!selectedPlan) {
+      navigate('/dashboard/subscription');
+    }
+  }, [selectedPlan, navigate]);
+
+  const validateForm = () => {
+    const newErrors: Record<string, string> = {};
+
+    if (!billingInfo.fullName.trim()) newErrors.fullName = 'Nombre requerido';
+    if (!billingInfo.email.trim()) newErrors.email = 'Email requerido';
+    if (!billingInfo.phone.trim()) newErrors.phone = 'Teléfono requerido';
+    if (!billingInfo.identificationNumber.trim()) newErrors.identificationNumber = 'Identificación requerida';
+    if (!billingInfo.address.trim()) newErrors.address = 'Dirección requerida';
+    if (!billingInfo.city.trim()) newErrors.city = 'Ciudad requerida';
+
+    // RUC validation
+    if (billingInfo.identificationType === 'ruc' && !billingInfo.businessName.trim()) {
+      newErrors.businessName = 'Razón social requerida para RUC';
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
-
-    if (paymentMethod === 'stripe' && !isCardValid) {
-      setError('Por favor completa los datos de la tarjeta');
+    
+    if (!validateForm()) {
       return;
     }
 
     setIsProcessing(true);
 
-    // Simulate payment processing
-    setTimeout(() => {
-      // In production, this would call Stripe API or PayPhone API
-      console.log('Processing payment...', {
-        planId,
-        price: finalPrice,
-        method: paymentMethod,
-        billingInfo
-      });
+    try {
+      // Create payment intent for backend
+      const paymentIntent: CreatePaymentIntent = {
+        planId: selectedPlan.id,
+        amount: selectedPlan.price,
+        currency: 'USD',
+        billingInfo: billingInfo as any,
+        paymentGateway: selectedPaymentMethod === 'credit-card' ? 'stripe' : selectedPaymentMethod,
+        userId: user?.uid,
+      };
 
-      // Redirect to success page
-      navigate('/checkout/success', {
-        state: {
-          planId,
-          planName: plan.name,
-          price: finalPrice,
-          total
-        }
-      });
-    }, 2000);
+      // In development mode, use mock payment
+      // In production, replace with: await processPayment(paymentIntent);
+      const result = await mockPayment(paymentIntent);
+
+      if (result.success) {
+        // Redirect to success page
+        navigate(`/payment-success?plan=${selectedPlan.id}`);
+      } else {
+        throw new Error(result.error?.message || 'Payment failed');
+      }
+    } catch (error) {
+      console.error('Payment error:', error);
+      alert('Error procesando el pago. Por favor intenta de nuevo.');
+      setIsProcessing(false);
+    }
   };
 
-  if (!user) {
-    navigate('/login', { state: { from: '/checkout' } });
+  if (!selectedPlan) {
     return null;
   }
+
+  const PlanIcon = selectedPlan.icon;
+  const total = selectedPlan.price;
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -193,13 +182,14 @@ export function CheckoutPage() {
       <div className="bg-white border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4 lg:px-8 py-6">
           <Link
-            to="/pricing"
+            to="/dashboard/subscription"
             className="inline-flex items-center gap-2 text-teal-600 hover:text-teal-700 mb-4"
           >
             <ArrowLeft size={20} />
-            Volver a Planes
+            Volver
           </Link>
           <h1 className="text-3xl font-bold text-gray-900">Finalizar Compra</h1>
+          <p className="text-gray-600 mt-2">Completa tu información para procesar el pago de forma segura</p>
         </div>
       </div>
 
@@ -209,268 +199,504 @@ export function CheckoutPage() {
           <div className="lg:col-span-2 space-y-6">
             {/* Billing Information */}
             <div className="bg-white rounded-xl border border-gray-200 p-6">
-              <h2 className="text-xl font-bold text-gray-900 mb-6">
+              <h2 className="text-xl font-bold text-gray-900 mb-6 flex items-center gap-2">
+                <FileText className="w-5 h-5 text-teal-600" />
                 Información de Facturación
               </h2>
               
               <form onSubmit={handleSubmit} className="space-y-4">
+                {/* Personal Information */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Nombre Completo
+                      <User className="inline w-4 h-4 mr-1" />
+                      Nombre Completo *
                     </label>
                     <input
                       type="text"
                       value={billingInfo.fullName}
                       onChange={(e) => setBillingInfo({ ...billingInfo, fullName: e.target.value })}
-                      required
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+                      className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 ${
+                        errors.fullName ? 'border-red-500' : 'border-gray-300'
+                      }`}
+                      placeholder="Juan Pérez"
                     />
+                    {errors.fullName && <p className="text-xs text-red-500 mt-1">{errors.fullName}</p>}
                   </div>
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Email
+                      Email *
                     </label>
                     <input
                       type="email"
                       value={billingInfo.email}
                       onChange={(e) => setBillingInfo({ ...billingInfo, email: e.target.value })}
-                      required
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+                      className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 ${
+                        errors.email ? 'border-red-500' : 'border-gray-300'
+                      }`}
+                      placeholder="correo@ejemplo.com"
                     />
+                    {errors.email && <p className="text-xs text-red-500 mt-1">{errors.email}</p>}
                   </div>
                 </div>
 
+                {/* Phone */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    <Phone className="inline w-4 h-4 mr-1" />
+                    Teléfono *
+                  </label>
+                  <input
+                    type="tel"
+                    value={billingInfo.phone}
+                    onChange={(e) => setBillingInfo({ ...billingInfo, phone: e.target.value })}
+                    className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 ${
+                      errors.phone ? 'border-red-500' : 'border-gray-300'
+                    }`}
+                    placeholder="+593 99 999 9999"
+                  />
+                  {errors.phone && <p className="text-xs text-red-500 mt-1">{errors.phone}</p>}
+                </div>
+
+                {/* Identification Type & Number */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      País
+                      Tipo de Identificación *
                     </label>
                     <select
-                      value={billingInfo.country}
-                      onChange={(e) => setBillingInfo({ ...billingInfo, country: e.target.value })}
+                      value={billingInfo.identificationType}
+                      onChange={(e) => setBillingInfo({ ...billingInfo, identificationType: e.target.value })}
                       className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
                     >
-                      <option>Ecuador</option>
-                      <option>Colombia</option>
-                      <option>Perú</option>
-                      <option>Otro</option>
+                      <option value="cedula">Cédula</option>
+                      <option value="ruc">RUC</option>
+                      <option value="passport">Pasaporte</option>
                     </select>
                   </div>
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Ciudad
+                      Número de Identificación *
                     </label>
                     <input
                       type="text"
-                      value={billingInfo.city}
-                      onChange={(e) => setBillingInfo({ ...billingInfo, city: e.target.value })}
-                      required
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+                      value={billingInfo.identificationNumber}
+                      onChange={(e) => setBillingInfo({ ...billingInfo, identificationNumber: e.target.value })}
+                      className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 ${
+                        errors.identificationNumber ? 'border-red-500' : 'border-gray-300'
+                      }`}
+                      placeholder={billingInfo.identificationType === 'cedula' ? '1234567890' : '1234567890001'}
                     />
+                    {errors.identificationNumber && <p className="text-xs text-red-500 mt-1">{errors.identificationNumber}</p>}
                   </div>
                 </div>
 
+                {/* Business Name (if RUC) */}
+                {billingInfo.identificationType === 'ruc' && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      <Building2 className="inline w-4 h-4 mr-1" />
+                      Razón Social *
+                    </label>
+                    <input
+                      type="text"
+                      value={billingInfo.businessName}
+                      onChange={(e) => setBillingInfo({ ...billingInfo, businessName: e.target.value })}
+                      className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 ${
+                        errors.businessName ? 'border-red-500' : 'border-gray-300'
+                      }`}
+                      placeholder="Empresa S.A."
+                    />
+                    {errors.businessName && <p className="text-xs text-red-500 mt-1">{errors.businessName}</p>}
+                  </div>
+                )}
+
+                {/* Address */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Dirección
+                    <MapPin className="inline w-4 h-4 mr-1" />
+                    Dirección *
                   </label>
                   <input
                     type="text"
                     value={billingInfo.address}
                     onChange={(e) => setBillingInfo({ ...billingInfo, address: e.target.value })}
-                    required
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 ${
+                      errors.address ? 'border-red-500' : 'border-gray-300'
+                    }`}
+                    placeholder="Av. Principal 123 y Calle Secundaria"
                   />
+                  {errors.address && <p className="text-xs text-red-500 mt-1">{errors.address}</p>}
+                </div>
+
+                {/* City & Country */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Ciudad *
+                    </label>
+                    <input
+                      type="text"
+                      value={billingInfo.city}
+                      onChange={(e) => setBillingInfo({ ...billingInfo, city: e.target.value })}
+                      className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 ${
+                        errors.city ? 'border-red-500' : 'border-gray-300'
+                      }`}
+                      placeholder="Quito"
+                    />
+                    {errors.city && <p className="text-xs text-red-500 mt-1">{errors.city}</p>}
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      País
+                    </label>
+                    <input
+                      type="text"
+                      value={billingInfo.country}
+                      onChange={(e) => setBillingInfo({ ...billingInfo, country: e.target.value })}
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    />
+                  </div>
                 </div>
               </form>
             </div>
 
-            {/* Payment Method Selection */}
+            {/* Payment Method */}
             <div className="bg-white rounded-xl border border-gray-200 p-6">
-              <h2 className="text-xl font-bold text-gray-900 mb-6">
+              <h2 className="text-xl font-bold text-gray-900 mb-6 flex items-center gap-2">
+                <CreditCard className="w-5 h-5 text-teal-600" />
                 Método de Pago
               </h2>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod('stripe')}
-                  className={`p-4 rounded-lg border-2 transition-all ${
-                    paymentMethod === 'stripe'
-                      ? 'border-teal-600 bg-teal-50'
-                      : 'border-gray-200 hover:border-gray-300'
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="font-semibold text-gray-900">Tarjeta de Crédito</span>
-                    {paymentMethod === 'stripe' && (
-                      <Check className="text-teal-600" size={20} />
-                    )}
+              <div className="space-y-4 mb-6">
+                {/* Credit Card Option */}
+                <label className={`flex items-center gap-4 p-4 border-2 rounded-lg cursor-pointer transition-all ${
+                  selectedPaymentMethod === 'credit-card' 
+                    ? 'border-teal-500 bg-teal-50' 
+                    : 'border-gray-200 hover:border-gray-300'
+                }`}>
+                  <input
+                    type="radio"
+                    name="payment-method"
+                    value="credit-card"
+                    checked={selectedPaymentMethod === 'credit-card'}
+                    onChange={(e) => setSelectedPaymentMethod(e.target.value as PaymentMethod)}
+                    className="w-4 h-4 text-teal-600"
+                  />
+                  <CreditCard className="w-6 h-6 text-gray-600" />
+                  <div className="flex-1">
+                    <p className="font-semibold text-gray-900">Tarjeta de Crédito/Débito</p>
+                    <p className="text-sm text-gray-500">Visa, Mastercard, American Express</p>
                   </div>
-                  <p className="text-sm text-gray-600 text-left">Visa, Mastercard, Amex</p>
-                </button>
+                </label>
 
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod('payphone')}
-                  className={`p-4 rounded-lg border-2 transition-all ${
-                    paymentMethod === 'payphone'
-                      ? 'border-teal-600 bg-teal-50'
-                      : 'border-gray-200 hover:border-gray-300'
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="font-semibold text-gray-900">PayPhone</span>
-                    {paymentMethod === 'payphone' && (
-                      <Check className="text-teal-600" size={20} />
-                    )}
+                {/* PayPhone Option */}
+                <label className={`flex items-center gap-4 p-4 border-2 rounded-lg cursor-pointer transition-all ${
+                  selectedPaymentMethod === 'payphone' 
+                    ? 'border-teal-500 bg-teal-50' 
+                    : 'border-gray-200 hover:border-gray-300'
+                }`}>
+                  <input
+                    type="radio"
+                    name="payment-method"
+                    value="payphone"
+                    checked={selectedPaymentMethod === 'payphone'}
+                    onChange={(e) => setSelectedPaymentMethod(e.target.value as PaymentMethod)}
+                    className="w-4 h-4 text-teal-600"
+                  />
+                  <Phone className="w-6 h-6 text-gray-600" />
+                  <div className="flex-1">
+                    <p className="font-semibold text-gray-900">PayPhone</p>
+                    <p className="text-sm text-gray-500">Pago por botón de PayPhone</p>
                   </div>
-                  <p className="text-sm text-gray-600 text-left">Solo Ecuador</p>
-                </button>
+                  <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full font-medium">
+                    Recomendado
+                  </span>
+                </label>
+
+                {/* PagoPlux Option */}
+                <label className={`flex items-center gap-4 p-4 border-2 rounded-lg cursor-pointer transition-all ${
+                  selectedPaymentMethod === 'pagoplux' 
+                    ? 'border-teal-500 bg-teal-50' 
+                    : 'border-gray-200 hover:border-gray-300'
+                }`}>
+                  <input
+                    type="radio"
+                    name="payment-method"
+                    value="pagoplux"
+                    checked={selectedPaymentMethod === 'pagoplux'}
+                    onChange={(e) => setSelectedPaymentMethod(e.target.value as PaymentMethod)}
+                    className="w-4 h-4 text-teal-600"
+                  />
+                  <CreditCard className="w-6 h-6 text-gray-600" />
+                  <div className="flex-1">
+                    <p className="font-semibold text-gray-900">PagoPlux</p>
+                    <p className="text-sm text-gray-500">Pasarela de pagos Ecuador</p>
+                  </div>
+                </label>
+
+                {/* Transfer Option */}
+                <label className={`flex items-center gap-4 p-4 border-2 rounded-lg cursor-pointer transition-all ${
+                  selectedPaymentMethod === 'transfer' 
+                    ? 'border-teal-500 bg-teal-50' 
+                    : 'border-gray-200 hover:border-gray-300'
+                }`}>
+                  <input
+                    type="radio"
+                    name="payment-method"
+                    value="transfer"
+                    checked={selectedPaymentMethod === 'transfer'}
+                    onChange={(e) => setSelectedPaymentMethod(e.target.value as PaymentMethod)}
+                    className="w-4 h-4 text-teal-600"
+                  />
+                  <Landmark className="w-6 h-6 text-gray-600" />
+                  <div className="flex-1">
+                    <p className="font-semibold text-gray-900">Transferencia Bancaria</p>
+                    <p className="text-sm text-gray-500">Realiza una transferencia a nuestra cuenta bancaria</p>
+                  </div>
+                </label>
               </div>
 
-              {/* Stripe Card Form */}
-              {paymentMethod === 'stripe' && (
-                <div>
-                  <CardElement onChange={setIsCardValid} />
-                  
-                  <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg flex items-start gap-3">
-                    <Lock className="text-blue-600 flex-shrink-0 mt-0.5" size={20} />
-                    <div>
-                      <p className="text-sm font-medium text-blue-900">
-                        Pago seguro con Stripe
-                      </p>
-                      <p className="text-xs text-blue-700 mt-1">
-                        Tus datos están protegidos con encriptación SSL de nivel bancario
+              {/* Payment Gateway Info */}
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <p className="text-sm text-blue-800">
+                  <Lock className="inline w-4 h-4 mr-1" />
+                  <strong>Pago 100% seguro:</strong> Toda la información es encriptada y procesada de forma segura.
+                </p>
+              </div>
+
+              {/* 🔴 PAGOPLUX BUTTON CONTAINER - Required by PagoPlux Documentation */}
+              {selectedPaymentMethod === 'pagoplux' && (
+                <div className="mt-6">
+                  <div className="bg-gradient-to-r from-purple-50 to-blue-50 border-2 border-purple-200 rounded-lg p-6">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="w-10 h-10 bg-purple-600 rounded-full flex items-center justify-center">
+                        <CreditCard className="w-5 h-5 text-white" />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-gray-900">Botón de Pago PagoPlux</h3>
+                        <p className="text-sm text-gray-600">El botón se cargará aquí automáticamente</p>
+                      </div>
+                    </div>
+                    
+                    {/* 🔴 OBLIGATORIO: Contenedor donde PagoPlux inyecta su botón */}
+                    <div id="ButtonPaybox" className="min-h-[60px] flex items-center justify-center bg-white rounded-lg border-2 border-dashed border-purple-300 p-4">
+                      {isGeneratingQR ? (
+                        <div className="flex items-center gap-2 text-purple-600">
+                          <Loader2 className="w-5 h-5 animate-spin" />
+                          <span className="text-sm font-medium">Inicializando PagoPlux...</span>
+                        </div>
+                      ) : (
+                        <p className="text-sm text-gray-500">El botón de pago aparecerá aquí</p>
+                      )}
+                    </div>
+
+                    <div className="mt-4 flex items-start gap-2 bg-white rounded-lg p-3">
+                      <AlertCircle className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
+                      <p className="text-xs text-gray-600">
+                        <strong>Nota:</strong> El botón se generará automáticamente cuando el script de PagoPlux esté conectado. 
+                        También puedes optar por pago con QR si prefieres.
                       </p>
                     </div>
                   </div>
                 </div>
               )}
-
-              {/* PayPhone Instructions */}
-              {paymentMethod === 'payphone' && (
-                <div className="p-4 bg-teal-50 border border-teal-200 rounded-lg">
-                  <h4 className="font-semibold text-teal-900 mb-2">
-                    Pago con PayPhone
-                  </h4>
-                  <ol className="text-sm text-teal-800 space-y-1 list-decimal list-inside">
-                    <li>Serás redirigido a PayPhone para completar el pago</li>
-                    <li>Escanea el código QR con tu app de PayPhone</li>
-                    <li>Confirma el pago en tu teléfono</li>
-                    <li>Regresarás automáticamente aquí</li>
-                  </ol>
-                </div>
-              )}
             </div>
-
-            {/* Error Message */}
-            {error && (
-              <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-start gap-3">
-                <AlertCircle className="text-red-600 flex-shrink-0 mt-0.5" size={20} />
-                <p className="text-sm text-red-800">{error}</p>
-              </div>
-            )}
 
             {/* Submit Button */}
             <button
               onClick={handleSubmit}
-              disabled={isProcessing || (paymentMethod === 'stripe' && !isCardValid)}
-              className="w-full py-4 bg-gradient-to-r from-teal-600 to-cyan-600 text-white rounded-lg font-bold text-lg shadow-lg hover:shadow-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              disabled={isProcessing}
+              className="w-full flex items-center justify-center gap-2 px-8 py-4 bg-gradient-to-r from-teal-600 to-cyan-600 text-white rounded-lg font-bold shadow-lg hover:shadow-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isProcessing ? (
                 <>
-                  <Loader2 className="animate-spin" size={20} />
+                  <Loader2 className="w-5 h-5 animate-spin" />
                   Procesando Pago...
                 </>
               ) : (
                 <>
                   <Lock size={20} />
-                  Pagar ${total.toFixed(2)}
+                  Procesar Pago Seguro
                 </>
               )}
             </button>
 
-            <p className="text-xs text-center text-gray-500">
-              Al completar la compra, aceptas nuestros{' '}
-              <Link to="/terms" className="text-teal-600 hover:underline">
-                Términos y Condiciones
-              </Link>{' '}
-              y{' '}
-              <Link to="/privacy" className="text-teal-600 hover:underline">
-                Política de Privacidad
-              </Link>
-            </p>
+            {/* Security Info */}
+            <div className="text-center text-sm text-gray-500">
+              <Lock className="inline w-4 h-4 mr-1" />
+              Tu información está protegida con cifrado SSL de 256 bits
+            </div>
           </div>
 
           {/* Right Column - Order Summary */}
           <div className="lg:col-span-1">
             <div className="bg-white rounded-xl border border-gray-200 p-6 sticky top-8">
-              <h2 className="text-xl font-bold text-gray-900 mb-6">
-                Resumen del Pedido
-              </h2>
+              <h2 className="text-xl font-bold text-gray-900 mb-6">Resumen de Compra</h2>
 
               {/* Plan Details */}
-              <div className="mb-6 p-4 bg-gradient-to-br from-teal-50 to-cyan-50 rounded-lg border border-teal-200">
-                <h3 className="font-bold text-gray-900 mb-1">
-                  Plan {plan.name}
-                </h3>
-                <p className="text-sm text-gray-600 mb-3">
-                  Facturación {plan.billingPeriod}
-                </p>
-                <ul className="space-y-2">
-                  {plan.features.map((feature: string, idx: number) => (
-                    <li key={idx} className="flex items-start gap-2 text-sm text-gray-700">
-                      <Check className="text-teal-600 flex-shrink-0 mt-0.5" size={16} />
-                      {feature}
-                    </li>
+              <div className="flex gap-4 mb-6 pb-6 border-b border-gray-200">
+                <div className="w-12 h-12 bg-gradient-to-br from-teal-100 to-cyan-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <PlanIcon className="w-6 h-6 text-teal-600" />
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-bold text-gray-900 mb-1">
+                    {selectedPlan.name}
+                  </h3>
+                  <p className="text-sm text-gray-600">{selectedPlan.description}</p>
+                </div>
+              </div>
+
+              {/* Features */}
+              <div className="mb-6 pb-6 border-b border-gray-200">
+                <p className="text-sm font-medium text-gray-700 mb-3">Incluye:</p>
+                <div className="space-y-2">
+                  {selectedPlan.features.map((feature, idx) => (
+                    <div key={idx} className="flex items-start gap-2">
+                      <Check className="w-4 h-4 text-green-600 flex-shrink-0 mt-0.5" />
+                      <span className="text-sm text-gray-600">{feature}</span>
+                    </div>
                   ))}
-                </ul>
+                </div>
               </div>
 
               {/* Price Breakdown */}
               <div className="space-y-3 mb-6">
-                <div className="flex items-center justify-between text-gray-700">
-                  <span>Subtotal</span>
-                  <span className="font-medium">${finalPrice.toFixed(2)}</span>
+                <div className="flex justify-between text-xl font-bold text-gray-900">
+                  <span>Total a Pagar:</span>
+                  <span>${total.toFixed(2)} USD</span>
                 </div>
-                <div className="flex items-center justify-between text-gray-700">
-                  <span>IVA (12%)</span>
-                  <span className="font-medium">${tax.toFixed(2)}</span>
-                </div>
-                <div className="pt-3 border-t border-gray-200">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-gray-900">Total</span>
-                    <span className="text-2xl font-bold text-teal-600">
-                      ${total.toFixed(2)}
-                    </span>
-                  </div>
-                  <p className="text-xs text-gray-500 mt-1">USD</p>
-                </div>
+                <p className="text-xs text-gray-500 text-center">
+                  * IVA incluido
+                </p>
               </div>
 
-              {/* Trust Badges */}
-              <div className="pt-6 border-t border-gray-200 space-y-3">
-                <div className="flex items-center gap-3 text-sm text-gray-600">
-                  <Check className="text-green-600 flex-shrink-0" size={18} />
-                  <span>Garantía de reembolso 30 días</span>
-                </div>
-                <div className="flex items-center gap-3 text-sm text-gray-600">
-                  <Check className="text-green-600 flex-shrink-0" size={18} />
-                  <span>Soporte técnico incluido</span>
-                </div>
-                <div className="flex items-center gap-3 text-sm text-gray-600">
-                  <Check className="text-green-600 flex-shrink-0" size={18} />
-                  <span>Cancela cuando quieras</span>
+              {/* Money Back Guarantee */}
+              <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                <div className="flex items-start gap-2">
+                  <Check className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-sm font-semibold text-green-900">Garantía de Satisfacción</p>
+                    <p className="text-xs text-green-700 mt-1">
+                      30 días de garantía o te devolvemos tu dinero
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         </div>
       </div>
+
+      {/* 🔴 QR CODE MODAL - For Hybrid Mode */}
+      {showQRModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
+            {/* Modal Header */}
+            <div className="bg-gradient-to-r from-purple-600 to-blue-600 p-6 text-white">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="text-2xl font-bold">Escanea para Pagar</h3>
+                <button
+                  onClick={() => setShowQRModal(false)}
+                  className="p-2 hover:bg-white/20 rounded-full transition-colors"
+                >
+                  <X className="w-6 h-6" />
+                </button>
+              </div>
+              <p className="text-sm text-purple-100">
+                Usa la app de tu banco o billetera digital
+              </p>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-8">
+              {isGeneratingQR ? (
+                <div className="flex flex-col items-center justify-center py-12">
+                  <Loader2 className="w-16 h-16 text-purple-600 animate-spin mb-4" />
+                  <p className="text-gray-600 font-medium">Generando código QR...</p>
+                  <p className="text-sm text-gray-500 mt-2">Esto tomará solo unos segundos</p>
+                </div>
+              ) : qrImageData ? (
+                <div className="space-y-6">
+                  {/* QR Code Display */}
+                  <div className="bg-gradient-to-br from-purple-50 to-blue-50 rounded-xl p-6 flex items-center justify-center border-2 border-purple-200">
+                    <img
+                      src={qrImageData}
+                      alt="Código QR de pago"
+                      className="w-64 h-64 object-contain"
+                    />
+                  </div>
+
+                  {/* Instructions */}
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-3 text-sm">
+                      <div className="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center flex-shrink-0">
+                        <span className="font-bold text-purple-600">1</span>
+                      </div>
+                      <p className="text-gray-700">Abre la app de tu banco o billetera digital</p>
+                    </div>
+                    <div className="flex items-center gap-3 text-sm">
+                      <div className="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center flex-shrink-0">
+                        <span className="font-bold text-purple-600">2</span>
+                      </div>
+                      <p className="text-gray-700">Busca la opción de pago con QR</p>
+                    </div>
+                    <div className="flex items-center gap-3 text-sm">
+                      <div className="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center flex-shrink-0">
+                        <span className="font-bold text-purple-600">3</span>
+                      </div>
+                      <p className="text-gray-700">Escanea el código y confirma el pago</p>
+                    </div>
+                  </div>
+
+                  {/* Amount Display */}
+                  <div className="bg-gradient-to-r from-teal-50 to-cyan-50 rounded-lg p-4 border border-teal-200">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-gray-700">Monto a pagar:</span>
+                      <span className="text-2xl font-bold text-teal-700">${total.toFixed(2)} USD</span>
+                    </div>
+                  </div>
+
+                  {/* Security Notice */}
+                  <div className="flex items-start gap-2 bg-blue-50 rounded-lg p-3 border border-blue-200">
+                    <Lock className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
+                    <p className="text-xs text-blue-800">
+                      Este código QR es único y seguro. Expirará en 15 minutos.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center py-12">
+                  <AlertCircle className="w-16 h-16 text-red-500 mb-4" />
+                  <p className="text-gray-600 font-medium">Error al generar el código QR</p>
+                  <p className="text-sm text-gray-500 mt-2">Por favor intenta de nuevo</p>
+                  <button
+                    onClick={() => setShowQRModal(false)}
+                    className="mt-6 px-6 py-2 bg-gradient-to-r from-teal-600 to-cyan-600 text-white rounded-lg font-medium hover:shadow-lg transition-all"
+                  >
+                    Cerrar
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            {qrImageData && !isGeneratingQR && (
+              <div className="bg-gray-50 p-4 border-t border-gray-200">
+                <button
+                  onClick={() => setShowQRModal(false)}
+                  className="w-full px-6 py-3 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg font-medium transition-colors"
+                >
+                  Cancelar
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

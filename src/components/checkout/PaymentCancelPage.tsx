@@ -76,11 +76,11 @@ export function PaymentCancelPage() {
           {/* Action Buttons */}
           <div className="flex flex-col sm:flex-row gap-4 mb-8">
             <Link
-              to="/pricing"
+              to="/"
               className="flex-1 flex items-center justify-center gap-2 px-6 py-4 bg-gradient-to-r from-teal-600 to-cyan-600 text-white rounded-lg font-semibold shadow-lg hover:shadow-xl transition-all"
             >
               <ArrowLeft size={20} />
-              Volver a Planes
+              Volver al Inicio
             </Link>
             <Link
               to="/help"

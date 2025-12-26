@@ -5,6 +5,7 @@ import { ChatWidgetProvider } from './contexts/ChatWidgetContext';
 import { PrivateRoute } from './components/routing/PrivateRoute';
 import { PublicRoute } from './components/routing/PublicRoute';
 import { SplashScreen } from './components/SplashScreen';
+import { ScrollToTop } from './components/ScrollToTop';
 import { LandingPage } from './components/LandingPage';
 import { LoginPage } from './components/LoginPage';
 import { RegisterPage } from './components/RegisterPage';
@@ -17,7 +18,6 @@ import { TemplatesPage } from './components/dashboard/TemplatesPage';
 import { TemplateEditorPage } from './components/dashboard/TemplateEditorPage';
 import { SettingsPage } from './components/dashboard/SettingsPage';
 import { SubscriptionManagePage } from './components/dashboard/SubscriptionManagePage';
-import { PricingPage } from './components/pricing/PricingPage';
 import { CheckoutPage } from './components/checkout/CheckoutPage';
 import { PaymentSuccessPage } from './components/checkout/PaymentSuccessPage';
 import { PaymentCancelPage } from './components/checkout/PaymentCancelPage';
@@ -25,6 +25,7 @@ import { NotFoundPage } from './components/NotFoundPage';
 import TestModernMinimalist from './test-modern-minimalist';
 import { PreviewTemplate } from './pages/PreviewTemplate';
 import { PublishConfig } from './pages/PublishConfig';
+import { ChatWidget } from './components/ChatWidget';
 
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
@@ -43,10 +44,12 @@ export default function App() {
         <ChatWidgetProvider>
           <AuthProvider>
             <Router>
+              {/* Scroll to top on route change with preloader */}
+              <ScrollToTop />
+              
               <Routes>
                 {/* Public Routes - Everyone can access */}
                 <Route path="/" element={<LandingPage onSplashComplete={splashComplete} />} />
-                <Route path="/pricing" element={<PricingPage />} />
                 
                 {/* Template Preview Test Route */}
                 <Route path="/test/modern-minimalist" element={<TestModernMinimalist />} />
@@ -73,7 +76,9 @@ export default function App() {
                 
                 {/* Checkout Routes */}
                 <Route path="/checkout" element={<CheckoutPage />} />
+                <Route path="/payment-success" element={<PaymentSuccessPage />} />
                 <Route path="/checkout/success" element={<PaymentSuccessPage />} />
+                <Route path="/payment-cancel" element={<PaymentCancelPage />} />
                 <Route path="/checkout/cancel" element={<PaymentCancelPage />} />
                 
                 {/* Private Routes - Only accessible when logged in */}
@@ -155,6 +160,9 @@ export default function App() {
                 {/* 404 - Not Found */}
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>
+              
+              {/* Chat Widget Global - Disponible en todas las páginas */}
+              <ChatWidget onSplashComplete={splashComplete} />
             </Router>
           </AuthProvider>
         </ChatWidgetProvider>

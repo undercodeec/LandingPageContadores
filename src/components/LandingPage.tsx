@@ -7,7 +7,6 @@ import { Testimonials } from './Testimonials';
 import { FAQ } from './FAQ';
 import { CTA } from './CTA';
 import { Footer } from './Footer';
-import { ChatWidget } from './ChatWidget';
 
 interface LandingPageProps {
   onSplashComplete?: boolean;
@@ -25,7 +24,6 @@ export function LandingPage({ onSplashComplete = false }: LandingPageProps) {
       <FAQ />
       <CTA />
       <Footer />
-      <ChatWidget onSplashComplete={onSplashComplete} />
     </div>
   );
 }

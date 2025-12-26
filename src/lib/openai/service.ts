@@ -29,6 +29,9 @@ class OpenAIService {
   private sessionId: string;
 
   constructor() {
+    // Generar un sessionId único para esta instancia
+    this.sessionId = `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    
     // Inicializar con el prompt del sistema
     this.conversationHistory = [
       {
@@ -36,8 +39,6 @@ class OpenAIService {
         content: SYSTEM_PROMPT,
       },
     ];
-    // Generar ID de sesión único
-    this.sessionId = `session_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`;
   }
 
   /**
@@ -149,6 +150,9 @@ class OpenAIService {
     } catch (error) {
       console.error('Error resetting conversation:', error);
     }
+
+    // Generar nuevo sessionId
+    this.sessionId = `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 
     // Reiniciar historial local
     this.conversationHistory = [

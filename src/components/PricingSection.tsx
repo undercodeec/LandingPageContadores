@@ -21,7 +21,7 @@ const products = [
       'Diseño 100% Personalizado',
       'Copywriting Persuasivo que CONVIERTE',
     ],
-    cta: 'ASEGURA TU PÁGINA HOY',
+    cta: 'Seleccionar Plan',
     guarantee: 'Tu página es TUYA para SIEMPRE. Sin compromisos permanentes. Solo resultados.',
     icon: Package,
     ctaColor: 'bg-gradient-to-r from-teal-600 to-cyan-600',
@@ -46,7 +46,7 @@ const products = [
       'Cifrado de seguridad empresarial',
       'Compatibilidad con todos tus dispositivos',
     ],
-    cta: 'PROYECTA SERIEDAD AHORA',
+    cta: 'Seleccionar Plan',
     guarantee: 'Menos que un café al mes por una imagen profesional completa.',
     icon: Mail,
     ctaColor: 'bg-gradient-to-r from-blue-600 to-purple-600',
@@ -79,7 +79,7 @@ const products = [
       title: 'INVERSIÓN ESTRATÉGICA: $200 USD/AÑO',
       subtitle: 'Mejor precio que ofertas de competencia: 134-174 USD',
     },
-    cta: 'DESPEGA TU NEGOCIO AHORA',
+    cta: 'Seleccionar Plan',
     guarantee: 'Inversión recuperable con solo 2-3 clientes nuevos al año.',
     icon: Sparkles,
     ctaColor: 'bg-gradient-to-r from-pink-600 to-purple-600',
@@ -185,7 +185,7 @@ export function PricingSection() {
 
                   {/* CTA Button */}
                   <Link
-                    to="/register"
+                    to={`/dashboard/subscription?plan=${product.id}`}
                     className={`w-full py-3.5 ${product.ctaColor} text-white rounded-lg font-bold shadow-lg hover:shadow-xl transition-all block text-center text-sm uppercase mb-4`}
                   >
                     {product.cta}
