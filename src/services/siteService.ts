@@ -83,9 +83,14 @@ export async function saveSiteContent(
       body: JSON.stringify({
         userId,
         siteId,
-        templateId,
+        // templateId: NO enviar - la BD espera UUID pero tenemos string
+        // El nombre de la plantilla se guarda en content.templateName
+        templateId: null,
         name,
-        content,
+        content: {
+          ...content,
+          templateName: arguments[1], // Guardar nombre de la plantilla en content
+        },
       }),
     });
 

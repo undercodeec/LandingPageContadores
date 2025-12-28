@@ -64,11 +64,16 @@ const TEMPLATES: Record<string, ComponentType<TemplateProps>> = {
 export async function generateStaticHTML(site: Site): Promise<{ html: string; css: string }> {
   const { template_id, content, name } = site;
 
+  // Determinar qué plantilla usar:
+  // 1. Primero intentar con content.templateName (nuevo método)
+  // 2. Si no existe, usar template_id (método legacy)
+  const templateName = (content as any)?.templateName || template_id;
+
   // Obtener componente de plantilla
-  const TemplateComponent = TEMPLATES[template_id];
+  const TemplateComponent = TEMPLATES[templateName];
   
   if (!TemplateComponent) {
-    throw new Error(`Template not found: ${template_id}. Available: ${Object.keys(TEMPLATES).join(', ')}`);
+    throw new Error(`Template not found: ${templateName}. Available: ${Object.keys(TEMPLATES).join(', ')}`);
   }
 
   // Renderizar a HTML estático

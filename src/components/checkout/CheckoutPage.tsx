@@ -3,6 +3,7 @@ import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useChatWidget } from '../../contexts/ChatWidgetContext';
 import { mockPayment } from '../../services/paymentService';
+import { generateBuild, getDownloadZipUrl } from '../../services/siteService';
 import { CreatePaymentIntent } from '../../config/payment-gateways';
 import { BankAccountsUpload } from '../BankAccountsUpload';
 import {
@@ -90,6 +91,10 @@ export function CheckoutPage() {
   const [showQRModal, setShowQRModal] = useState(false);
   const [qrImageData, setQrImageData] = useState<string>('');
   const [isGeneratingQR, setIsGeneratingQR] = useState(false);
+  
+  // DEV: Estados para prueba de build
+  const isDev = import.meta.env.DEV || import.meta.env.MODE === 'development';
+  const [devBuildProgress, setDevBuildProgress] = useState<'idle' | 'building' | 'success' | 'error'>('idle');
   
   // Billing Information
   const [billingInfo, setBillingInfo] = useState({
@@ -192,6 +197,46 @@ export function CheckoutPage() {
       console.error('Payment error:', error);
       alert('Error procesando el pago. Por favor intenta de nuevo.');
       setIsProcessing(false);
+    }
+  };
+
+  // 🧪 Función DEV: Simular pago y generar build
+  const handleDevBuild = async () => {
+    console.log('🧪 [DEV] Simulando pago y generando build...');
+    setDevBuildProgress('building');
+
+    const siteId = sessionStorage.getItem('currentSiteId');
+    
+    if (!siteId) {
+      console.error('❌ [DEV] No hay siteId. El usuario debe guardar cambios primero.');
+      alert('⚠️ [DEV] Primero ve al editor, haz cambios y presiona "Guardar Cambios".');
+      setDevBuildProgress('error');
+      return;
+    }
+
+    console.log('🧪 [DEV] siteId encontrado:', siteId);
+    console.log('💳 [DEV] Simulando pago... (omitido)');
+    console.log('🏗️ [DEV] Generando build...');
+    
+    const buildResult = await generateBuild(siteId);
+    
+    if (buildResult.success) {
+      setDevBuildProgress('success');
+      console.log('✅ [DEV] Build generado:', buildResult.buildUrl);
+      console.log('📦 [DEV] Archivos:', buildResult.files);
+      
+      const downloadUrl = getDownloadZipUrl(siteId);
+      alert(
+        `🧪 [DEV] Build generado exitosamente!\n\n` +
+        `siteId: ${siteId}\n` +
+        `buildUrl: ${buildResult.buildUrl || 'N/A'}\n\n` +
+        `Descarga ZIP: ${downloadUrl}\n\n` +
+        `Revisa la consola del servidor para más detalles.`
+      );
+    } else {
+      setDevBuildProgress('error');
+      console.error('❌ [DEV] Error:', buildResult.error);
+      alert(`❌ [DEV] Error generando build:\n${buildResult.error}`);
     }
   };
 
@@ -563,6 +608,50 @@ export function CheckoutPage() {
               <Lock className="inline w-4 h-4 mr-1" />
               Tu información está protegida con cifrado SSL de 256 bits
             </div>
+
+            {/* 🧪 BOTÓN DEV - Solo visible en desarrollo */}
+            {isDev && (
+              <div className="mt-4 p-4 bg-yellow-50 border-2 border-dashed border-yellow-400 rounded-lg">
+                <p className="text-xs text-yellow-700 mb-3 font-semibold">🧪 MODO DESARROLLO</p>
+                <button
+                  onClick={handleDevBuild}
+                  disabled={devBuildProgress === 'building'}
+                  className={`w-full flex items-center justify-center gap-2 px-6 py-3 rounded-lg font-bold transition-all ${
+                    devBuildProgress === 'building'
+                      ? 'bg-yellow-300 text-yellow-800 cursor-wait'
+                      : devBuildProgress === 'success'
+                      ? 'bg-green-500 text-white'
+                      : devBuildProgress === 'error'
+                      ? 'bg-red-500 text-white hover:bg-red-600'
+                      : 'bg-purple-600 text-white hover:bg-purple-700 hover:shadow-lg'
+                  }`}
+                >
+                  {devBuildProgress === 'building' ? (
+                    <>
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      Generando Build...
+                    </>
+                  ) : devBuildProgress === 'success' ? (
+                    <>
+                      <Check className="w-5 h-5" />
+                      Build Generado!
+                    </>
+                  ) : devBuildProgress === 'error' ? (
+                    <>
+                      <AlertCircle className="w-5 h-5" />
+                      Error - Reintentar
+                    </>
+                  ) : (
+                    <>
+                      🧪 DEV: Simular Pago y Generar Build
+                    </>
+                  )}
+                </button>
+                <p className="text-xs text-yellow-600 mt-2 text-center">
+                  Omite el pago real y genera el HTML estático directamente
+                </p>
+              </div>
+            )}
           </div>
 
           {/* Right Column - Order Summary */}

@@ -460,36 +460,6 @@ export function PublishConfig() {
                   </>
                 )}
               </button>
-
-              {/* BOTÓN DEV - Solo visible en desarrollo */}
-              {isDev && (
-                <button
-                  onClick={handleDevPublish}
-                  disabled={isPublishing || publishSuccess}
-                  className={`px-6 py-3 rounded-lg font-bold transition-all flex items-center justify-center gap-2 border-2 ${
-                    !isPublishing && !publishSuccess
-                      ? 'bg-purple-100 text-purple-700 border-purple-400 hover:bg-purple-200 hover:shadow-lg'
-                      : 'bg-gray-200 text-gray-400 border-gray-300 cursor-not-allowed'
-                  }`}
-                  title="Solo en desarrollo: simula pago y genera build"
-                >
-                  {isPublishing ? (
-                    <>
-                      <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-purple-600"></div>
-                      Generando...
-                    </>
-                  ) : publishSuccess ? (
-                    <>
-                      <Check size={20} />
-                      Build Listo
-                    </>
-                  ) : (
-                    <>
-                      🧪 DEV: Simular Pago
-                    </>
-                  )}
-                </button>
-              )}
             </div>
           </div>
         </motion.div>
