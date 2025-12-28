@@ -1,6 +1,7 @@
 -- ============================================
--- SCHEMA PARA LANDINGPAGE.EC
--- Base de datos para plataforma de landing pages para contadores
+-- SCHEMA COMPLETO PARA LANDINGPAGE.EC
+-- Incluye soporte para builds de HTML estático
+-- Ejecutar en Supabase SQL Editor
 -- ============================================
 
 -- Habilitar extensiones necesarias
@@ -22,7 +23,6 @@ CREATE TABLE IF NOT EXISTS public.profiles (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Índices para profiles
 CREATE INDEX IF NOT EXISTS idx_profiles_email ON public.profiles(email);
 
 -- ============================================
@@ -32,6 +32,7 @@ CREATE INDEX IF NOT EXISTS idx_profiles_email ON public.profiles(email);
 CREATE TABLE IF NOT EXISTS public.templates (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     name TEXT NOT NULL,
+    slug TEXT UNIQUE,
     description TEXT NOT NULL,
     category TEXT NOT NULL,
     price_tier TEXT NOT NULL CHECK (price_tier IN ('basic', 'premium', 'custom')),
@@ -43,7 +44,6 @@ CREATE TABLE IF NOT EXISTS public.templates (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Índices para templates
 CREATE INDEX IF NOT EXISTS idx_templates_category ON public.templates(category);
 CREATE INDEX IF NOT EXISTS idx_templates_price_tier ON public.templates(price_tier);
 CREATE INDEX IF NOT EXISTS idx_templates_is_active ON public.templates(is_active);
@@ -51,30 +51,39 @@ CREATE INDEX IF NOT EXISTS idx_templates_is_active ON public.templates(is_active
 -- ============================================
 -- TABLA: sites
 -- Sitios web creados por los usuarios
+-- INCLUYE: soporte para builds de HTML estático
 -- ============================================
 CREATE TABLE IF NOT EXISTS public.sites (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
     name TEXT NOT NULL,
-    template_id UUID NOT NULL REFERENCES public.templates(id),
+    template_id UUID REFERENCES public.templates(id),
     domain TEXT UNIQUE,
     custom_domain TEXT UNIQUE,
-    status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'published', 'archived')),
+    -- Status con estados para builds
+    status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'build_ready', 'deploying', 'published', 'archived')),
+    -- SEO
     seo_title TEXT,
     seo_description TEXT,
+    -- Contenido del editor (JSONB con TemplateChanges)
     content JSONB DEFAULT '{}'::jsonb,
     settings JSONB DEFAULT '{}'::jsonb,
+    -- Campos para BUILDS
+    build_url TEXT,
+    build_generated_at TIMESTAMPTZ,
+    payment_status TEXT DEFAULT 'pending' CHECK (payment_status IN ('pending', 'paid', 'failed', 'refunded')),
+    -- Timestamps
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     published_at TIMESTAMPTZ
 );
 
--- Índices para sites
 CREATE INDEX IF NOT EXISTS idx_sites_user_id ON public.sites(user_id);
 CREATE INDEX IF NOT EXISTS idx_sites_template_id ON public.sites(template_id);
 CREATE INDEX IF NOT EXISTS idx_sites_status ON public.sites(status);
 CREATE INDEX IF NOT EXISTS idx_sites_domain ON public.sites(domain);
 CREATE INDEX IF NOT EXISTS idx_sites_custom_domain ON public.sites(custom_domain);
+CREATE INDEX IF NOT EXISTS idx_sites_payment_status ON public.sites(payment_status);
 
 -- ============================================
 -- TABLA: subscriptions
@@ -94,11 +103,8 @@ CREATE TABLE IF NOT EXISTS public.subscriptions (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Índices para subscriptions
 CREATE INDEX IF NOT EXISTS idx_subscriptions_user_id ON public.subscriptions(user_id);
 CREATE INDEX IF NOT EXISTS idx_subscriptions_status ON public.subscriptions(status);
-CREATE INDEX IF NOT EXISTS idx_subscriptions_stripe_subscription_id ON public.subscriptions(stripe_subscription_id);
-CREATE INDEX IF NOT EXISTS idx_subscriptions_stripe_customer_id ON public.subscriptions(stripe_customer_id);
 
 -- ============================================
 -- TABLA: analytics
@@ -117,16 +123,74 @@ CREATE TABLE IF NOT EXISTS public.analytics (
     UNIQUE(site_id, date)
 );
 
--- Índices para analytics
 CREATE INDEX IF NOT EXISTS idx_analytics_site_id ON public.analytics(site_id);
 CREATE INDEX IF NOT EXISTS idx_analytics_date ON public.analytics(date);
-CREATE INDEX IF NOT EXISTS idx_analytics_site_date ON public.analytics(site_id, date);
+
+-- ============================================
+-- TABLA: template_versions
+-- Versiones guardadas de plantillas editadas
+-- ============================================
+CREATE TABLE IF NOT EXISTS public.template_versions (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    landing_page_id TEXT,
+    version_name TEXT DEFAULT 'Versión sin nombre',
+    changes JSONB NOT NULL DEFAULT '{}'::jsonb,
+    is_published BOOLEAN DEFAULT false,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_template_versions_user_id ON public.template_versions(user_id);
+
+-- ============================================
+-- TABLA: published_sites
+-- Sitios publicados con toda su configuración
+-- ============================================
+CREATE TABLE IF NOT EXISTS public.published_sites (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    template_version_id UUID REFERENCES public.template_versions(id),
+    domain TEXT UNIQUE NOT NULL,
+    custom_domain TEXT UNIQUE,
+    business_name TEXT NOT NULL,
+    emails JSONB DEFAULT '[]'::jsonb,
+    dns_configured BOOLEAN DEFAULT false,
+    ssl_enabled BOOLEAN DEFAULT false,
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    published_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_published_sites_user_id ON public.published_sites(user_id);
+CREATE INDEX IF NOT EXISTS idx_published_sites_domain ON public.published_sites(domain);
+
+-- ============================================
+-- TABLA: payments
+-- Registro de pagos realizados
+-- ============================================
+CREATE TABLE IF NOT EXISTS public.payments (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    site_id UUID REFERENCES public.sites(id),
+    amount DECIMAL(10, 2) NOT NULL,
+    currency TEXT DEFAULT 'USD',
+    payment_method TEXT NOT NULL CHECK (payment_method IN ('stripe', 'payphone', 'pagoplux', 'transfer')),
+    payment_id TEXT,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'completed', 'failed', 'refunded')),
+    metadata JSONB DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_payments_user_id ON public.payments(user_id);
+CREATE INDEX IF NOT EXISTS idx_payments_status ON public.payments(status);
 
 -- ============================================
 -- TRIGGERS
 -- ============================================
 
--- Trigger para actualizar updated_at automáticamente
 CREATE OR REPLACE FUNCTION update_updated_at_column()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -135,32 +199,27 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- Aplicar trigger a las tablas correspondientes
 DROP TRIGGER IF EXISTS update_profiles_updated_at ON public.profiles;
 CREATE TRIGGER update_profiles_updated_at
     BEFORE UPDATE ON public.profiles
-    FOR EACH ROW
-    EXECUTE FUNCTION update_updated_at_column();
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 DROP TRIGGER IF EXISTS update_templates_updated_at ON public.templates;
 CREATE TRIGGER update_templates_updated_at
     BEFORE UPDATE ON public.templates
-    FOR EACH ROW
-    EXECUTE FUNCTION update_updated_at_column();
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 DROP TRIGGER IF EXISTS update_sites_updated_at ON public.sites;
 CREATE TRIGGER update_sites_updated_at
     BEFORE UPDATE ON public.sites
-    FOR EACH ROW
-    EXECUTE FUNCTION update_updated_at_column();
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 DROP TRIGGER IF EXISTS update_subscriptions_updated_at ON public.subscriptions;
 CREATE TRIGGER update_subscriptions_updated_at
     BEFORE UPDATE ON public.subscriptions
-    FOR EACH ROW
-    EXECUTE FUNCTION update_updated_at_column();
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
--- Trigger para crear perfil automáticamente cuando se registra un usuario
+-- Trigger para crear perfil automáticamente al registrar usuario
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -176,206 +235,142 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
--- Aplicar trigger para nuevos usuarios
 DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 CREATE TRIGGER on_auth_user_created
     AFTER INSERT ON auth.users
-    FOR EACH ROW
-    EXECUTE FUNCTION public.handle_new_user();
+    FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
 
 -- ============================================
 -- ROW LEVEL SECURITY (RLS)
 -- ============================================
 
--- Habilitar RLS en todas las tablas
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.sites ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.templates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.subscriptions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.analytics ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.template_versions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.published_sites ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.payments ENABLE ROW LEVEL SECURITY;
 
 -- Políticas para profiles
 DROP POLICY IF EXISTS "Users can view their own profile" ON public.profiles;
 CREATE POLICY "Users can view their own profile"
-    ON public.profiles FOR SELECT
-    USING (auth.uid() = id);
+    ON public.profiles FOR SELECT USING (auth.uid() = id);
 
 DROP POLICY IF EXISTS "Users can update their own profile" ON public.profiles;
 CREATE POLICY "Users can update their own profile"
-    ON public.profiles FOR UPDATE
-    USING (auth.uid() = id);
+    ON public.profiles FOR UPDATE USING (auth.uid() = id);
 
 -- Políticas para sites
 DROP POLICY IF EXISTS "Users can view their own sites" ON public.sites;
 CREATE POLICY "Users can view their own sites"
-    ON public.sites FOR SELECT
-    USING (auth.uid() = user_id);
+    ON public.sites FOR SELECT USING (auth.uid() = user_id);
 
 DROP POLICY IF EXISTS "Users can insert their own sites" ON public.sites;
 CREATE POLICY "Users can insert their own sites"
-    ON public.sites FOR INSERT
-    WITH CHECK (auth.uid() = user_id);
+    ON public.sites FOR INSERT WITH CHECK (auth.uid() = user_id);
 
 DROP POLICY IF EXISTS "Users can update their own sites" ON public.sites;
 CREATE POLICY "Users can update their own sites"
-    ON public.sites FOR UPDATE
-    USING (auth.uid() = user_id);
+    ON public.sites FOR UPDATE USING (auth.uid() = user_id);
 
 DROP POLICY IF EXISTS "Users can delete their own sites" ON public.sites;
 CREATE POLICY "Users can delete their own sites"
-    ON public.sites FOR DELETE
-    USING (auth.uid() = user_id);
+    ON public.sites FOR DELETE USING (auth.uid() = user_id);
 
--- Políticas para templates (todos pueden ver templates activos)
+-- Políticas para templates (todos pueden ver)
 DROP POLICY IF EXISTS "Anyone can view active templates" ON public.templates;
 CREATE POLICY "Anyone can view active templates"
-    ON public.templates FOR SELECT
-    USING (is_active = true);
+    ON public.templates FOR SELECT USING (is_active = true);
 
 -- Políticas para subscriptions
 DROP POLICY IF EXISTS "Users can view their own subscriptions" ON public.subscriptions;
 CREATE POLICY "Users can view their own subscriptions"
-    ON public.subscriptions FOR SELECT
-    USING (auth.uid() = user_id);
+    ON public.subscriptions FOR SELECT USING (auth.uid() = user_id);
 
-DROP POLICY IF EXISTS "Users can insert their own subscriptions" ON public.subscriptions;
-CREATE POLICY "Users can insert their own subscriptions"
-    ON public.subscriptions FOR INSERT
-    WITH CHECK (auth.uid() = user_id);
+-- Políticas para template_versions
+DROP POLICY IF EXISTS "Users can manage their own versions" ON public.template_versions;
+CREATE POLICY "Users can manage their own versions"
+    ON public.template_versions FOR ALL USING (auth.uid() = user_id);
 
-DROP POLICY IF EXISTS "Users can update their own subscriptions" ON public.subscriptions;
-CREATE POLICY "Users can update their own subscriptions"
-    ON public.subscriptions FOR UPDATE
-    USING (auth.uid() = user_id);
+-- Políticas para published_sites
+DROP POLICY IF EXISTS "Users can manage their published sites" ON public.published_sites;
+CREATE POLICY "Users can manage their published sites"
+    ON public.published_sites FOR ALL USING (auth.uid() = user_id);
 
--- Políticas para analytics
-DROP POLICY IF EXISTS "Users can view analytics of their sites" ON public.analytics;
-CREATE POLICY "Users can view analytics of their sites"
-    ON public.analytics FOR SELECT
-    USING (
-        EXISTS (
-            SELECT 1 FROM public.sites
-            WHERE sites.id = analytics.site_id
-            AND sites.user_id = auth.uid()
-        )
-    );
-
-DROP POLICY IF EXISTS "Users can insert analytics for their sites" ON public.analytics;
-CREATE POLICY "Users can insert analytics for their sites"
-    ON public.analytics FOR INSERT
-    WITH CHECK (
-        EXISTS (
-            SELECT 1 FROM public.sites
-            WHERE sites.id = analytics.site_id
-            AND sites.user_id = auth.uid()
-        )
-    );
+-- Políticas para payments
+DROP POLICY IF EXISTS "Users can view their own payments" ON public.payments;
+CREATE POLICY "Users can view their own payments"
+    ON public.payments FOR SELECT USING (auth.uid() = user_id);
 
 -- ============================================
 -- DATOS INICIALES - PLANTILLAS
 -- ============================================
 
--- Insertar plantillas predefinidas
-INSERT INTO public.templates (id, name, description, category, price_tier, features, is_active) VALUES
+INSERT INTO public.templates (id, name, slug, description, category, price_tier, features, is_active) VALUES
     (
         uuid_generate_v4(),
-        'Plantilla Básica',
-        'Plantilla automática perfecta para comenzar rápidamente con una presencia web profesional',
+        'Modern Minimalist',
+        'modern-minimalist',
+        'Diseño moderno y minimalista, ideal para contadores que buscan una imagen limpia y profesional',
+        'modern',
         'basic',
+        '["Diseño responsive", "Formulario de contacto", "Sección de servicios", "WhatsApp integrado", "SEO básico"]'::jsonb,
+        true
+    ),
+    (
+        uuid_generate_v4(),
+        'Corporate Elite',
+        'corporate-elite',
+        'Plantilla corporativa de alto nivel para firmas de contabilidad establecidas',
+        'corporate',
+        'premium',
+        '["Diseño corporativo", "Múltiples secciones", "Estadísticas animadas", "Blog integrado", "SEO avanzado"]'::jsonb,
+        true
+    ),
+    (
+        uuid_generate_v4(),
+        'Executive Pro',
+        'executive-pro',
+        'Para profesionales ejecutivos que buscan destacar su experiencia y credibilidad',
+        'executive',
+        'premium',
+        '["Diseño ejecutivo", "Testimonios", "Casos de éxito", "Llamada a acción destacada", "Integración redes sociales"]'::jsonb,
+        true
+    ),
+    (
+        uuid_generate_v4(),
+        'Professional Classic',
+        'professional-classic',
+        'Estilo clásico y profesional, perfecto para contadores con años de experiencia',
+        'classic',
         'basic',
-        '["Diseño responsive", "Formulario de contacto", "Sección de servicios", "SEO básico"]'::jsonb,
+        '["Diseño clásico", "Información de contacto destacada", "Servicios detallados", "Mapa integrado"]'::jsonb,
         true
     ),
     (
         uuid_generate_v4(),
-        'Plantilla Premium',
-        'Diseño personalizado con características avanzadas y optimización completa',
+        'Trust Builder',
+        'trust-builder',
+        'Enfocada en generar confianza con testimonios y garantías destacadas',
+        'trust',
         'premium',
-        'premium',
-        '["Diseño 100% personalizado", "Animaciones avanzadas", "SEO optimizado", "Integración con redes sociales", "Blog integrado"]'::jsonb,
-        true
-    ),
-    (
-        uuid_generate_v4(),
-        'Plantilla Auditoría',
-        'Especializada para servicios de auditoría contable con secciones específicas',
-        'audit',
-        'premium',
-        '["Diseño especializado en auditoría", "Sección de servicios de auditoría", "Casos de éxito", "Certificaciones", "Formulario de cotización"]'::jsonb,
-        true
-    ),
-    (
-        uuid_generate_v4(),
-        'Plantilla Custom',
-        'Solución completamente personalizada con desarrollo a medida según tus necesidades',
-        'custom',
-        'custom',
-        '["Desarrollo 100% a medida", "Funcionalidades personalizadas", "Integraciones avanzadas", "Sistema de gestión", "Soporte prioritario"]'::jsonb,
+        '["Testimonios destacados", "Indicadores de confianza", "Garantías visibles", "WhatsApp flotante", "Diseño persuasivo"]'::jsonb,
         true
     )
-ON CONFLICT DO NOTHING;
+ON CONFLICT (slug) DO NOTHING;
 
 -- ============================================
--- FUNCIONES ÚTILES
+-- STORAGE: Bucket para builds
 -- ============================================
 
--- Función para obtener estadísticas del usuario
-CREATE OR REPLACE FUNCTION get_user_stats(user_uuid UUID)
-RETURNS JSON AS $$
-DECLARE
-    result JSON;
-BEGIN
-    SELECT json_build_object(
-        'total_sites', COUNT(DISTINCT s.id),
-        'published_sites', COUNT(DISTINCT s.id) FILTER (WHERE s.status = 'published'),
-        'draft_sites', COUNT(DISTINCT s.id) FILTER (WHERE s.status = 'draft'),
-        'has_active_subscription', EXISTS(
-            SELECT 1 FROM subscriptions
-            WHERE user_id = user_uuid AND status = 'active'
-        )
-    ) INTO result
-    FROM sites s
-    WHERE s.user_id = user_uuid;
-    
-    RETURN result;
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
-
--- Función para obtener dominio único
-CREATE OR REPLACE FUNCTION generate_unique_domain(site_name TEXT)
-RETURNS TEXT AS $$
-DECLARE
-    base_domain TEXT;
-    final_domain TEXT;
-    counter INTEGER := 1;
-BEGIN
-    -- Limpiar y convertir el nombre a un formato válido de dominio
-    base_domain := lower(regexp_replace(site_name, '[^a-zA-Z0-9]', '-', 'g'));
-    base_domain := regexp_replace(base_domain, '-+', '-', 'g');
-    base_domain := trim(both '-' from base_domain);
-    
-    final_domain := base_domain || '.landingpage.ec';
-    
-    -- Verificar si existe y generar uno único
-    WHILE EXISTS(SELECT 1 FROM sites WHERE domain = final_domain) LOOP
-        final_domain := base_domain || '-' || counter || '.landingpage.ec';
-        counter := counter + 1;
-    END LOOP;
-    
-    RETURN final_domain;
-END;
-$$ LANGUAGE plpgsql;
+-- Nota: Este comando debe ejecutarse desde el Dashboard de Supabase
+-- en Storage > Create new bucket, o usando la API
+-- INSERT INTO storage.buckets (id, name, public) VALUES ('site-builds', 'site-builds', true);
 
 -- ============================================
--- COMENTARIOS EN TABLAS Y COLUMNAS
+-- MENSAJE DE CONFIRMACIÓN
 -- ============================================
 
-COMMENT ON TABLE public.profiles IS 'Perfiles de usuario vinculados con auth.users';
-COMMENT ON TABLE public.templates IS 'Plantillas disponibles para crear sitios web';
-COMMENT ON TABLE public.sites IS 'Sitios web creados por los usuarios';
-COMMENT ON TABLE public.subscriptions IS 'Suscripciones y pagos de los usuarios';
-COMMENT ON TABLE public.analytics IS 'Datos de analítica para cada sitio web';
-
-COMMENT ON COLUMN public.sites.content IS 'Contenido del sitio en formato JSON';
-COMMENT ON COLUMN public.sites.settings IS 'Configuraciones del sitio en formato JSON';
-COMMENT ON COLUMN public.templates.features IS 'Lista de características de la plantilla en formato JSON';
+SELECT 'Schema creado exitosamente con soporte para builds' as mensaje;
