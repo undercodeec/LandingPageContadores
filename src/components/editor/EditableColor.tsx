@@ -1,7 +1,32 @@
 import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useTemplateEditor } from '../../contexts/TemplateEditorContext';
-import { Palette, Check, X } from 'lucide-react';
+import { 
+  Palette, Check, X, 
+  // Negocios y Finanzas
+  Shield, TrendingUp, Users, Building2, CheckCircle, Star, Zap, Award, Target, 
+  Heart, Briefcase, Clock, DollarSign, TrendingDown, BarChart3, PieChart, LineChart,
+  Calculator, CreditCard, Wallet, Receipt, FileText, Coins, Banknote, CircleDollarSign,
+  // Tecnología y Herramientas
+  Settings, Globe, Mail, Phone, MapPin, Search, Filter, Download, Upload, 
+  Share2, Link, Code, Database, Server, Cloud, Wifi, Smartphone, Laptop,
+  // Comunicación y Social
+  MessageCircle, Send, Bell, ThumbsUp, Eye, EyeOff, Mic, Video, Headphones,
+  // Diseño y Creatividad
+  Lightbulb, Sparkles, Rocket, Flag, Bookmark, Tag, Image, Camera, Pencil,
+  // Organización
+  Calendar, FolderOpen, Archive, Clipboard, Lock, Key, UserCheck, UserPlus,
+  // Navegación y Acciones
+  ChevronRight, ArrowRight, Plus, Minus, Edit, Trash2, RotateCw, Save,
+  // Indicadores
+  AlertCircle, AlertTriangle, Info, CheckCircle2, XCircle, HelpCircle,
+  // Comercio
+  ShoppingCart, ShoppingBag, Package, Truck, Home, Store, Gift, 
+  // Otros
+  Activity, Anchor, Aperture, Box, Compass, Cpu, Feather, Gem, Layers,
+  Layout, Map, Maximize, Menu, Paperclip, PlayCircle, Power, Radio, Repeat,
+  Scissors, Sliders, Square, Triangle, Umbrella, Volume2, Watch, Wrench, ZoomIn
+} from 'lucide-react';
 
 interface EditableColorProps {
   id: string;
@@ -9,6 +34,10 @@ interface EditableColorProps {
   type?: 'background' | 'text';
   className?: string;
   children: React.ReactNode;
+  // 🆕 Props para edición de iconos
+  isIcon?: boolean;
+  currentIcon?: string;
+  onIconChange?: (iconName: string) => void;
 }
 
 const COLOR_PRESETS = [
@@ -41,7 +70,11 @@ export function EditableColor({
   defaultColor, 
   type = 'background',
   className = '',
-  children 
+  children,
+  // 🆕 Props para edición de iconos
+  isIcon = false,
+  currentIcon = '',
+  onIconChange = () => {}
 }: EditableColorProps) {
   const { editMode, getColor, updateColor } = useTemplateEditor();
   const [isEditing, setIsEditing] = useState(false);
@@ -52,10 +85,192 @@ export function EditableColor({
   const [isPositioned, setIsPositioned] = useState(false); // Nuevo estado
   const [isDragging, setIsDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  const [iconSearchTerm, setIconSearchTerm] = useState(''); // 🆕 Búsqueda de iconos
+  const [selectedCategory, setSelectedCategory] = useState('all'); // 🆕 Categoría seleccionada
   const panelRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const currentColor = getColor(id, defaultColor);
+
+  // 🆕 Organización de iconos por categorías
+  const iconCategories = {
+    all: { name: 'Todos', icons: [] as any[] },
+    finance: { 
+      name: 'Finanzas', 
+      icons: [
+        { name: 'DollarSign', Icon: DollarSign },
+        { name: 'TrendingUp', Icon: TrendingUp },
+        { name: 'TrendingDown', Icon: TrendingDown },
+        { name: 'BarChart3', Icon: BarChart3 },
+        { name: 'PieChart', Icon: PieChart },
+        { name: 'LineChart', Icon: LineChart },
+        { name: 'Calculator', Icon: Calculator },
+        { name: 'CreditCard', Icon: CreditCard },
+        { name: 'Wallet', Icon: Wallet },
+        { name: 'Receipt', Icon: Receipt },
+        { name: 'Coins', Icon: Coins },
+        { name: 'Banknote', Icon: Banknote },
+        { name: 'CircleDollarSign', Icon: CircleDollarSign },
+        { name: 'Activity', Icon: Activity },
+      ]
+    },
+    business: { 
+      name: 'Negocios', 
+      icons: [
+        { name: 'Briefcase', Icon: Briefcase },
+        { name: 'Building2', Icon: Building2 },
+        { name: 'Users', Icon: Users },
+        { name: 'UserCheck', Icon: UserCheck },
+        { name: 'UserPlus', Icon: UserPlus },
+        { name: 'Target', Icon: Target },
+        { name: 'Award', Icon: Award },
+        { name: 'Rocket', Icon: Rocket },
+      ]
+    },
+    tech: { 
+      name: 'Tecnología', 
+      icons: [
+        { name: 'Code', Icon: Code },
+        { name: 'Database', Icon: Database },
+        { name: 'Server', Icon: Server },
+        { name: 'Cloud', Icon: Cloud },
+        { name: 'Wifi', Icon: Wifi },
+        { name: 'Smartphone', Icon: Smartphone },
+        { name: 'Laptop', Icon: Laptop },
+        { name: 'Settings', Icon: Settings },
+        { name: 'Cpu', Icon: Cpu },
+        { name: 'Globe', Icon: Globe },
+      ]
+    },
+    communication: { 
+      name: 'Comunicación', 
+      icons: [
+        { name: 'Mail', Icon: Mail },
+        { name: 'Phone', Icon: Phone },
+        { name: 'MessageCircle', Icon: MessageCircle },
+        { name: 'Send', Icon: Send },
+        { name: 'Bell', Icon: Bell },
+        { name: 'Mic', Icon: Mic },
+        { name: 'Video', Icon: Video },
+        { name: 'Headphones', Icon: Headphones },
+      ]
+    },
+    design: { 
+      name: 'Diseño', 
+      icons: [
+        { name: 'Palette', Icon: Palette },
+        { name: 'Pencil', Icon: Pencil },
+        { name: 'Image', Icon: Image },
+        { name: 'Camera', Icon: Camera },
+        { name: 'Lightbulb', Icon: Lightbulb },
+        { name: 'Sparkles', Icon: Sparkles },
+        { name: 'Feather', Icon: Feather },
+        { name: 'Layers', Icon: Layers },
+        { name: 'Layout', Icon: Layout },
+      ]
+    },
+    ecommerce: { 
+      name: 'E-commerce', 
+      icons: [
+        { name: 'ShoppingCart', Icon: ShoppingCart },
+        { name: 'ShoppingBag', Icon: ShoppingBag },
+        { name: 'Package', Icon: Package },
+        { name: 'Truck', Icon: Truck },
+        { name: 'Gift', Icon: Gift },
+        { name: 'Tag', Icon: Tag },
+        { name: 'Store', Icon: Store },
+      ]
+    },
+    security: { 
+      name: 'Seguridad', 
+      icons: [
+        { name: 'Shield', Icon: Shield },
+        { name: 'Lock', Icon: Lock },
+        { name: 'Key', Icon: Key },
+        { name: 'Eye', Icon: Eye },
+        { name: 'EyeOff', Icon: EyeOff },
+      ]
+    },
+    general: { 
+      name: 'General', 
+      icons: [
+        { name: 'Star', Icon: Star },
+        { name: 'Heart', Icon: Heart },
+        { name: 'CheckCircle', Icon: CheckCircle },
+        { name: 'Check', Icon: Check },
+        { name: 'Zap', Icon: Zap },
+        { name: 'Clock', Icon: Clock },
+        { name: 'Calendar', Icon: Calendar },
+        { name: 'MapPin', Icon: MapPin },
+        { name: 'Home', Icon: Home },
+        { name: 'Flag', Icon: Flag },
+        { name: 'Bookmark', Icon: Bookmark },
+        { name: 'ThumbsUp', Icon: ThumbsUp },
+        { name: 'FileText', Icon: FileText },
+        { name: 'FolderOpen', Icon: FolderOpen },
+        { name: 'Archive', Icon: Archive },
+        { name: 'Clipboard', Icon: Clipboard },
+        { name: 'Search', Icon: Search },
+        { name: 'Filter', Icon: Filter },
+        { name: 'Download', Icon: Download },
+        { name: 'Upload', Icon: Upload },
+        { name: 'Share2', Icon: Share2 },
+        { name: 'Link', Icon: Link },
+        { name: 'Plus', Icon: Plus },
+        { name: 'Minus', Icon: Minus },
+        { name: 'Edit', Icon: Edit },
+        { name: 'Trash2', Icon: Trash2 },
+        { name: 'RotateCw', Icon: RotateCw },
+        { name: 'Save', Icon: Save },
+        { name: 'AlertCircle', Icon: AlertCircle },
+        { name: 'AlertTriangle', Icon: AlertTriangle },
+        { name: 'Info', Icon: Info },
+        { name: 'CheckCircle2', Icon: CheckCircle2 },
+        { name: 'XCircle', Icon: XCircle },
+        { name: 'HelpCircle', Icon: HelpCircle },
+        { name: 'ChevronRight', Icon: ChevronRight },
+        { name: 'ArrowRight', Icon: ArrowRight },
+        { name: 'Anchor', Icon: Anchor },
+        { name: 'Aperture', Icon: Aperture },
+        { name: 'Box', Icon: Box },
+        { name: 'Compass', Icon: Compass },
+        { name: 'Gem', Icon: Gem },
+        { name: 'Map', Icon: Map },
+        { name: 'Maximize', Icon: Maximize },
+        { name: 'Menu', Icon: Menu },
+        { name: 'Paperclip', Icon: Paperclip },
+        { name: 'PlayCircle', Icon: PlayCircle },
+        { name: 'Power', Icon: Power },
+        { name: 'Radio', Icon: Radio },
+        { name: 'Repeat', Icon: Repeat },
+        { name: 'Scissors', Icon: Scissors },
+        { name: 'Sliders', Icon: Sliders },
+        { name: 'Square', Icon: Square },
+        { name: 'Triangle', Icon: Triangle },
+        { name: 'Umbrella', Icon: Umbrella },
+        { name: 'Volume2', Icon: Volume2 },
+        { name: 'Watch', Icon: Watch },
+        { name: 'Wrench', Icon: Wrench },
+        { name: 'ZoomIn', Icon: ZoomIn },
+      ]
+    }
+  };
+
+  // Combinar todos los iconos para la categoría "all"
+  iconCategories.all.icons = Object.values(iconCategories)
+    .filter(cat => cat.name !== 'Todos')
+    .flatMap(cat => cat.icons);
+
+  // Filtrar iconos basado en búsqueda y categoría
+  const getFilteredIcons = () => {
+    const categoryIcons = iconCategories[selectedCategory as keyof typeof iconCategories].icons;
+    
+    if (!iconSearchTerm) return categoryIcons;
+    
+    return categoryIcons.filter(icon => 
+      icon.name.toLowerCase().includes(iconSearchTerm.toLowerCase())
+    );
+  };
 
   useEffect(() => {
     if (isEditing) {
@@ -348,6 +563,69 @@ export function EditableColor({
                     ))}
                   </div>
                 </div>
+
+                {/* 🆕 Selector de Iconos - Solo se muestra si isIcon es true */}
+                {isIcon && (
+                  <div className="border-t border-gray-200 pt-4">
+                    <label className="text-xs font-medium text-gray-700 block mb-3">
+                      Cambiar Icono
+                    </label>
+                    
+                    {/* Barra de búsqueda */}
+                    <div className="mb-3">
+                      <div className="relative">
+                        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                        <input
+                          type="text"
+                          value={iconSearchTerm}
+                          onChange={(e) => setIconSearchTerm(e.target.value)}
+                          placeholder="Buscar icono..."
+                          className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        />
+                      </div>
+                    </div>
+                    
+                    {/* Pestañas de categorías */}
+                    <div className="mb-3 flex flex-wrap gap-1">
+                      {Object.entries(iconCategories).map(([key, category]) => (
+                        <button
+                          key={key}
+                          onClick={() => setSelectedCategory(key)}
+                          className={`px-2 py-1 text-xs rounded transition-colors ${
+                            selectedCategory === key
+                              ? 'bg-purple-500 text-white'
+                              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                          }`}
+                        >
+                          {category.name}
+                        </button>
+                      ))}
+                    </div>
+                    
+                    {/* Grid de iconos filtrados */}
+                    <div className="grid grid-cols-6 gap-2 max-h-64 overflow-y-auto pr-1">
+                      {getFilteredIcons().map(({ name, Icon }) => (
+                        <button
+                          key={name}
+                          onClick={() => onIconChange(name)}
+                          className={`w-full h-10 rounded-lg border-2 transition-all hover:scale-110 flex items-center justify-center ${
+                            currentIcon === name
+                              ? 'border-purple-500 bg-purple-50 ring-2 ring-purple-200'
+                              : 'border-gray-300 hover:border-purple-300'
+                          }`}
+                          title={name}
+                        >
+                          <Icon size={18} className={currentIcon === name ? 'text-purple-500' : 'text-gray-600'} />
+                        </button>
+                      ))}
+                      {getFilteredIcons().length === 0 && (
+                        <div className="col-span-6 text-center py-4 text-gray-500 text-sm">
+                          No se encontraron iconos
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 {/* Botones de acción */}
                 <div className="flex gap-2 pt-2 border-t border-gray-200">

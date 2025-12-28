@@ -3,6 +3,7 @@ import { EditableText } from '../../editor/EditableText';
 import { EditableMap } from '../../editor/EditableMap';
 import { EditableColor } from '../../editor/EditableColor';
 import { DeletableSection } from '../../editor/DeletableSection';
+import { EditableElementWrapper } from '../../editor/EditableElementWrapper';
 import { useTemplateEditor } from '../../../contexts/TemplateEditorContext';
 import { useState, useEffect } from 'react';
 import type { SocialNetwork, ContactInfo } from '../../../contexts/TemplateEditorContext';
@@ -220,8 +221,18 @@ export function ContactSection() {
     changes.socialNetworks.length > 0 ? changes.socialNetworks : defaultSocialNetworks
   );
 
-  // ✅ Los cambios ahora se sincronizan directamente en handleAddContact, handleDeleteContact, 
-  // handleAddSocial, handleDeleteSocial para evitar renders innecesarios
+  // ✅ Sincronizar estados locales con el contexto cuando cambian
+  useEffect(() => {
+    if (changes.contactInfo.length > 0) {
+      setContactInfoList(changes.contactInfo);
+    }
+  }, [changes.contactInfo]);
+
+  useEffect(() => {
+    if (changes.socialNetworks.length > 0) {
+      setSocialNetworksList(changes.socialNetworks);
+    }
+  }, [changes.socialNetworks]);
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [newContactType, setNewContactType] = useState('phone');
@@ -462,18 +473,23 @@ export function ContactSection() {
 
         <div className="max-w-7xl mx-auto px-4">
           <div className="text-center mb-12">
-            <EditableText
-              id="contact-title"
-              defaultContent="Contáctanos"
-              className="text-3xl lg:text-4xl font-bold text-gray-900 mb-4"
-              tag="h2"
-            />
-            <EditableText
-              id="contact-subtitle"
-              defaultContent="Estamos aquí para ayudarle con todas sus necesidades contables y tributarias. No dude en ponerse en contacto con nosotros."
-              className="text-lg text-gray-600 max-w-2xl mx-auto"
-              tag="p"
-            />
+            <EditableElementWrapper elementId="contact-title" elementType="text">
+              <EditableText
+                id="contact-title"
+                defaultContent="Contáctanos"
+                className="text-3xl lg:text-4xl font-bold text-gray-900 mb-4"
+                tag="h2"
+              />
+            </EditableElementWrapper>
+            
+            <EditableElementWrapper elementId="contact-subtitle" elementType="text">
+              <EditableText
+                id="contact-subtitle"
+                defaultContent="Estamos aquí para ayudarle con todas sus necesidades contables y tributarias. No dude en ponerse en contacto con nosotros."
+                className="text-lg text-gray-600 max-w-2xl mx-auto"
+                tag="p"
+              />
+            </EditableElementWrapper>
           </div>
 
           <div className="grid lg:grid-cols-2 gap-8">
@@ -506,12 +522,14 @@ export function ContactSection() {
                 onDrop={handleDrop('contact')}
               >
                 <div className="flex items-center justify-between mb-6">
-                  <EditableText
-                    id="contact-info-title"
-                    defaultContent="Información de Contacto"
-                    tag="h3"
-                    className="text-gray-900"
-                  />
+                  <EditableElementWrapper elementId="contact-info-title" elementType="text">
+                    <EditableText
+                      id="contact-info-title"
+                      defaultContent="Información de Contacto"
+                      tag="h3"
+                      className="text-gray-900"
+                    />
+                  </EditableElementWrapper>
                   
                   {editMode && (
                     <button
@@ -534,6 +552,15 @@ export function ContactSection() {
                     
                     return (
                       <div key={contactInfo.id} className={`flex items-start gap-4 ${index !== contactInfoList.length - 1 ? 'mb-6' : ''} relative group`}>
+                        {editMode && (
+                          <button
+                            onClick={() => handleDeleteContact(contactInfo.id)}
+                            className="absolute -top-2 -left-2 w-6 h-6 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center opacity-100 transition-opacity shadow-lg z-10"
+                            title="Eliminar este campo"
+                          >
+                            <X size={14} />
+                          </button>
+                        )}
                         <EditableColor
                           id={`${contactInfo.id}-circle-color`}
                           defaultColor={defaultColor}
@@ -548,6 +575,7 @@ export function ContactSection() {
                             tag="h4"
                             className="text-gray-900 mb-1"
                           />
+                          
                           <EditableText
                             id={`${contactInfo.id}-content`}
                             defaultContent={contactInfo.content}
@@ -555,16 +583,6 @@ export function ContactSection() {
                             tag="p"
                           />
                         </div>
-                        
-                        {editMode && (
-                          <button
-                            onClick={() => handleDeleteContact(contactInfo.id)}
-                            className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                            title="Eliminar este campo"
-                          >
-                            <X size={14} />
-                          </button>
-                        )}
                       </div>
                     );
                   })}
@@ -573,12 +591,14 @@ export function ContactSection() {
                 {/* Redes Sociales */}
                 <div className="mt-8 pt-8 border-t border-gray-200">
                   <div className="flex items-center justify-between mb-4">
-                    <EditableText
-                      id="contact-social-title"
-                      defaultContent="Síguenos en Redes Sociales"
-                      className="font-bold text-gray-900"
-                      tag="h4"
-                    />
+                    <EditableElementWrapper elementId="contact-social-title" elementType="text">
+                      <EditableText
+                        id="contact-social-title"
+                        defaultContent="Síguenos en Redes Sociales"
+                        className="font-bold text-gray-900"
+                        tag="h4"
+                      />
+                    </EditableElementWrapper>
                     
                     {editMode && (
                       <button

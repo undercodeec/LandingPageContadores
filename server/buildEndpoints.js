@@ -1,0 +1,424 @@
+/**
+ * ENDPOINTS DE GENERACIÓN DE BUILDS
+ * 
+ * Este módulo contiene los endpoints para:
+ * - Guardar/cargar contenido de sitios (sites.content)
+ * - Generar HTML estático desde las plantillas editadas
+ * - Descargar el build como archivo ZIP
+ * - Subir builds a Supabase Storage
+ */
+
+import archiver from 'archiver';
+import { generateStaticHTML } from './renderer/index.js';
+
+/**
+ * Registra los endpoints de builds en la aplicación Express
+ * @param {Express} app - Instancia de Express
+ * @param {SupabaseClient} supabaseAdmin - Cliente de Supabase con permisos admin
+ */
+export function registerBuildEndpoints(app, supabaseAdmin) {
+  
+  // ============================================
+  // GUARDAR CONTENIDO DEL SITIO
+  // ============================================
+  
+  /**
+   * Guarda o actualiza el contenido editado de un sitio
+   * POST /api/sites/save-content
+   * Body: { userId, siteId?, templateId, name, content }
+   */
+  app.post('/api/sites/save-content', async (req, res) => {
+    try {
+      const { userId, siteId, templateId, name, content } = req.body;
+
+      // Validaciones
+      if (!userId) {
+        return res.status(400).json({
+          success: false,
+          error: 'userId es requerido',
+        });
+      }
+
+      if (!content || typeof content !== 'object') {
+        return res.status(400).json({
+          success: false,
+          error: 'content es requerido y debe ser un objeto',
+        });
+      }
+
+      // Preparar datos para insertar/actualizar
+      const siteData = {
+        user_id: userId,
+        template_id: templateId || null,
+        name: name || 'Mi Sitio',
+        content: content, // JSONB con TemplateChanges
+        status: 'draft',
+        updated_at: new Date().toISOString(),
+      };
+
+      let data, error;
+
+      if (siteId) {
+        // Actualizar sitio existente
+        const result = await supabaseAdmin
+          .from('sites')
+          .update(siteData)
+          .eq('id', siteId)
+          .eq('user_id', userId) // Verificar que el sitio pertenece al usuario
+          .select()
+          .single();
+        
+        data = result.data;
+        error = result.error;
+      } else {
+        // Crear nuevo sitio
+        const result = await supabaseAdmin
+          .from('sites')
+          .insert(siteData)
+          .select()
+          .single();
+        
+        data = result.data;
+        error = result.error;
+      }
+
+      if (error) {
+        console.error('Error guardando sitio:', error);
+        return res.status(400).json({
+          success: false,
+          error: error.message,
+        });
+      }
+
+      console.log(`💾 Sitio guardado: ${data.id} - ${data.name}`);
+      
+      res.json({
+        success: true,
+        site: data,
+        message: siteId ? 'Sitio actualizado' : 'Sitio creado',
+      });
+
+    } catch (error) {
+      console.error('Error en save-content:', error);
+      res.status(500).json({
+        success: false,
+        error: 'Error interno del servidor',
+      });
+    }
+  });
+
+  // ============================================
+  // OBTENER CONTENIDO DEL SITIO
+  // ============================================
+  
+  /**
+   * Obtiene el contenido de un sitio por su ID
+   * GET /api/sites/:siteId/content
+   */
+  app.get('/api/sites/:siteId/content', async (req, res) => {
+    try {
+      const { siteId } = req.params;
+
+      const { data, error } = await supabaseAdmin
+        .from('sites')
+        .select('*')
+        .eq('id', siteId)
+        .single();
+
+      if (error) {
+        console.error('Error obteniendo sitio:', error);
+        return res.status(404).json({
+          success: false,
+          error: 'Sitio no encontrado',
+        });
+      }
+
+      res.json({
+        success: true,
+        site: data,
+      });
+
+    } catch (error) {
+      console.error('Error en get-content:', error);
+      res.status(500).json({
+        success: false,
+        error: 'Error interno del servidor',
+      });
+    }
+  });
+
+  // ============================================
+  // GENERAR BUILD (HTML ESTÁTICO)
+  // ============================================
+  
+  /**
+   * Genera el build HTML estático de un sitio
+   * POST /api/sites/:siteId/generate-build
+   */
+  app.post('/api/sites/:siteId/generate-build', async (req, res) => {
+    try {
+      const { siteId } = req.params;
+
+      console.log(`🏗️ Iniciando generación de build para sitio: ${siteId}`);
+
+      // 1. Obtener sitio de la BD
+      const { data: site, error: siteError } = await supabaseAdmin
+        .from('sites')
+        .select('*')
+        .eq('id', siteId)
+        .single();
+
+      if (siteError || !site) {
+        return res.status(404).json({
+          success: false,
+          error: 'Sitio no encontrado',
+        });
+      }
+
+      // 2. Verificar que tiene contenido
+      if (!site.content || Object.keys(site.content).length === 0) {
+        return res.status(400).json({
+          success: false,
+          error: 'El sitio no tiene contenido para generar',
+        });
+      }
+
+      // 3. Generar HTML y CSS
+      console.log(`📄 Generando HTML para plantilla: ${site.template_id}`);
+      const { html, css } = await generateStaticHTML(site);
+
+      // 4. Crear buffer del ZIP
+      const zipBuffer = await createZipBuffer({
+        'index.html': html,
+        'styles.css': css,
+      });
+
+      // 5. Subir a Supabase Storage (si está configurado)
+      let buildUrl = null;
+      try {
+        const buildFileName = `builds/${siteId}/${Date.now()}.zip`;
+        
+        const { data: uploadData, error: uploadError } = await supabaseAdmin
+          .storage
+          .from('site-builds')
+          .upload(buildFileName, zipBuffer, {
+            contentType: 'application/zip',
+            upsert: true,
+          });
+
+        if (!uploadError && uploadData) {
+          const { data: { publicUrl } } = supabaseAdmin
+            .storage
+            .from('site-builds')
+            .getPublicUrl(buildFileName);
+          
+          buildUrl = publicUrl;
+          console.log(`☁️ Build subido a Storage: ${buildUrl}`);
+        }
+      } catch (storageError) {
+        console.warn('⚠️ No se pudo subir a Storage (bucket puede no existir):', storageError.message);
+      }
+
+      // 6. Actualizar sitio con info del build
+      await supabaseAdmin
+        .from('sites')
+        .update({
+          build_url: buildUrl,
+          build_generated_at: new Date().toISOString(),
+          status: buildUrl ? 'build_ready' : 'draft',
+        })
+        .eq('id', siteId);
+
+      console.log(`✅ Build generado exitosamente para: ${site.name}`);
+
+      res.json({
+        success: true,
+        message: 'Build generado exitosamente',
+        siteId: siteId,
+        siteName: site.name,
+        buildUrl: buildUrl,
+        files: {
+          html: html.length + ' caracteres',
+          css: css.length + ' caracteres',
+          zip: zipBuffer.length + ' bytes',
+        },
+      });
+
+    } catch (error) {
+      console.error('❌ Error generando build:', error);
+      res.status(500).json({
+        success: false,
+        error: error.message || 'Error interno del servidor',
+      });
+    }
+  });
+
+  // ============================================
+  // DESCARGAR BUILD COMO ZIP
+  // ============================================
+  
+  /**
+   * Descarga el build del sitio como archivo ZIP
+   * GET /api/sites/:siteId/download-zip
+   */
+  app.get('/api/sites/:siteId/download-zip', async (req, res) => {
+    try {
+      const { siteId } = req.params;
+
+      console.log(`📥 Descarga de ZIP solicitada para sitio: ${siteId}`);
+
+      // 1. Obtener sitio
+      const { data: site, error: siteError } = await supabaseAdmin
+        .from('sites')
+        .select('*')
+        .eq('id', siteId)
+        .single();
+
+      if (siteError || !site) {
+        return res.status(404).json({
+          success: false,
+          error: 'Sitio no encontrado',
+        });
+      }
+
+      // 2. Verificar contenido
+      if (!site.content || Object.keys(site.content).length === 0) {
+        return res.status(400).json({
+          success: false,
+          error: 'El sitio no tiene contenido para descargar',
+        });
+      }
+
+      // 3. Generar HTML y CSS
+      const { html, css } = await generateStaticHTML(site);
+
+      // 4. Configurar respuesta como archivo ZIP
+      const sanitizedName = (site.name || 'sitio')
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '-')
+        .replace(/-+/g, '-')
+        .substring(0, 50);
+
+      res.setHeader('Content-Type', 'application/zip');
+      res.setHeader('Content-Disposition', `attachment; filename="${sanitizedName}.zip"`);
+
+      // 5. Crear y enviar ZIP
+      const archive = archiver('zip', { zlib: { level: 9 } });
+      
+      archive.on('error', (err) => {
+        console.error('Error creando ZIP:', err);
+        res.status(500).end();
+      });
+
+      archive.pipe(res);
+      
+      archive.append(html, { name: 'index.html' });
+      archive.append(css, { name: 'styles.css' });
+      
+      // Agregar un README con instrucciones
+      const readme = `# ${site.name || 'Mi Sitio'}
+
+## Archivos Incluidos
+- index.html - Página principal
+- styles.css - Estilos CSS
+
+## Instrucciones de Uso
+1. Sube estos archivos a tu servidor web
+2. Asegúrate de que index.html sea el archivo principal
+3. ¡Listo! Tu sitio está publicado
+
+## Generado por LandingPage.ec
+Fecha de generación: ${new Date().toISOString()}
+`;
+      archive.append(readme, { name: 'README.md' });
+
+      await archive.finalize();
+
+      console.log(`✅ ZIP enviado para: ${site.name}`);
+
+    } catch (error) {
+      console.error('❌ Error creando ZIP:', error);
+      res.status(500).json({
+        success: false,
+        error: error.message || 'Error interno del servidor',
+      });
+    }
+  });
+
+  // ============================================
+  // PREVIEW DEL BUILD (sin descargar)
+  // ============================================
+  
+  /**
+   * Obtiene el HTML generado para preview
+   * GET /api/sites/:siteId/preview-html
+   */
+  app.get('/api/sites/:siteId/preview-html', async (req, res) => {
+    try {
+      const { siteId } = req.params;
+
+      const { data: site, error } = await supabaseAdmin
+        .from('sites')
+        .select('*')
+        .eq('id', siteId)
+        .single();
+
+      if (error || !site) {
+        return res.status(404).json({
+          success: false,
+          error: 'Sitio no encontrado',
+        });
+      }
+
+      if (!site.content) {
+        return res.status(400).json({
+          success: false,
+          error: 'El sitio no tiene contenido',
+        });
+      }
+
+      const { html, css } = await generateStaticHTML(site);
+
+      // Retornar como HTML para preview en iframe
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      
+      // Insertar CSS inline para preview completo
+      const fullHtml = html.replace(
+        '<link rel="stylesheet" href="./styles.css">',
+        `<style>${css}</style>`
+      );
+      
+      res.send(fullHtml);
+
+    } catch (error) {
+      console.error('Error en preview:', error);
+      res.status(500).send('<html><body><h1>Error generando preview</h1></body></html>');
+    }
+  });
+
+  console.log('📦 Endpoints de Build registrados correctamente');
+}
+
+/**
+ * Crea un buffer ZIP a partir de un objeto con archivos
+ * @param {Object} files - { 'nombre.ext': contenido, ... }
+ * @returns {Promise<Buffer>}
+ */
+async function createZipBuffer(files) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    const archive = archiver('zip', { zlib: { level: 9 } });
+    
+    archive.on('data', chunk => chunks.push(chunk));
+    archive.on('end', () => resolve(Buffer.concat(chunks)));
+    archive.on('error', reject);
+    
+    for (const [name, content] of Object.entries(files)) {
+      archive.append(content, { name });
+    }
+    
+    archive.finalize();
+  });
+}
+
+export default { registerBuildEndpoints };

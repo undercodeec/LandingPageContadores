@@ -64,8 +64,21 @@ export function ServicesSection() {
   };
 
   const handleDeleteService = (serviceId: string) => {
+    const fixedServices = ['persona', 'empresas', 'auditoria', 'legales', 'devolucion', 'supercias'];
+    const isFixed = fixedServices.includes(serviceId);
+    
     if (confirm('¿Estás seguro de eliminar este servicio?')) {
-      removeCustomService(serviceId);
+      if (isFixed) {
+        // Para servicios fijos, solo removerlos del orden (no del código)
+        const newOrder = servicesOrder.filter(id => id !== serviceId);
+        setServicesOrder(newOrder);
+        updateServicesOrder(newOrder);
+        console.log('🗑️ Servicio fijo removido del orden:', serviceId);
+      } else {
+        // Para servicios personalizados, eliminarlos completamente
+        removeCustomService(serviceId);
+        console.log('🗑️ Servicio personalizado eliminado:', serviceId);
+      }
     }
   };
 
@@ -379,6 +392,20 @@ export function ServicesSection() {
                       <GripVertical size={18} className="text-white" />
                       <span className="text-white text-sm font-semibold">Arrastra</span>
                     </div>
+                  )}
+
+                  {/* Botón de eliminar - visible solo en modo edición para TODOS los servicios */}
+                  {editMode && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteService(serviceId);
+                      }}
+                      className="absolute top-4 right-4 z-30 p-2 bg-red-500 hover:bg-red-600 rounded-full shadow-lg transition-all hover:scale-110"
+                      title="Eliminar servicio"
+                    >
+                      <Trash2 size={18} className="text-white" />
+                    </button>
                   )}
 
                   {isFixed ? renderFixedService(serviceId) : renderCustomService(serviceId)}

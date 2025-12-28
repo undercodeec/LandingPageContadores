@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import { createClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
+import { registerBuildEndpoints } from './buildEndpoints.js';
 
 // Cargar variables de entorno
 dotenv.config();
@@ -32,6 +33,9 @@ const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
     persistSession: false,
   },
 });
+
+// Registrar endpoints de generación de builds
+registerBuildEndpoints(app, supabaseAdmin);
 
 // Endpoint para registrar usuarios (usa Admin API - sin email de confirmación)
 app.post('/api/auth/register', async (req, res) => {
@@ -862,4 +866,9 @@ app.get('/api/payments/pagoplux/status/:idTransaccion', async (req, res) => {
 
 app.listen(PORT, () => {
   console.log(`🚀 Servidor backend corriendo en http://localhost:${PORT}`);
+  console.log(`📦 Endpoints de Build habilitados:`);
+  console.log(`   POST /api/sites/:siteId/generate-build`);
+  console.log(`   GET  /api/sites/:siteId/download-zip`);
+  console.log(`   POST /api/sites/save-content`);
+  console.log(`   GET  /api/sites/:siteId/content`);
 });

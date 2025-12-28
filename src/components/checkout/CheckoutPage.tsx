@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { useChatWidget } from '../../contexts/ChatWidgetContext';
 import { mockPayment } from '../../services/paymentService';
 import { CreatePaymentIntent } from '../../config/payment-gateways';
+import { BankAccountsUpload } from '../BankAccountsUpload';
 import {
   CreditCard,
   Lock,
@@ -72,14 +74,17 @@ const PLANS = {
   },
 };
 
-type PaymentMethod = 'credit-card' | 'payphone' | 'pagoplux' | 'transfer';
+type PaymentMethod = 'card' | 'payphone' | 'pagoplux' | 'transfer';
 
 export function CheckoutPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { openChatWithMessage } = useChatWidget();
   const [searchParams] = useSearchParams();
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<PaymentMethod>('card');
+  const [voucherFile, setVoucherFile] = useState<File | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<PaymentMethod>('credit-card');
+  const [paymentSuccess, setPaymentSuccess] = useState(false);
   
   // PagoPlux specific states
   const [showQRModal, setShowQRModal] = useState(false);
@@ -112,6 +117,27 @@ export function CheckoutPage() {
       navigate('/dashboard/subscription');
     }
   }, [selectedPlan, navigate]);
+
+  // Abrir ChatWidget automáticamente al entrar a checkout
+  useEffect(() => {
+    setTimeout(() => {
+      openChatWithMessage('__CHECKOUT_WELCOME__');
+    }, 800);
+  }, []);
+
+  // Función para recibir el voucher desde el ChatWidget
+  const handleVoucherUpload = (file: File) => {
+    setVoucherFile(file);
+    console.log('📄 Voucher recibido:', file.name);
+  };
+
+  // Exponer función globalmente para que ChatWidget la llame
+  useEffect(() => {
+    (window as any).handleCheckoutVoucherUpload = handleVoucherUpload;
+    return () => {
+      delete (window as any).handleCheckoutVoucherUpload;
+    };
+  }, []);
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
@@ -148,7 +174,7 @@ export function CheckoutPage() {
         amount: selectedPlan.price,
         currency: 'USD',
         billingInfo: billingInfo as any,
-        paymentGateway: selectedPaymentMethod === 'credit-card' ? 'stripe' : selectedPaymentMethod,
+        paymentGateway: selectedPaymentMethod === 'card' ? 'stripe' : selectedPaymentMethod,
         userId: user?.uid,
       };
 
@@ -374,15 +400,15 @@ export function CheckoutPage() {
               <div className="space-y-4 mb-6">
                 {/* Credit Card Option */}
                 <label className={`flex items-center gap-4 p-4 border-2 rounded-lg cursor-pointer transition-all ${
-                  selectedPaymentMethod === 'credit-card' 
+                  selectedPaymentMethod === 'card' 
                     ? 'border-teal-500 bg-teal-50' 
                     : 'border-gray-200 hover:border-gray-300'
                 }`}>
                   <input
                     type="radio"
                     name="payment-method"
-                    value="credit-card"
-                    checked={selectedPaymentMethod === 'credit-card'}
+                    value="card"
+                    checked={selectedPaymentMethod === 'card'}
                     onChange={(e) => setSelectedPaymentMethod(e.target.value as PaymentMethod)}
                     className="w-4 h-4 text-teal-600"
                   />
@@ -467,6 +493,13 @@ export function CheckoutPage() {
                   <strong>Pago 100% seguro:</strong> Toda la información es encriptada y procesada de forma segura.
                 </p>
               </div>
+
+              {/* 🏦 BANK TRANSFER SECTION - Displayed when transfer is selected */}
+              {selectedPaymentMethod === 'transfer' && (
+                <div className="mt-6">
+                  <BankAccountsUpload />
+                </div>
+              )}
 
               {/* 🔴 PAGOPLUX BUTTON CONTAINER - Required by PagoPlux Documentation */}
               {selectedPaymentMethod === 'pagoplux' && (

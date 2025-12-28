@@ -1,17 +1,25 @@
-# 🧙‍♂️ Guía del Wizard de Publicación con Asistente IA
+# ⚠️ OBSOLETO - Guía del Wizard de Publicación con Asistente IA
 
-## 📋 Descripción General
+## ⚠️ ESTE ARCHIVO ESTÁ OBSOLETO
 
-El **Wizard de Publicación** es un flujo paso a paso asistido por IA que guía al usuario desde la selección de un plan hasta la publicación exitosa de su sitio web. El sistema integra:
+**Este wizard modal ya no se utiliza.** El flujo fue rediseñado para mostrar las tarjetas de planes directamente dentro del ChatWidget.
+
+**👉 Ver la nueva guía:** `/ASISTENTE_IA_PLANES_GUIDE.md`
+
+---
+
+## 📋 Descripción General (OBSOLETA)
+
+El **Wizard de Publicación** era un flujo paso a paso asistido por IA que guiaba al usuario desde la selección de un plan hasta la publicación exitosa de su sitio web. El sistema integraba:
 
 - ✅ **Modal Wizard** con pasos visuales claros
-- ✅ **Asistente IA (ChatWidget)** que acompaña en todo momento
+- ✅ **Asistente IA (ChatWidget)** que acompañaba en todo momento
 - ✅ **Integración de pagos** (PagoPlux y Transferencia Bancaria)
 - ✅ **Experiencia fluida** desde inicio hasta publicación
 
 ---
 
-## 🎯 Flujo Completo
+## 🎯 Flujo Completo (OBSOLETO)
 
 ### 1️⃣ **Usuario hace clic en "Publicar Sitio Web"**
 
@@ -33,7 +41,7 @@ const handlePublish = async () => {
 **Qué sucede:**
 - Se verifica si el usuario tiene un plan activo
 - Si NO tiene plan → Abre el `PublishWizardModal`
-- Si SÍ tiene plan → Publica directamente
+- Si SÍ tiene plan ��� Publica directamente
 
 ---
 
@@ -61,7 +69,7 @@ useEffect(() => {
 
 ---
 
-## 🔄 Pasos del Wizard
+## 🔄 Pasos del Wizard (OBSOLETO)
 
 ### **PASO 1: Selección de Plan**
 

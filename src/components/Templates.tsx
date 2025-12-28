@@ -197,7 +197,10 @@ export function Templates() {
                   {template.type === 'modern-minimalist' && (
                     <button 
                       className="w-full mt-3 py-2 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-lg font-semibold hover:from-purple-700 hover:to-blue-700 transition-all flex items-center justify-center gap-2"
-                      onClick={() => handleEditorClick('modern-minimalist', 'Modern Minimalist')}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleEditorClick('modern-minimalist', 'Modern Minimalist');
+                      }}
                     >
                       <Edit3 className="w-4 h-4" />
                       🎨 Probar Editor Visual

@@ -8,6 +8,18 @@ import legalesIcon from 'figma:asset/1752777d5b03629391190a6c6f02b14758212591.pn
 import logoSri from 'figma:asset/c27a93e679dc2e73dc26753124ea37ff5461e5bd.png';
 
 export default function ModernMinimalistPreview() {
+  // 🎯 Handler para navegación suave
+  const handleSmoothScroll = (e: React.MouseEvent<HTMLAnchorElement>, targetId: string) => {
+    e.preventDefault();
+    const element = document.getElementById(targetId);
+    if (element) {
+      element.scrollIntoView({ 
+        behavior: 'smooth',
+        block: 'start'
+      });
+    }
+  };
+
   return (
     <div className="w-full bg-white">
       {/* Header */}
@@ -20,11 +32,41 @@ export default function ModernMinimalistPreview() {
               </div>
             </div>
             <nav className="hidden md:flex items-center gap-8">
-              <a href="#inicio" className="text-gray-700 hover:text-[#218089] transition-colors">Inicio</a>
-              <a href="#servicios" className="text-gray-700 hover:text-[#218089] transition-colors">Servicios</a>
-              <a href="#precios" className="text-gray-700 hover:text-[#218089] transition-colors">Precios</a>
-              <a href="#equipo" className="text-gray-700 hover:text-[#218089] transition-colors">Equipo</a>
-              <a href="#contacto" className="bg-[#218089] text-white px-6 py-2 rounded-full hover:bg-[#134252] transition-colors">Contactar</a>
+              <a 
+                href="#mm-inicio" 
+                onClick={(e) => handleSmoothScroll(e, 'mm-inicio')}
+                className="text-gray-700 hover:text-[#218089] transition-colors cursor-pointer"
+              >
+                Inicio
+              </a>
+              <a 
+                href="#mm-servicios" 
+                onClick={(e) => handleSmoothScroll(e, 'mm-servicios')}
+                className="text-gray-700 hover:text-[#218089] transition-colors cursor-pointer"
+              >
+                Servicios
+              </a>
+              <a 
+                href="#mm-precios" 
+                onClick={(e) => handleSmoothScroll(e, 'mm-precios')}
+                className="text-gray-700 hover:text-[#218089] transition-colors cursor-pointer"
+              >
+                Precios
+              </a>
+              <a 
+                href="#mm-equipo" 
+                onClick={(e) => handleSmoothScroll(e, 'mm-equipo')}
+                className="text-gray-700 hover:text-[#218089] transition-colors cursor-pointer"
+              >
+                Equipo
+              </a>
+              <a 
+                href="#mm-contacto" 
+                onClick={(e) => handleSmoothScroll(e, 'mm-contacto')}
+                className="bg-[#218089] text-white px-6 py-2 rounded-full hover:bg-[#134252] transition-colors cursor-pointer"
+              >
+                Contactar
+              </a>
             </nav>
           </div>
         </div>
@@ -50,10 +92,18 @@ export default function ModernMinimalistPreview() {
             Asesoría contable y tributaria confiable para hacer crecer tu negocio
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <a href="#contacto" className="bg-white text-[#218089] px-8 py-4 rounded-full hover:bg-gray-100 transition-colors inline-flex items-center justify-center gap-2 text-[16px]">
+            <a 
+              href="#mm-contacto" 
+              onClick={(e) => handleSmoothScroll(e, 'mm-contacto')}
+              className="bg-white text-[#218089] px-8 py-4 rounded-full hover:bg-gray-100 transition-colors inline-flex items-center justify-center gap-2 text-[16px] cursor-pointer"
+            >
               <span>Solicitar Consultoría</span>
             </a>
-            <a href="#precios" className="bg-transparent border-2 border-white text-white px-8 py-4 rounded-full hover:bg-white/10 transition-colors inline-flex items-center justify-center gap-2">
+            <a 
+              href="#mm-precios" 
+              onClick={(e) => handleSmoothScroll(e, 'mm-precios')}
+              className="bg-transparent border-2 border-white text-white px-8 py-4 rounded-full hover:bg-white/10 transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+            >
               <span>Ver Planes</span>
             </a>
           </div>
@@ -132,7 +182,7 @@ export default function ModernMinimalistPreview() {
       </section>
 
       {/* Solutions Section */}
-      <section id="servicios" className="py-20 bg-white mx-[0px] my-[-200px]">
+      <section id="mm-servicios" className="py-20 bg-white mx-[0px] my-[-200px]">
         <div className="container mx-auto px-4">
           <div className="text-center mb-16">
             <h2 className="text-4xl mb-4 text-[#134252]">
@@ -201,7 +251,7 @@ export default function ModernMinimalistPreview() {
       </section>
 
       {/* Pricing Section */}
-      <section id="precios" className="py-20 bg-gradient-to-b from-gray-50 to-white">
+      <section id="mm-precios" className="py-20 bg-gradient-to-b from-gray-50 to-white">
         <div className="container mx-[0px] px-4 my-[80px]">
           <div className="text-center mb-16">
             <div className="inline-block bg-blue-100 text-[#218089] px-4 py-2 rounded-full mb-4 text-sm">
@@ -322,7 +372,7 @@ export default function ModernMinimalistPreview() {
       </section>
 
       {/* Team Section */}
-      <section id="equipo" className="py-20 bg-[#134252] text-white">
+      <section id="mm-equipo" className="py-20 bg-[#134252] text-white">
         <div className="container mx-auto px-4">
           <div className="text-center mb-16">
             <h2 className="text-4xl mb-4">Conoce a Nuestro Equipo</h2>
@@ -556,7 +606,7 @@ export default function ModernMinimalistPreview() {
       </section>
 
       {/* Contact CTA */}
-      <section id="contacto" className="py-20 bg-gradient-to-br from-[#134252] to-[#218089] text-white">
+      <section id="mm-contacto" className="py-20 bg-gradient-to-br from-[#134252] to-[#218089] text-white">
         <div className="container mx-auto px-4 text-center">
           <h2 className="text-4xl mb-6">¿Listo para ordenar tus finanzas?</h2>
           <p className="text-xl mb-8 text-white/90 max-w-2xl mx-auto">

@@ -16,7 +16,7 @@ import {
  * Base API URL - Update this with your backend URL
  */
 const getApiBaseUrl = () => {
-  // Try to get from environment variable, fallback to localhost for development
+  // Try to get from environment variable, fallback to localhost
   if (typeof import.meta !== 'undefined' && import.meta.env) {
     return import.meta.env.VITE_API_URL || 'http://localhost:3001';
   }

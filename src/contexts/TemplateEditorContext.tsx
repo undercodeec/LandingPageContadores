@@ -89,6 +89,15 @@ export interface ContactInfo {
   color?: string;
 }
 
+// 🆕 Interface para items dinámicos de listas editables
+export interface DynamicListItem {
+  id: string;
+  icon?: string;
+  title: string;
+  description: string;
+  imageUrl?: string;
+}
+
 interface TemplateChanges {
   texts: Record<string, string>;
   images: Record<string, { url: string; file?: File }>;
@@ -110,6 +119,8 @@ interface TemplateChanges {
   servicesReorderCount: number; // Nuevo: contador de reordenamientos de servicios
   socialNetworks: SocialNetwork[]; // Nuevo: redes sociales personalizadas
   contactInfo: ContactInfo[]; // Nuevo: información de contacto personalizada
+  dynamicListItems: Record<string, DynamicListItem[]>; // 🆕 Nuevo: items dinámicos de listas editables
+  iconChanges: Record<string, string>; // 🆕 Nuevo: cambios de iconos (elementId -> iconName)
   changeTimestamp: number; // Timestamp del último cambio para forzar detección de cambios nuevos
 }
 
@@ -139,9 +150,12 @@ interface TemplateEditorContextType {
   updateServiceImage: (serviceId: string, url: string, file?: File) => void; // Nueva función
   updateServiceImageSize: (serviceId: string, size: ImageSize) => void; // Nueva función
   toggleLayoutSwap: (sectionId: string) => void; // Nueva función para intercambiar layouts
+  swapSectionLayout: (sectionId: string) => void; // 🆕 Nueva función para intercambiar layouts de secciones
   deleteElement: (id: string, type: 'section' | 'element') => void; // Nueva función para marcar elementos como eliminados
   updateSocialNetworks: (networks: SocialNetwork[]) => void; // Nueva
   updateContactInfo: (contacts: ContactInfo[]) => void; // Nueva
+  updateDynamicListItems: (sectionId: string, items: DynamicListItem[]) => void; // 🆕 Nueva función para actualizar items dinámicos de listas
+  updateIcon: (elementId: string, iconName: string) => void; // 🆕 Nueva función para actualizar iconos
   saveChanges: () => void;
   resetChanges: () => void;
   resetKey: number; // Nuevo: key para forzar re-render de componentes
@@ -157,8 +171,11 @@ interface TemplateEditorContextType {
   isSectionDeleted: (id: string) => boolean; // Nueva: función para verificar si una sección/elemento está eliminado
   isElementDeleted: (id: string) => boolean; // Nueva: función para verificar si un elemento está eliminado
   getLayoutSwap: (sectionId: string) => boolean; // Nueva: función para obtener el estado de swap de layout
+  getSectionLayoutSwap: (sectionId: string) => boolean; // 🆕 Alias para obtener el estado de swap de layout
   getServiceImageUrl: (serviceId: string, defaultUrl: string) => string; // Nueva: obtener URL de imagen de servicio
   getServiceImageSize: (serviceId: string, defaultSize?: ImageSize) => ImageSize | undefined; // Nueva: obtener tamaño de imagen de servicio
+  getDynamicListItems: (sectionId: string) => DynamicListItem[]; // 🆕 Nueva función para obtener items dinámicos de listas
+  getIcon: (elementId: string) => string; // 🆕 Nueva función para obtener iconos
 }
 
 const TemplateEditorContext = createContext<TemplateEditorContextType | undefined>(undefined);
@@ -211,6 +228,8 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
           servicesReorderCount: parsed.servicesReorderCount || 0,
           socialNetworks: parsed.socialNetworks || [],
           contactInfo: parsed.contactInfo || [],
+          dynamicListItems: parsed.dynamicListItems || {}, // 🆕 Nuevo: items dinámicos de listas editables
+          iconChanges: parsed.iconChanges || {}, // 🆕 Nuevo: cambios de iconos
           changeTimestamp: parsed.changeTimestamp || Date.now()
         };
       }
@@ -239,6 +258,8 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
       servicesReorderCount: 0,
       socialNetworks: [],
       contactInfo: [],
+      dynamicListItems: {}, // 🆕 Nuevo: items dinámicos de listas editables
+      iconChanges: {}, // 🆕 Nuevo: cambios de iconos
       changeTimestamp: Date.now()
     };
   };
@@ -526,6 +547,10 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
     });
   };
 
+  const swapSectionLayout = (sectionId: string) => {
+    toggleLayoutSwap(sectionId);
+  };
+
   const deleteElement = (id: string, type: 'section' | 'element') => {
     setChanges(prev => {
       if (type === 'section') {
@@ -556,6 +581,28 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
     setChanges(prev => ({
       ...prev,
       contactInfo: contacts,
+      changeTimestamp: Date.now()
+    }));
+  };
+
+  const updateDynamicListItems = (sectionId: string, items: DynamicListItem[]) => {
+    setChanges(prev => ({
+      ...prev,
+      dynamicListItems: {
+        ...prev.dynamicListItems,
+        [sectionId]: items
+      },
+      changeTimestamp: Date.now()
+    }));
+  };
+
+  const updateIcon = (elementId: string, iconName: string) => {
+    setChanges(prev => ({
+      ...prev,
+      iconChanges: {
+        ...prev.iconChanges,
+        [elementId]: iconName
+      },
       changeTimestamp: Date.now()
     }));
   };
@@ -622,6 +669,8 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
       servicesReorderCount: 0,
       socialNetworks: [],
       contactInfo: [],
+      dynamicListItems: {}, // 🆕 Nuevo: items dinámicos de listas editables
+      iconChanges: {}, // 🆕 Nuevo: cambios de iconos
       changeTimestamp: Date.now()
     });
     
@@ -671,12 +720,24 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
     return changes.layoutSwaps[sectionId] || false;
   };
 
+  const getSectionLayoutSwap = (sectionId: string): boolean => {
+    return changes.layoutSwaps[sectionId] || false;
+  };
+
   const getServiceImageUrl = (serviceId: string, defaultUrl: string): string => {
     return changes.serviceImages[serviceId]?.url || defaultUrl;
   };
 
   const getServiceImageSize = (serviceId: string, defaultSize?: ImageSize): ImageSize | undefined => {
     return changes.serviceImageSizes[serviceId] || defaultSize;
+  };
+
+  const getDynamicListItems = (sectionId: string): DynamicListItem[] => {
+    return changes.dynamicListItems[sectionId] || [];
+  };
+
+  const getIcon = (elementId: string): string => {
+    return changes.iconChanges[elementId] || '';
   };
 
   return (
@@ -707,9 +768,12 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
         updateServiceImage,
         updateServiceImageSize,
         toggleLayoutSwap,
+        swapSectionLayout,
         deleteElement,
         updateSocialNetworks,
         updateContactInfo,
+        updateDynamicListItems,
+        updateIcon,
         saveChanges,
         resetChanges,
         resetKey,
@@ -725,8 +789,11 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
         isSectionDeleted,
         isElementDeleted,
         getLayoutSwap,
+        getSectionLayoutSwap,
         getServiceImageUrl,
-        getServiceImageSize
+        getServiceImageSize,
+        getDynamicListItems,
+        getIcon
       }}
     >
       {children}

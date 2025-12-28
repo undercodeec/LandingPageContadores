@@ -1,16 +1,19 @@
 import { useState, useEffect, useRef } from 'react';
-import { Bot, X, Send, Sparkles, AlertCircle, RefreshCw, LogIn } from 'lucide-react';
+import { Bot, X, Send, Sparkles, AlertCircle, RefreshCw, LogIn, Package, Mail, Check, Landmark, Upload, FileText } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { getChatbotResponse, openAIService } from '../lib/openai';
 import { useChatWidget } from '../contexts/ChatWidgetContext';
 import { useAuth } from '../contexts/AuthContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { BankAccountsUpload } from './BankAccountsUpload';
 
 interface Message {
   id: number;
   text: string;
   sender: 'user' | 'ai';
   timestamp?: Date;
+  isPlansCard?: boolean; // Nueva propiedad para identificar tarjetas de planes
+  isBankAccounts?: boolean; // Nueva propiedad para identificar tarjetas de cuentas bancarias
 }
 
 interface ChatWidgetProps {
@@ -36,6 +39,7 @@ export function ChatWidget({ onSplashComplete = false }: ChatWidgetProps) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const auth = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const hasProcessedAutoMessage = useRef(false);
 
   // Auto-scroll al último mensaje
@@ -53,6 +57,70 @@ export function ChatWidget({ onSplashComplete = false }: ChatWidgetProps) {
       hasProcessedAutoMessage.current = true;
       setIsOpen(true);
       setShowSpotlight(false);
+      
+      // Verificar si es el mensaje especial para checkout
+      if (autoMessage === '__CHECKOUT_WELCOME__') {
+        setTimeout(() => {
+          const aiMessage: Message = {
+            id: messages.length + 1,
+            text: '¡Perfecto! 🎉 Estás a un paso de publicar tu sitio web. Completa tu pago de forma segura y tu sitio estará en línea en minutos. ¿Necesitas ayuda con algo?',
+            sender: 'ai',
+            timestamp: new Date()
+          };
+          
+          setMessages(prev => [...prev, aiMessage]);
+          setAutoMessage(null);
+        }, 500);
+        return;
+      }
+      
+      // Verificar si es el mensaje especial para mostrar cuentas bancarias
+      if (autoMessage === '__SHOW_BANK_ACCOUNTS__') {
+        setTimeout(() => {
+          const aiMessage: Message = {
+            id: messages.length + 1,
+            text: '¡Perfecto! Has elegido transferencia bancaria. 🏦 Aquí están nuestras cuentas disponibles. Realiza tu transferencia y sube el comprobante:',
+            sender: 'ai',
+            timestamp: new Date()
+          };
+          
+          const bankAccountsMessage: Message = {
+            id: messages.length + 2,
+            text: '', // El texto no importa para las tarjetas
+            sender: 'ai',
+            timestamp: new Date(),
+            isBankAccounts: true
+          };
+          
+          setMessages(prev => [...prev, aiMessage, bankAccountsMessage]);
+          setAutoMessage(null);
+        }, 500);
+        return;
+      }
+      
+      // Verificar si es el mensaje especial para mostrar planes
+      if (autoMessage === '__SHOW_PLANS__') {
+        setTimeout(() => {
+          const aiMessage: Message = {
+            id: messages.length + 1,
+            text: '¡Tu sitio se ve genial! 🎉 Para publicarlo, necesitas elegir el plan que mejor se adapte a ti:',
+            sender: 'ai',
+            timestamp: new Date()
+          };
+          
+          const plansCardMessage: Message = {
+            id: messages.length + 2,
+            text: '', // El texto no importa para las tarjetas
+            sender: 'ai',
+            timestamp: new Date(),
+            isPlansCard: true
+          };
+          
+          setMessages(prev => [...prev, aiMessage, plansCardMessage]);
+          setAutoMessage(null);
+        }, 500);
+        return;
+      }
       
       // Esperar un momento para que el chat se abra
       setTimeout(() => {
@@ -223,6 +291,14 @@ export function ChatWidget({ onSplashComplete = false }: ChatWidgetProps) {
         setIsTyping(false);
       });
   };
+
+  // Ocultar el chat widget en rutas del editor de plantillas
+  const isEditorRoute = location.pathname.includes('/templates/') && location.pathname.includes('/edit');
+  
+  // Si estamos en una ruta del editor, no mostrar el widget
+  if (isEditorRoute) {
+    return null;
+  }
 
   return (
     <>
@@ -417,40 +493,150 @@ export function ChatWidget({ onSplashComplete = false }: ChatWidgetProps) {
                       animate={{ opacity: 1, y: 0 }}
                       className={`flex ${message.sender === 'user' ? 'justify-end' : 'justify-start'}`}
                     >
-                      <div
-                        className={`max-w-[80%] px-4 py-2 rounded-2xl ${
-                          message.sender === 'user'
-                            ? 'bg-gradient-to-r from-teal-600 to-cyan-600 text-white'
-                            : 'bg-white text-gray-900 border border-gray-200'
-                        }`}
-                      >
-                        <p className="text-sm">{message.text}</p>
-                        
-                        {/* Botones de acción si el mensaje es de autenticación */}
-                        {message.text.includes('🔒 Para usar el asistente IA necesitas') && (
-                          <div className="flex flex-col gap-2 mt-3 pt-3 border-t border-gray-200">
-                            <button
-                              onClick={() => {
-                                setIsOpen(false);
-                                navigate('/register');
-                              }}
-                              className="w-full px-4 py-2 bg-gradient-to-r from-teal-600 to-cyan-600 text-white rounded-lg hover:shadow-lg transition-all flex items-center justify-center gap-2 text-sm font-semibold"
-                            >
-                              <LogIn size={16} />
-                              Registrarse Gratis
-                            </button>
-                            <button
-                              onClick={() => {
-                                setIsOpen(false);
-                                navigate('/login');
-                              }}
-                              className="w-full px-4 py-2 bg-white text-teal-600 border-2 border-teal-600 rounded-lg hover:bg-teal-50 transition-all flex items-center justify-center gap-2 text-sm font-semibold"
-                            >
-                              Ya tengo cuenta
-                            </button>
-                          </div>
-                        )}
-                      </div>
+                      {message.isPlansCard ? (
+                        // Tarjetas de planes
+                        <div className="w-full space-y-3">
+                          {/* Plan 1: Landing Page */}
+                          <motion.button
+                            onClick={() => {
+                              navigate('/checkout?plan=landing-page');
+                              setIsOpen(false);
+                            }}
+                            whileHover={{ scale: 1.02 }}
+                            whileTap={{ scale: 0.98 }}
+                            className="w-full bg-white border-2 border-teal-200 rounded-xl p-4 text-left hover:border-teal-500 hover:shadow-lg transition-all group"
+                          >
+                            <div className="flex items-start gap-3">
+                              <div className="w-10 h-10 bg-gradient-to-br from-teal-500 to-cyan-500 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
+                                <Package className="w-5 h-5 text-white" />
+                              </div>
+                              
+                              <div className="flex-1">
+                                <h3 className="font-bold text-gray-900 text-sm mb-1">Landing Page Profesional</h3>
+                                <p className="text-xs text-gray-600 mb-2">Tu máquina automática de generar leads</p>
+                                
+                                <div className="flex items-baseline gap-2">
+                                  <span className="text-lg font-bold text-teal-600">$180</span>
+                                  <span className="text-xs text-gray-500">USD</span>
+                                </div>
+                              </div>
+                              
+                              <div className="flex items-center justify-center px-3 py-1 bg-teal-500 text-white rounded-lg text-xs font-semibold group-hover:bg-teal-600 transition-colors">
+                                Seleccionar
+                              </div>
+                            </div>
+                          </motion.button>
+
+                          {/* Plan 2: Email Corporativo */}
+                          <motion.button
+                            onClick={() => {
+                              navigate('/checkout?plan=email-corporativo');
+                              setIsOpen(false);
+                            }}
+                            whileHover={{ scale: 1.02 }}
+                            whileTap={{ scale: 0.98 }}
+                            className="w-full bg-white border-2 border-blue-200 rounded-xl p-4 text-left hover:border-blue-500 hover:shadow-lg transition-all group"
+                          >
+                            <div className="flex items-start gap-3">
+                              <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-500 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
+                                <Mail className="w-5 h-5 text-white" />
+                              </div>
+                              
+                              <div className="flex-1">
+                                <h3 className="font-bold text-gray-900 text-sm mb-1">Email Profesional</h3>
+                                <p className="text-xs text-gray-600 mb-2">Credibilidad instantánea</p>
+                                
+                                <div className="flex items-baseline gap-2">
+                                  <span className="text-lg font-bold text-blue-600">$39</span>
+                                  <span className="text-xs text-gray-500">USD/AÑO</span>
+                                </div>
+                              </div>
+                              
+                              <div className="flex items-center justify-center px-3 py-1 bg-blue-500 text-white rounded-lg text-xs font-semibold group-hover:bg-blue-600 transition-colors">
+                                Seleccionar
+                              </div>
+                            </div>
+                          </motion.button>
+
+                          {/* Plan 3: Paquete Completo */}
+                          <motion.button
+                            onClick={() => {
+                              navigate('/checkout?plan=paquete-completo');
+                              setIsOpen(false);
+                            }}
+                            whileHover={{ scale: 1.02 }}
+                            whileTap={{ scale: 0.98 }}
+                            className="w-full bg-gradient-to-br from-yellow-50 to-orange-50 border-2 border-orange-300 rounded-xl p-4 text-left hover:border-orange-500 hover:shadow-lg transition-all group relative overflow-hidden"
+                          >
+                            <div className="absolute top-2 right-2">
+                              <span className="bg-gradient-to-r from-yellow-500 to-orange-500 text-white text-xs font-bold px-2 py-1 rounded-full">
+                                MEJOR OFERTA
+                              </span>
+                            </div>
+                            
+                            <div className="flex items-start gap-3">
+                              <div className="w-10 h-10 bg-gradient-to-br from-yellow-500 to-orange-500 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
+                                <Sparkles className="w-5 h-5 text-white" />
+                              </div>
+                              
+                              <div className="flex-1">
+                                <h3 className="font-bold text-gray-900 text-sm mb-1">Paquete Completo</h3>
+                                <p className="text-xs text-gray-600 mb-2">Web + Email - Todo incluido</p>
+                                
+                                <div className="flex items-baseline gap-2">
+                                  <span className="text-lg font-bold text-orange-600">$200</span>
+                                  <span className="text-xs text-gray-500">USD</span>
+                                  <span className="text-xs text-green-600 font-semibold">(Ahorra $19)</span>
+                                </div>
+                              </div>
+                              
+                              <div className="flex items-center justify-center px-3 py-1 bg-gradient-to-r from-yellow-500 to-orange-500 text-white rounded-lg text-xs font-semibold group-hover:shadow-lg transition-all">
+                                Seleccionar
+                              </div>
+                            </div>
+                          </motion.button>
+                        </div>
+                      ) : message.isBankAccounts ? (
+                        // Tarjetas de cuentas bancarias con upload
+                        <div className="w-full">
+                          <BankAccountsUpload />
+                        </div>
+                      ) : (
+                        <div
+                          className={`max-w-[80%] px-4 py-2 rounded-2xl ${
+                            message.sender === 'user'
+                              ? 'bg-gradient-to-r from-teal-600 to-cyan-600 text-white'
+                              : 'bg-white text-gray-900 border border-gray-200'
+                          }`}
+                        >
+                          <p className="text-sm">{message.text}</p>
+                          
+                          {/* Botones de acción si el mensaje es de autenticación */}
+                          {message.text.includes('🔒 Para usar el asistente IA necesitas') && (
+                            <div className="flex flex-col gap-2 mt-3 pt-3 border-t border-gray-200">
+                              <button
+                                onClick={() => {
+                                  setIsOpen(false);
+                                  navigate('/register');
+                                }}
+                                className="w-full px-4 py-2 bg-gradient-to-r from-teal-600 to-cyan-600 text-white rounded-lg hover:shadow-lg transition-all flex items-center justify-center gap-2 text-sm font-semibold"
+                              >
+                                <LogIn size={16} />
+                                Registrarse Gratis
+                              </button>
+                              <button
+                                onClick={() => {
+                                  setIsOpen(false);
+                                  navigate('/login');
+                                }}
+                                className="w-full px-4 py-2 bg-white text-teal-600 border-2 border-teal-600 rounded-lg hover:bg-teal-50 transition-all flex items-center justify-center gap-2 text-sm font-semibold"
+                              >
+                                Ya tengo cuenta
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </motion.div>
                   ))}
 
