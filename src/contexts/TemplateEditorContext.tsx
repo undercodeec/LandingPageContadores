@@ -1,5 +1,7 @@
 import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { ColumnLayout } from '../components/editor/ColumnLayoutSelector';
+import { saveSiteContent, SiteContent } from '../services/siteService';
+import { useAuth } from './AuthContext';
 
 interface TextChange {
   id: string;
@@ -102,6 +104,7 @@ interface TemplateChanges {
   texts: Record<string, string>;
   images: Record<string, { url: string; file?: File }>;
   imageSizes: Record<string, ImageSize>;
+  videos: Record<string, { url: string; file?: File }>; // 🆕 Nuevo: videos editables
   colors: Record<string, string>;
   textStyles: Record<string, TextStyle>;
   buttonActions: Record<string, ButtonAction>;
@@ -131,6 +134,7 @@ interface TemplateEditorContextType {
   updateText: (id: string, content: string) => void;
   updateImage: (id: string, url: string, file?: File) => void;
   updateImageSize: (id: string, size: ImageSize) => void;
+  updateVideo: (id: string, url: string, file?: File) => void; // 🆕 Nueva: actualizar videos
   updateColor: (id: string, color: string) => void;
   updateTextStyle: (id: string, style: TextStyle) => void;
   updateButtonAction: (id: string, action: ButtonAction) => void;
@@ -157,11 +161,15 @@ interface TemplateEditorContextType {
   updateDynamicListItems: (sectionId: string, items: DynamicListItem[]) => void; // 🆕 Nueva función para actualizar items dinámicos de listas
   updateIcon: (elementId: string, iconName: string) => void; // 🆕 Nueva función para actualizar iconos
   saveChanges: () => void;
+  saveToDatabase: () => Promise<{ success: boolean; siteId?: string; error?: string }>;
+  currentSiteId: string | null;
+  isSaving: boolean;
   resetChanges: () => void;
   resetKey: number; // Nuevo: key para forzar re-render de componentes
   getTextContent: (id: string, defaultContent: string) => string;
   getImageUrl: (id: string, defaultUrl: string) => string;
   getImageSize: (id: string, defaultSize?: ImageSize) => ImageSize | undefined;
+  getVideoUrl: (id: string, defaultUrl: string) => string; // 🆕 Nueva: obtener URL de video
   getColor: (id: string, defaultColor: string) => string;
   getTextStyle: (id: string, defaultStyle?: TextStyle) => TextStyle | undefined;
   getButtonAction: (id: string) => ButtonAction | undefined;
@@ -181,7 +189,12 @@ interface TemplateEditorContextType {
 const TemplateEditorContext = createContext<TemplateEditorContextType | undefined>(undefined);
 
 export function TemplateEditorProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
   const [editMode, setEditMode] = useState(false);
+  const [currentSiteId, setCurrentSiteId] = useState<string | null>(() => {
+    return sessionStorage.getItem('currentSiteId') || null;
+  });
+  const [isSaving, setIsSaving] = useState(false);
   
   // Cargar tipo y nombre de plantilla desde sessionStorage al iniciar
   const loadTemplateInfo = () => {
@@ -211,6 +224,7 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
           texts: parsed.texts || {},
           images: parsed.images || {},
           imageSizes: parsed.imageSizes || {},
+          videos: parsed.videos || {}, // 🆕 Nuevo: videos editables
           colors: parsed.colors || {},
           textStyles: parsed.textStyles || {},
           buttonActions: parsed.buttonActions || {},
@@ -241,6 +255,7 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
       texts: {},
       images: {},
       imageSizes: {},
+      videos: {}, // 🆕 Nuevo: videos editables
       colors: {},
       textStyles: {},
       buttonActions: {},
@@ -318,6 +333,17 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
     }));
   };
 
+  const updateVideo = (id: string, url: string, file?: File) => {
+    setChanges(prev => ({
+      ...prev,
+      videos: {
+        ...prev.videos,
+        [id]: { url, file }
+      },
+      changeTimestamp: Date.now()
+    }));
+  };
+
   const updateColor = (id: string, color: string) => {
     setChanges(prev => ({
       ...prev,
@@ -357,11 +383,17 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
       id: `widget-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
     };
     
-    setChanges(prev => ({
-      ...prev,
-      widgets: [...prev.widgets, newWidget],
-      changeTimestamp: Date.now()
-    }));
+    console.log('✨ Agregando widget:', newWidget);
+    
+    setChanges(prev => {
+      const updated = {
+        ...prev,
+        widgets: [...prev.widgets, newWidget],
+        changeTimestamp: Date.now()
+      };
+      console.log('📦 Estado actualizado - Total widgets:', updated.widgets.length);
+      return updated;
+    });
   };
 
   const updateWidget = (id: string, updates: Partial<Widget>) => {
@@ -607,39 +639,80 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
     }));
   };
 
+  // Función legacy para compatibilidad (guarda solo en localStorage)
   const saveChanges = () => {
-    // TODO BACKEND: Aquí irá la llamada al API para guardar en Supabase
-    // POST /api/templates/save
-    // Body: {
-    //   templateId: "plantilla_id",
-    //   userId: "usuario_actual_id", 
-    //   changes: changes, // Todo el objeto changes con TODOS los cambios
-    //   timestamp: new Date().toISOString()
-    // }
-    
-    console.log('💾 GUARDANDO CAMBIOS - Datos para enviar al backend:', {
-      changes,
-      totalChanges: Object.keys(changes.texts).length + 
-                    Object.keys(changes.images).length + 
-                    Object.keys(changes.imageSizes).length +
-                    Object.keys(changes.colors).length +
-                    Object.keys(changes.textStyles).length +
-                    Object.keys(changes.buttonActions).length +
-                    changes.widgets.length +
-                    changes.sections.length +
-                    changes.customServices.length +
-                    Object.keys(changes.serviceImages).length +
-                    Object.keys(changes.serviceImageSizes).length +
-                    changes.deletedSections.length +
-                    changes.deletedElements.length +
-                    (changes.sectionOrder.length > 0 ? 1 : 0)
-    });
-    
-    // Por ahora solo mostramos un mensaje de éxito
-    alert('✅ Cambios guardados correctamente (mock - conectar con backend)');
-    
-    // TODO BACKEND: Después de guardar exitosamente, navegar a preview
-    // navigate('/preview-template');
+    console.log('💾 Guardando cambios en localStorage...');
+    localStorage.setItem('template-changes', JSON.stringify(changes));
+    sessionStorage.setItem('templateChanges', JSON.stringify(changes));
+  };
+
+  // Nueva función: Guardar en el backend (Supabase)
+  const saveToDatabase = async (): Promise<{ success: boolean; siteId?: string; error?: string }> => {
+    if (!user?.id) {
+      console.error('❌ Usuario no autenticado');
+      return { success: false, error: 'Usuario no autenticado' };
+    }
+
+    setIsSaving(true);
+    console.log('💾 GUARDANDO EN BASE DE DATOS...', { userId: user.id, siteId: currentSiteId });
+
+    try {
+      // Preparar contenido para enviar (sin files que no son serializables)
+      const contentToSave: SiteContent = {
+        texts: changes.texts,
+        images: Object.fromEntries(
+          Object.entries(changes.images).map(([k, v]) => [k, { url: v.url }])
+        ),
+        colors: changes.colors,
+        customServices: changes.customServices,
+        socialNetworks: changes.socialNetworks,
+        deletedSections: changes.deletedSections,
+        sectionOrder: changes.sectionOrder,
+        // Incluir todos los demás campos relevantes
+        textStyles: changes.textStyles,
+        buttonActions: changes.buttonActions,
+        widgets: changes.widgets,
+        sections: changes.sections,
+        serviceImages: Object.fromEntries(
+          Object.entries(changes.serviceImages).map(([k, v]) => [k, { url: v.url }])
+        ),
+        videos: Object.fromEntries(
+          Object.entries(changes.videos).map(([k, v]) => [k, { url: v.url }])
+        ),
+        imageSizes: changes.imageSizes,
+        serviceImageSizes: changes.serviceImageSizes,
+        deletedElements: changes.deletedElements,
+        layoutSwaps: changes.layoutSwaps,
+        servicesOrder: changes.servicesOrder,
+        contactInfo: changes.contactInfo,
+        dynamicListItems: changes.dynamicListItems,
+        iconChanges: changes.iconChanges,
+      };
+
+      const result = await saveSiteContent(
+        user.id,
+        templateType || 'modern-minimalist',
+        templateName || 'Mi Sitio',
+        contentToSave,
+        currentSiteId || undefined
+      );
+
+      if (result.success && result.site) {
+        console.log('✅ Guardado exitoso en BD:', result.site.id);
+        setCurrentSiteId(result.site.id);
+        sessionStorage.setItem('currentSiteId', result.site.id);
+        setIsSaving(false);
+        return { success: true, siteId: result.site.id };
+      } else {
+        console.error('❌ Error guardando:', result.error);
+        setIsSaving(false);
+        return { success: false, error: result.error };
+      }
+    } catch (error) {
+      console.error('❌ Error inesperado:', error);
+      setIsSaving(false);
+      return { success: false, error: 'Error inesperado al guardar' };
+    }
   };
 
   const [resetKey, setResetKey] = useState(0);
@@ -652,6 +725,7 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
       texts: {},
       images: {},
       imageSizes: {},
+      videos: {}, // 🆕 Nuevo: videos editables
       colors: {},
       textStyles: {},
       buttonActions: {},
@@ -694,6 +768,10 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
 
   const getImageSize = (id: string, defaultSize?: ImageSize): ImageSize | undefined => {
     return changes.imageSizes[id] || defaultSize;
+  };
+
+  const getVideoUrl = (id: string, defaultUrl: string): string => {
+    return changes.videos[id]?.url || defaultUrl;
   };
 
   const getColor = (id: string, defaultColor: string): string => {
@@ -749,6 +827,7 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
         updateText,
         updateImage,
         updateImageSize,
+        updateVideo, // 🆕 Nueva: actualizar videos
         updateColor,
         updateTextStyle,
         updateButtonAction,
@@ -775,11 +854,15 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
         updateDynamicListItems,
         updateIcon,
         saveChanges,
+        saveToDatabase,
+        currentSiteId,
+        isSaving,
         resetChanges,
         resetKey,
         getTextContent,
         getImageUrl,
         getImageSize,
+        getVideoUrl, // 🆕 Nueva: obtener URL de video
         getColor,
         getTextStyle,
         getButtonAction,

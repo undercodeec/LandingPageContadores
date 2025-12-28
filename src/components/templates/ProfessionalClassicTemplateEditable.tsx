@@ -68,13 +68,13 @@ export function ProfessionalClassicTemplateEditable() {
   return (
     <div className={`min-h-screen bg-white ${editMode ? 'pt-16' : ''}`}>
       {/* Top Navigation Bar */}
-      <EditableColor id="navbar-bg" defaultColor="#1a3a52" type="background">
+      <EditableColor id="pc-navbar-bg" defaultColor="#1a3a52" type="background">
         <nav className="text-white py-3 px-4">
           <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
             {/* Logo */}
             <div className="flex items-center gap-3">
               <EditableImage
-                id="company-logo"
+                id="pc-company-logo"
                 defaultUrl={logoSri}
                 alt="Logo de la empresa"
                 className="w-20 h-20 rounded object-cover bg-white"
@@ -92,7 +92,7 @@ export function ProfessionalClassicTemplateEditable() {
               >
                 <Home size={14} />
                 <EditableText
-                  id="nav-link-inicio"
+                  id="pc-nav-link-inicio"
                   defaultContent="Inicio"
                   tag="span"
                 />
@@ -104,7 +104,7 @@ export function ProfessionalClassicTemplateEditable() {
               >
                 <Users size={14} />
                 <EditableText
-                  id="nav-link-sobre-nosotros"
+                  id="pc-nav-link-sobre-nosotros"
                   defaultContent="Sobre Nosotros"
                   tag="span"
                 />
@@ -116,7 +116,7 @@ export function ProfessionalClassicTemplateEditable() {
               >
                 <Briefcase size={14} />
                 <EditableText
-                  id="nav-link-servicios"
+                  id="pc-nav-link-servicios"
                   defaultContent="Servicios"
                   tag="span"
                 />
@@ -128,7 +128,7 @@ export function ProfessionalClassicTemplateEditable() {
               >
                 <Phone size={14} />
                 <EditableText
-                  id="nav-link-contacto"
+                  id="pc-nav-link-contacto"
                   defaultContent="Contáctanos"
                   tag="span"
                 />
@@ -138,7 +138,7 @@ export function ProfessionalClassicTemplateEditable() {
             {/* Action Button */}
             <div className="flex items-center gap-3">
               <EditableButton
-                id="nav-cta-button"
+                id="pc-nav-cta-button"
                 defaultColor="#f97316"
                 defaultBorderRadius="4px"
                 defaultAction={{
@@ -151,7 +151,7 @@ export function ProfessionalClassicTemplateEditable() {
               >
                 <Phone size={16} />
                 <EditableText
-                  id="nav-button-text"
+                  id="pc-nav-button-text"
                   defaultContent="LLAMAR AHORA"
                   tag="span"
                 />
@@ -166,7 +166,7 @@ export function ProfessionalClassicTemplateEditable() {
         {/* Background Image with Overlay */}
         <div className="absolute inset-0">
           <EditableImage
-            id="hero-background"
+            id="pc-hero-background"
             defaultUrl="https://images.unsplash.com/photo-1699441206677-40330fa8e393?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxjaXR5JTIwc2t5bGluZSUyMHN1bnNldCUyMGJ1c2luZXNzfGVufDF8fHx8MTc2NTkxMDI0N3ww&ixlib=rb-4.1.0&q=80&w=1080"
             alt="Hero background"
             className="w-full h-full object-cover"
@@ -177,20 +177,20 @@ export function ProfessionalClassicTemplateEditable() {
         {/* Hero Content */}
         <div className="relative z-10 max-w-4xl mx-auto px-4 text-center text-white">
           <EditableText
-            id="hero-title"
+            id="pc-hero-title"
             defaultContent="No tiene que enfrentar sus impuestos solo."
             className="text-4xl md:text-5xl lg:text-6xl mb-4 leading-tight"
             tag="h1"
           />
           <EditableText
-            id="hero-subtitle"
+            id="pc-hero-subtitle"
             defaultContent="Ese es nuestro trabajo."
             className="text-4xl md:text-5xl lg:text-6xl font-bold mb-4 leading-tight"
             tag="span"
           />
           
           <EditableButton
-            id="hero-cta-button"
+            id="pc-hero-cta-button"
             defaultColor="#f97316"
             defaultBorderRadius="4px"
             defaultAction={{
@@ -202,7 +202,7 @@ export function ProfessionalClassicTemplateEditable() {
             panelPosition="left"
           >
             <EditableText
-              id="hero-button"
+              id="pc-hero-button"
               defaultContent="AGENDAR UNA CONSULTA"
               tag="span"
             />
@@ -210,13 +210,13 @@ export function ProfessionalClassicTemplateEditable() {
 
           <div className="mt-6">
             <EditableText
-              id="hero-contact-text"
+              id="pc-hero-contact-text"
               defaultContent="¿Tiene preguntas? Llámenos al (212) 714-0655"
               className="text-lg text-gray-200"
               tag="p"
             />
             <EditableText
-              id="hero-help-text"
+              id="pc-hero-help-text"
               defaultContent="Estamos aquí para ayudarle. Le guiaremos en el camino."
               className="text-sm text-gray-200 mt-2"
               tag="span"
@@ -280,13 +280,13 @@ export function ProfessionalClassicTemplateEditable() {
                 </div>
                 <div className="flex-1">
                   <EditableText
-                    id="service-individual-title"
+                    id="pc-service-individual-title"
                     defaultContent="Servicios Para Individuos"
                     className="text-2xl font-bold text-gray-900 mb-2"
                     tag="h3"
                   />
                   <EditableText
-                    id="service-individual-desc"
+                    id="pc-service-individual-desc"
                     defaultContent="Ofrecemos servicios contables integrales y confiables para individuos."
                     className="text-gray-600 mb-3"
                     tag="p"
@@ -311,25 +311,25 @@ export function ProfessionalClassicTemplateEditable() {
               >
                 <div className="pt-4 border-t border-gray-200 space-y-3">
                   <EditableText
-                    id="service-individual-feature-1"
+                    id="pc-service-individual-feature-1"
                     defaultContent="Declaración de Impuestos Personal: Maximizamos sus deducciones y aseguramos el cumplimiento total con las regulaciones del SRI."
                     className="text-gray-700"
                     tag="p"
                   />
                   <EditableText
-                    id="service-individual-feature-2"
+                    id="pc-service-individual-feature-2"
                     defaultContent="Planificación Financiera: Estrategias personalizadas para alcanzar sus metas financieras a corto y largo plazo."
                     className="text-gray-700"
                     tag="p"
                   />
                   <EditableText
-                    id="service-individual-feature-3"
+                    id="pc-service-individual-feature-3"
                     defaultContent="Asesoría de Inversiones: Orientación experta para optimizar su cartera de inversiones y reducir su carga tributaria."
                     className="text-gray-700"
                     tag="p"
                   />
                   <EditableText
-                    id="service-individual-feature-4"
+                    id="pc-service-individual-feature-4"
                     defaultContent="Representación ante el SRI: Le defendemos en auditorías y procesos de revisión tributaria."
                     className="text-gray-700"
                     tag="p"
@@ -346,13 +346,13 @@ export function ProfessionalClassicTemplateEditable() {
                 </div>
                 <div className="flex-1">
                   <EditableText
-                    id="service-business-title"
+                    id="pc-service-business-title"
                     defaultContent="Servicios Empresariales"
                     className="text-2xl font-bold text-gray-900 mb-2"
                     tag="h3"
                   />
                   <EditableText
-                    id="service-business-desc"
+                    id="pc-service-business-desc"
                     defaultContent="Liberamos su valioso tiempo para que pueda volver a lo que hace mejor, administrar su negocio."
                     className="text-gray-600 mb-3"
                     tag="p"
@@ -377,25 +377,25 @@ export function ProfessionalClassicTemplateEditable() {
               >
                 <div className="pt-4 border-t border-gray-200 space-y-3">
                   <EditableText
-                    id="service-business-feature-1"
+                    id="pc-service-business-feature-1"
                     defaultContent="Contabilidad Corporativa: Gestión completa de sus libros contables con reportes mensuales detallados y análisis financiero."
                     className="text-gray-700"
                     tag="p"
                   />
                   <EditableText
-                    id="service-business-feature-2"
+                    id="pc-service-business-feature-2"
                     defaultContent="Nómina y Beneficios: Procesamiento de nómina, cálculo de beneficios sociales y cumplimiento de obligaciones laborales."
                     className="text-gray-700"
                     tag="p"
                   />
                   <EditableText
-                    id="service-business-feature-3"
+                    id="pc-service-business-feature-3"
                     defaultContent="Estados Financieros: Preparación de balances, estados de resultados y flujos de efectivo conforme a NIIF."
                     className="text-gray-700"
                     tag="p"
                   />
                   <EditableText
-                    id="service-business-feature-4"
+                    id="pc-service-business-feature-4"
                     defaultContent="Consultoría Estratégica: Análisis de costos, rentabilidad y proyecciones para la toma de decisiones informadas."
                     className="text-gray-700"
                     tag="p"
@@ -412,13 +412,13 @@ export function ProfessionalClassicTemplateEditable() {
                 </div>
                 <div className="flex-1">
                   <EditableText
-                    id="service-tax-title"
+                    id="pc-service-tax-title"
                     defaultContent="Servicios Tributarios"
                     className="text-2xl font-bold text-gray-900 mb-2"
                     tag="h3"
                   />
                   <EditableText
-                    id="service-tax-desc"
+                    id="pc-service-tax-desc"
                     defaultContent="Brindamos soluciones tributarias muy eficientes, efectivas y de manera oportuna."
                     className="text-gray-600 mb-3"
                     tag="p"
@@ -443,13 +443,13 @@ export function ProfessionalClassicTemplateEditable() {
               >
                 <div className="pt-4 border-t border-gray-200 space-y-3">
                   <EditableText
-                    id="service-tax-feature-1"
+                    id="pc-service-tax-feature-1"
                     defaultContent="Declaraciones Mensuales: IVA, Retenciones en la Fuente, ICE y otros impuestos presentados a tiempo sin errores."
                     className="text-gray-700"
                     tag="p"
                   />
                   <EditableText
-                    id="service-tax-feature-2"
+                    id="pc-service-tax-feature-2"
                     defaultContent="Impuesto a la Renta: Optimización de su carga tributaria mediante deducciones legales y créditos fiscales disponibles."
                     className="text-gray-700"
                     tag="p"
@@ -466,13 +466,13 @@ export function ProfessionalClassicTemplateEditable() {
                 </div>
                 <div className="flex-1">
                   <EditableText
-                    id="service-software-title"
+                    id="pc-service-software-title"
                     defaultContent="Servicios de Software Contable"
                     className="text-2xl font-bold text-gray-900 mb-2"
                     tag="h3"
                   />
                   <EditableText
-                    id="service-software-desc"
+                    id="pc-service-software-desc"
                     defaultContent="QuickBooks es el mejor software de contabilidad pequeño a mediano para su empresa."
                     className="text-gray-600 mb-3"
                     tag="p"
@@ -501,7 +501,7 @@ export function ProfessionalClassicTemplateEditable() {
             {/* Image */}
             <div className="order-2 lg:order-1">
               <EditableImage
-                id="about-image"
+                id="pc-about-image"
                 defaultUrl="https://images.unsplash.com/photo-1758518727077-ffb66ffccced?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxidXNpbmVzcyUyMG1lZXRpbmclMjBwcm9mZXNzaW9uYWxzJTIwb2ZmaWNlfGVufDF8fHx8MTc2NTkxMDI0OHww&ixlib=rb-4.1.0&q=80&w=1080"
                 alt="Profesionales de negocios"
                 className="w-full h-[400px] object-cover rounded-lg shadow-xl"
@@ -511,19 +511,19 @@ export function ProfessionalClassicTemplateEditable() {
             {/* Content */}
             <div className="order-1 lg:order-2">
               <EditableText
-                id="about-title"
+                id="pc-about-title"
                 defaultContent="Goldline & Company CPA PC está licenciada en Ecuador y se especializa en Contabilidad."
                 className="text-3xl lg:text-4xl font-bold text-gray-900 mb-6"
                 tag="h2"
               />
               <EditableText
-                id="about-description-1"
+                id="pc-about-description-1"
                 defaultContent="Hemos sido su socio contable experimentado y confiable por más de 15 años, ofreciendo un amplio abanico de servicios para dueños de negocios, ejecutivos e individuos independientes."
                 className="text-lg text-gray-600 mb-4 leading-relaxed"
                 tag="p"
               />
               <EditableText
-                id="about-description-2"
+                id="pc-about-description-2"
                 defaultContent="Nuestra misión es ayudar a nuestros clientes a mantener registros financieros y cumplir con sus obligaciones tributarias de manera eficiente y efectiva."
                 className="text-lg text-gray-600 leading-relaxed"
                 tag="p"
@@ -540,13 +540,13 @@ export function ProfessionalClassicTemplateEditable() {
             {/* Content */}
             <div>
               <EditableText
-                id="tax-section-title"
+                id="pc-tax-section-title"
                 defaultContent="Las leyes tributarias de hoy son complicadas."
                 className="text-3xl lg:text-4xl font-bold text-gray-900 mb-6"
                 tag="h2"
               />
               <EditableText
-                id="tax-section-description"
+                id="pc-tax-section-description"
                 defaultContent="Presentar una declaración de impuestos puede parecer complicado. Si usted también se siente abrumado, desconcertado y confundido por todo lo que necesita hacer, entonces puede usar un programa de software como QuickBooks para ayudar con la contabilidad de su pequeña empresa."
                 className="text-lg text-gray-600 leading-relaxed"
                 tag="p"
@@ -556,7 +556,7 @@ export function ProfessionalClassicTemplateEditable() {
             {/* Image */}
             <div>
               <EditableImage
-                id="tax-section-image"
+                id="pc-tax-section-image"
                 defaultUrl="https://images.unsplash.com/photo-1762427907123-c7ab022a5de7?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxhY2NvdW50aW5nJTIwY2FsY3VsYXRvciUyMGRvY3VtZW50c3xlbnwxfHx8fDE3NjU4NjQwOTJ8MA&ixlib=rb-4.1.0&q=80&w=1080"
                 alt="Documentos contables"
                 className="w-full h-[400px] object-cover rounded-lg shadow-xl"
@@ -571,13 +571,13 @@ export function ProfessionalClassicTemplateEditable() {
         <div className="max-w-7xl mx-auto px-4">
           <div className="text-center mb-12">
             <EditableText
-              id="contact-title"
+              id="pc-contact-title"
               defaultContent="Contáctanos"
               className="text-3xl lg:text-4xl font-bold text-gray-900 mb-4"
               tag="h2"
             />
             <EditableText
-              id="contact-subtitle"
+              id="pc-contact-subtitle"
               defaultContent="Estamos aqu para ayudarle con todas sus necesidades contables y tributarias. No dude en ponerse en contacto con nosotros."
               className="text-lg text-gray-600 max-w-2xl mx-auto"
               tag="p"
@@ -598,7 +598,7 @@ export function ProfessionalClassicTemplateEditable() {
                   <div>
                     <h4 className="font-bold text-gray-900 mb-1">Dirección</h4>
                     <EditableText
-                      id="contact-address"
+                      id="pc-contact-address"
                       defaultContent="Av. Principal 123, Edificio Corporativo, Piso 5, Oficina 501, Quito, Ecuador"
                       className="text-gray-600"
                       tag="p"
@@ -614,7 +614,7 @@ export function ProfessionalClassicTemplateEditable() {
                   <div>
                     <h4 className="font-bold text-gray-900 mb-1">Teléfono</h4>
                     <EditableText
-                      id="contact-phone"
+                      id="pc-contact-phone"
                       defaultContent="+593 99 999 9999"
                       className="text-gray-600"
                       tag="p"
@@ -630,7 +630,7 @@ export function ProfessionalClassicTemplateEditable() {
                   <div>
                     <h4 className="font-bold text-gray-900 mb-1">Email</h4>
                     <EditableText
-                      id="contact-email"
+                      id="pc-contact-email"
                       defaultContent="info@goldlinecpa.com"
                       className="text-gray-600"
                       tag="p"
@@ -664,20 +664,20 @@ export function ProfessionalClassicTemplateEditable() {
       <CustomSectionsArea />
 
       {/* Footer */}
-      <EditableColor id="footer-bg" defaultColor="#0f1f2e" type="background">
+      <EditableColor id="pc-footer-bg" defaultColor="#0f1f2e" type="background">
         <footer className="text-white py-16">
           <div className="max-w-7xl mx-auto px-4">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-12 mb-12">
               {/* Columna 1: Sobre Nosotros */}
               <div>
                 <EditableText
-                  id="footer-title"
+                  id="pc-footer-title"
                   defaultContent="Goldline & Company"
                   className="text-2xl font-bold mb-4"
                   tag="h3"
                 />
                 <EditableText
-                  id="footer-description"
+                  id="pc-footer-description"
                   defaultContent="Firma contable especializada con más de 15 años de experiencia brindando servicios de excelencia en contabilidad, tributación y asesoría financiera."
                   className="text-gray-400 text-sm leading-relaxed"
                   tag="p"
@@ -687,32 +687,32 @@ export function ProfessionalClassicTemplateEditable() {
               {/* Columna 2: Enlaces Rápidos */}
               <div>
                 <EditableText
-                  id="footer-links-title"
+                  id="pc-footer-links-title"
                   defaultContent="Enlaces Rápidos"
                   className="text-xl font-bold mb-4"
                   tag="h4"
                 />
                 <div className="space-y-2">
                   <EditableText
-                    id="footer-link-1"
+                    id="pc-footer-link-1"
                     defaultContent="→ Servicios"
                     className="text-gray-400 hover:text-white transition-colors cursor-pointer block text-sm"
                     tag="p"
                   />
                   <EditableText
-                    id="footer-link-2"
+                    id="pc-footer-link-2"
                     defaultContent="→ Sobre Nosotros"
                     className="text-gray-400 hover:text-white transition-colors cursor-pointer block text-sm"
                     tag="p"
                   />
                   <EditableText
-                    id="footer-link-3"
+                    id="pc-footer-link-3"
                     defaultContent="→ Contacto"
                     className="text-gray-400 hover:text-white transition-colors cursor-pointer block text-sm"
                     tag="p"
                   />
                   <EditableText
-                    id="footer-link-4"
+                    id="pc-footer-link-4"
                     defaultContent="→ Blog"
                     className="text-gray-400 hover:text-white transition-colors cursor-pointer block text-sm"
                     tag="p"
@@ -723,7 +723,7 @@ export function ProfessionalClassicTemplateEditable() {
               {/* Columna 3: Contacto */}
               <div>
                 <EditableText
-                  id="footer-contact-title"
+                  id="pc-footer-contact-title"
                   defaultContent="Contacto"
                   className="text-xl font-bold mb-4"
                   tag="h4"
@@ -732,7 +732,7 @@ export function ProfessionalClassicTemplateEditable() {
                   <div className="flex items-start gap-2">
                     <MapPin size={16} className="text-teal-400 mt-1 flex-shrink-0" />
                     <EditableText
-                      id="footer-address"
+                      id="pc-footer-address"
                       defaultContent="Av. Principal 123, Edificio Corporativo, Piso 5, Quito, Ecuador"
                       className="text-gray-400 text-sm"
                       tag="p"
@@ -741,7 +741,7 @@ export function ProfessionalClassicTemplateEditable() {
                   <div className="flex items-center gap-2">
                     <Phone size={16} className="text-teal-400 flex-shrink-0" />
                     <EditableText
-                      id="footer-phone"
+                      id="pc-footer-phone"
                       defaultContent="+593 99 999 9999"
                       className="text-gray-400 text-sm"
                       tag="p"
@@ -750,7 +750,7 @@ export function ProfessionalClassicTemplateEditable() {
                   <div className="flex items-center gap-2">
                     <Mail size={16} className="text-teal-400 flex-shrink-0" />
                     <EditableText
-                      id="footer-email"
+                      id="pc-footer-email"
                       defaultContent="info@goldlinecpa.com"
                       className="text-gray-400 text-sm"
                       tag="p"
@@ -759,7 +759,7 @@ export function ProfessionalClassicTemplateEditable() {
                   <div className="flex items-center gap-2">
                     <Clock size={16} className="text-teal-400 flex-shrink-0" />
                     <EditableText
-                      id="footer-hours"
+                      id="pc-footer-hours"
                       defaultContent="Lun - Vie: 9:00 AM - 6:00 PM"
                       className="text-gray-400 text-sm"
                       tag="p"
@@ -773,21 +773,21 @@ export function ProfessionalClassicTemplateEditable() {
             <div className="border-t border-gray-700 pt-8">
               <div className="flex flex-col md:flex-row justify-between items-center gap-4">
                 <EditableText
-                  id="footer-copyright"
+                  id="pc-footer-copyright"
                   defaultContent="© 2025 Goldline & Company CPA PC. Todos los derechos reservados."
                   className="text-sm text-gray-400"
                   tag="p"
                 />
                 <div className="flex gap-4">
                   <EditableText
-                    id="footer-privacy"
+                    id="pc-footer-privacy"
                     defaultContent="Política de Privacidad"
                     className="text-sm text-gray-400 hover:text-white transition-colors cursor-pointer"
                     tag="span"
                   />
                   <span className="text-gray-600">|</span>
                   <EditableText
-                    id="footer-terms"
+                    id="pc-footer-terms"
                     defaultContent="Términos de Servicio"
                     className="text-sm text-gray-400 hover:text-white transition-colors cursor-pointer"
                     tag="span"

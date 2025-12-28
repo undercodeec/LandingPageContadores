@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Globe, Mail, Check, Sparkles, Server, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Globe, Mail, Check, Sparkles, Server, ExternalLink, Loader2, Download } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useAuth } from '../contexts/AuthContext';
 import { useChatWidget } from '../contexts/ChatWidgetContext';
+import { generateBuild, getDownloadZipUrl } from '../services/siteService';
 
 /**
  * Página de Configuración de Publicación
@@ -36,6 +37,8 @@ export function PublishConfig() {
   const [emails, setEmails] = useState<string[]>(['']);
   const [isPublishing, setIsPublishing] = useState(false);
   const [publishSuccess, setPublishSuccess] = useState(false);
+  const [buildProgress, setBuildProgress] = useState<'idle' | 'generating' | 'success' | 'error'>('idle');
+  const [buildUrl, setBuildUrl] = useState<string | null>(null);
   
   // Estado para verificar si tiene plan activo
   const [userHasPlan, setUserHasPlan] = useState(false);
@@ -103,54 +106,63 @@ export function PublishConfig() {
       return;
     }
 
-    // Si tiene plan, publicar directamente (comportamiento original)
+    // Si tiene plan, publicar directamente
     setIsPublishing(true);
 
-    // TODO BACKEND: Llamada al API para publicar el sitio
-    // POST /api/templates/publish
-    // Body: {
-    //   templateId: "plantilla_id",
-    //   userId: "usuario_actual_id",
-    //   changes: changes, // Todos los cambios aplicados
-    //   publishConfig: {
-    //     domainType: domainType,
-    //     domain: finalDomain,
-    //     customDomain: domainType === 'custom' ? customDomain : null,
-    //     businessName: businessName,
-    //     emails: emails.filter(e => e.trim() !== ''),
-    //     timestamp: new Date().toISOString()
-    //   }
-    // }
-    // Respuesta esperada: {
-    //   success: true,
-    //   siteUrl: "https://nombre.landingpage.ec",
-    //   emailsCreated: ["info@nombre.landingpage.ec"],
-    //   deploymentId: "deploy_123"
-    // }
+    // Obtener siteId del sessionStorage (guardado en saveToDatabase)
+    const siteId = sessionStorage.getItem('currentSiteId');
+    
+    if (!siteId) {
+      console.error('❌ No hay siteId guardado. El usuario debe guardar primero.');
+      alert('⚠️ Error: Debes guardar los cambios antes de publicar.');
+      setIsPublishing(false);
+      return;
+    }
 
-    console.log('🚀 PUBLICANDO SITIO - Datos para backend:', {
-      changes,
-      publishConfig: {
-        domainType,
-        domain: finalDomain,
-        customDomain: domainType === 'custom' ? customDomain : null,
-        businessName,
-        emails: emails.filter(e => e.trim() !== ''),
-        timestamp: new Date().toISOString()
-      }
-    });
+    console.log('🚀 PUBLICANDO SITIO - siteId:', siteId);
+    
+    // Paso 1: Simular confirmación de pago (aquí iría la lógica real de pago)
+    console.log('💳 Procesando pago...');
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    console.log('✅ Pago confirmado');
 
-    // Simular llamada al backend
-    await new Promise(resolve => setTimeout(resolve, 3000));
+    // Paso 2: Generar el build HTML estático (DESPUÉS del pago - Opción A)
+    setBuildProgress('generating');
+    console.log('🏗️ Generando build...');
+    
+    const buildResult = await generateBuild(siteId);
+    
+    if (buildResult.success) {
+      setBuildProgress('success');
+      setBuildUrl(buildResult.buildUrl || null);
+      console.log('✅ Build generado:', buildResult.buildUrl);
+      console.log('📦 Archivos:', buildResult.files);
+    } else {
+      setBuildProgress('error');
+      console.error('❌ Error generando build:', buildResult.error);
+    }
 
     setIsPublishing(false);
     setPublishSuccess(true);
 
-    // TODO BACKEND: Redirigir al sitio publicado o al dashboard
+    // Mostrar resultado
     setTimeout(() => {
-      alert(`✅ ¡Sitio publicado exitosamente!\n\nURL: https://${finalDomain}\n\nPuedes acceder a tu sitio en el enlace proporcionado.`);
-      // navigate('/dashboard'); // Descomentar cuando tengas dashboard
-    }, 1500);
+      if (buildResult.success) {
+        const downloadUrl = getDownloadZipUrl(siteId);
+        alert(
+          `✅ ¡Sitio publicado exitosamente!\n\n` +
+          `URL: https://${finalDomain}\n\n` +
+          `Build generado: ${buildResult.buildUrl ? 'Listo en Storage' : 'Disponible para descarga'}\n\n` +
+          `Descarga tu código: ${downloadUrl}`
+        );
+      } else {
+        alert(
+          `⚠️ Sitio publicado pero hubo un problema generando el build.\n\n` +
+          `Error: ${buildResult.error}\n\n` +
+          `El sitio se guardará y podrás generar el build más tarde.`
+        );
+      }
+    }, 500);
   };
 
   // Validar formulario

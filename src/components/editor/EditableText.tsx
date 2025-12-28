@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useTemplateEditor } from '../../contexts/TemplateEditorContext';
 import { Edit2, Check, X, Type, Palette, AlignLeft, AlignCenter, AlignRight, AlignJustify } from 'lucide-react';
 import { EditableElementWrapper } from './EditableElementWrapper';
+import { WidgetRenderer } from './WidgetRenderer';
 
 interface EditableTextProps {
   id: string;
@@ -12,6 +13,7 @@ interface EditableTextProps {
   children?: React.ReactNode;
   href?: string; // Para los enlaces
   enableWrapper?: boolean; // Nueva prop para habilitar/deshabilitar el wrapper
+  hideStyleIcon?: boolean; // 🆕 Nueva prop para ocultar el icono de paleta de estilos
 }
 
 export function EditableText({ 
@@ -21,7 +23,8 @@ export function EditableText({
   tag: Tag = 'div',
   children,
   href,
-  enableWrapper = true // Por defecto habilitado
+  enableWrapper = false, // Por defecto deshabilitado para evitar anidamiento inválido de HTML
+  hideStyleIcon = false // 🆕 Por defecto mostrar el icono
 }: EditableTextProps) {
   const { editMode, getTextContent, updateText, getTextStyle, updateTextStyle, isElementDeleted } = useTemplateEditor();
   const [isEditing, setIsEditing] = useState(false);
@@ -168,8 +171,8 @@ export function EditableText({
     handleStartEdit();
   };
 
-  const toggleStylePanel = (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const toggleStylePanel = (e?: React.MouseEvent) => {
+    e?.stopPropagation();
     setShowStylePanel(!showStylePanel);
   };
 
@@ -219,14 +222,15 @@ export function EditableText({
 
   if (!editMode) {
     // En modo no-edición, renderizar normalmente con href si es un enlace
-    const props = Tag === 'a' && href ? { href } : {};
+    const props = Tag === 'a' && href ? { href } : {}; 
     return <Tag className={className} style={inlineStyles} {...props}>{children || content}</Tag>;
   }
 
-  return (
-    <div 
+  // Contenido del texto
+  const textContent = (
+    <span 
       ref={containerRef}
-      className="relative group" 
+      className="relative group inline-block" 
       onClick={(e) => {
         e.stopPropagation();
         if (editMode) {
@@ -282,18 +286,24 @@ export function EditableText({
 
       {/* Edit Indicator */}
       {editMode && !isEditing && (
-        <div className="absolute -top-2 -right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1 z-10">
-          <span
-            onClick={toggleStylePanel}
-            onMouseDown={(e) => {
-              e.stopPropagation();
-              e.preventDefault();
-            }}
-            className="w-6 h-6 bg-purple-500 text-white rounded-full flex items-center justify-center shadow-lg hover:bg-purple-600 transition-colors cursor-pointer"
-            title="Estilos de texto"
-          >
-            <Palette size={12} />
-          </span>
+        <div className="absolute -top-2 -left-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1 z-10">
+          {!hideStyleIcon && (
+            <span
+              onClick={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                toggleStylePanel();
+              }}
+              onMouseDown={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+              }}
+              className="w-6 h-6 bg-purple-500 text-white rounded-full flex items-center justify-center shadow-lg hover:bg-purple-600 transition-colors cursor-pointer"
+              title="Estilos de texto"
+            >
+              <Palette size={12} />
+            </span>
+          )}
           <span
             onClick={handleClick}
             onMouseDown={(e) => {
@@ -530,6 +540,27 @@ export function EditableText({
           </button>
         </div>
       )}
-    </div>
+    </span>
+  );
+
+  // Si el wrapper está deshabilitado, solo devolver el contenido
+  if (!enableWrapper) {
+    return textContent;
+  }
+
+  // Con wrapper habilitado
+  return (
+    <>
+      {/* Renderizar widgets insertados ANTES de este elemento */}
+      <WidgetRenderer afterElementId={id} />
+      
+      {/* El elemento de texto envuelto con controles */}
+      <EditableElementWrapper
+        elementId={id}
+        elementType="text"
+      >
+        {textContent}
+      </EditableElementWrapper>
+    </>
   );
 }

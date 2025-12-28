@@ -1,6 +1,7 @@
 import { useTemplateEditor } from '../../contexts/TemplateEditorContext';
 import { EditableText } from './EditableText';
 import { EditableImage } from './EditableImage';
+import { EditableVideo } from './EditableVideo'; // 🆕 Nuevo import
 import { EditableButton } from './EditableButton';
 import { EditableElementWrapper } from './EditableElementWrapper';
 
@@ -17,8 +18,11 @@ export function DynamicWidget({ widgetId }: DynamicWidgetProps) {
   // Buscar el widget en los cambios
   const widget = changes.widgets.find(w => w.id === widgetId);
   
+  console.log(`🎨 DynamicWidget renderizando:`, { widgetId, widget, deleted: isElementDeleted(widgetId) });
+  
   // Si no existe o está eliminado, no renderizar nada
   if (!widget || isElementDeleted(widgetId)) {
+    console.log(`⚠️ Widget no renderizado:`, { exists: !!widget, deleted: isElementDeleted(widgetId) });
     return null;
   }
 
@@ -79,22 +83,24 @@ export function DynamicWidget({ widgetId }: DynamicWidgetProps) {
     case 'video':
       return (
         <div className="my-4">
-          <div className="relative w-full max-w-2xl mx-auto aspect-video bg-gray-900 rounded-lg overflow-hidden">
-            {widget.url ? (
-              <iframe
-                src={widget.url}
-                className="absolute inset-0 w-full h-full"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
+          {editMode ? (
+            <EditableElementWrapper
+              elementId={widgetId}
+              elementType="image"
+            >
+              <EditableVideo
+                id={widgetId}
+                defaultUrl={widget.url || 'https://www.youtube.com/embed/dQw4w9WgXcQ'}
+                className="w-full max-w-2xl mx-auto"
               />
-            ) : (
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-white p-4">
-                <p className="text-sm text-gray-400">Widget de Video</p>
-                <p className="text-xs text-gray-500 mt-2">URL: {widget.content || 'No configurado'}</p>
-                <p className="text-xs text-gray-500 mt-1">Formatos soportados: YouTube, Vimeo</p>
-              </div>
-            )}
-          </div>
+            </EditableElementWrapper>
+          ) : (
+            <EditableVideo
+              id={widgetId}
+              defaultUrl={widget.url || 'https://www.youtube.com/embed/dQw4w9WgXcQ'}
+              className="w-full max-w-2xl mx-auto"
+            />
+          )}
         </div>
       );
 

@@ -95,17 +95,17 @@ export function TrustBuilderEditable() {
                 <div className="flex items-center gap-4">
                   <span className="flex items-center gap-2">
                     <Phone size={14} />
-                    <EditableText id="header-phone" defaultContent="+593 2 555 8888" />
+                    <EditableText id="tb-header-phone" defaultContent="+593 2 555 8888" />
                   </span>
                   <span className="flex items-center gap-2">
                     <Mail size={14} />
-                    <EditableText id="header-email" defaultContent="info@trustbuilder.ec" />
+                    <EditableText id="tb-header-email" defaultContent="info@trustbuilder.ec" />
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-blue-200">
                   <Shield size={14} />
                   <span className="text-xs">
-                    <EditableText id="header-badge" defaultContent="Certificados IFAC | Registro Superintendencia" />
+                    <EditableText id="tb-header-badge" defaultContent="Certificados IFAC | Registro Superintendencia" />
                   </span>
                 </div>
               </div>
@@ -116,7 +116,7 @@ export function TrustBuilderEditable() {
               <div className="flex items-center gap-3">
                 <div className="w-50 h-32 bg-[rgba(255,255,255,0)] rounded-lg flex items-center justify-center p-2">
                   <EditableImage
-                    id="logo"
+                    id="tb-logo"
                     defaultUrl={logoSri}
                     alt="Logo"
                     className="w-full h-full object-contain"
@@ -128,19 +128,19 @@ export function TrustBuilderEditable() {
               </div>
               <nav className="hidden md:flex items-center gap-6">
                 <a href="#inicio" className="hover:text-blue-300 transition-colors">
-                  <EditableText id="nav-inicio" defaultContent="Inicio" />
+                  <EditableText id="tb-nav-inicio" defaultContent="Inicio" />
                 </a>
                 <a href="#servicios" className="hover:text-blue-300 transition-colors">
-                  <EditableText id="nav-servicios" defaultContent="Servicios" />
+                  <EditableText id="tb-nav-servicios" defaultContent="Servicios" />
                 </a>
                 <a href="#nosotros" className="hover:text-blue-300 transition-colors">
-                  <EditableText id="nav-nosotros" defaultContent="Nosotros" />
+                  <EditableText id="tb-nav-nosotros" defaultContent="Nosotros" />
                 </a>
                 <a href="#contacto" className="hover:text-blue-300 transition-colors">
-                  <EditableText id="nav-contacto" defaultContent="Contacto" />
+                  <EditableText id="tb-nav-contacto" defaultContent="Contacto" />
                 </a>
                 <button className="px-6 py-2 bg-white text-blue-900 rounded-lg font-semibold hover:bg-blue-50 transition-all">
-                  <EditableText id="nav-cta" defaultContent="Solicitar Auditoría" />
+                  <EditableText id="tb-nav-cta" defaultContent="Solicitar Auditoría" />
                 </button>
               </nav>
             </div>
@@ -153,7 +153,7 @@ export function TrustBuilderEditable() {
           <div className="absolute inset-0">
             <div className="absolute inset-0 bg-gradient-to-r from-blue-900 via-blue-900/95 to-blue-900/60 z-10"></div>
             <EditableImage
-              id="hero-bg"
+              id="tb-hero-bg"
               defaultUrl="https://images.unsplash.com/photo-1630487656049-6db93a53a7e9?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxidXNpbmVzcyUyMHRlYW0lMjBvZmZpY2UlMjBtZWV0aW5nfGVufDF8fHx8MTc2NjQwMTY5Mnww&ixlib=rb-4.1.0&q=80&w=1080"
               alt="Equipo profesional"
               className="w-full h-full object-cover opacity-40"
@@ -184,22 +184,22 @@ export function TrustBuilderEditable() {
           <div className="relative container mx-auto px-[16px] lg:py-28 z-20 py-[80px]">
             <div className="max-w-3xl">
               <h1 className="text-5xl lg:text-7xl font-bold mb-6 leading-tight">
-                <EditableText id="hero-title1" defaultContent="Confianza a través de" />
+                <EditableText id="tb-hero-title1" defaultContent="Confianza a través de" />
                 <span className="block text-green-400 mt-2">
-                  <EditableText id="hero-title2" defaultContent="Transparencia Total" />
+                  <EditableText id="tb-hero-title2" defaultContent="Transparencia Total" />
                 </span>
               </h1>
               
               <p className="text-xl lg:text-2xl text-blue-100 mb-10 leading-relaxed max-w-2xl">
-                <EditableText id="hero-subtitle" defaultContent="Servicios de auditoría y consultoría con los más altos estándares internacionales. Protegemos tus intereses con independencia e integridad profesional." />
+                <EditableText id="tb-hero-subtitle" defaultContent="Servicios de auditoría y consultoría con los más altos estándares internacionales. Protegemos tus intereses con independencia e integridad profesional." />
               </p>
 
               <div className="flex flex-col sm:flex-row gap-4 mb-16">
                 <button className="px-10 py-5 bg-green-500 text-white rounded-lg font-bold shadow-2xl hover:bg-green-600 transition-all hover:scale-105 text-lg">
-                  <EditableText id="hero-cta1" defaultContent="SOLICITAR COTIZACIÓN" />
+                  <EditableText id="tb-hero-cta1" defaultContent="SOLICITAR COTIZACIÓN" />
                 </button>
                 <button className="px-10 py-5 border-2 border-white text-white rounded-lg font-bold hover:bg-white/10 transition-all text-lg">
-                  <EditableText id="hero-cta2" defaultContent="Conocer Servicios" />
+                  <EditableText id="tb-hero-cta2" defaultContent="Conocer Servicios" />
                 </button>
               </div>
 
@@ -207,26 +207,26 @@ export function TrustBuilderEditable() {
               <div className="grid grid-cols-3 gap-8 pt-10 border-t-2 border-blue-700/50">
                 <div>
                   <div className="text-5xl lg:text-6xl font-bold text-green-400 mb-2">
-                    <EditableText id="stat1-number" defaultContent="650+" />
+                    <EditableText id="tb-stat1-number" defaultContent="650+" />
                   </div>
                   <div className="text-sm lg:text-base text-blue-200">
-                    <EditableText id="stat1-text" defaultContent="Auditorías Realizadas" />
+                    <EditableText id="tb-stat1-text" defaultContent="Auditorías Realizadas" />
                   </div>
                 </div>
                 <div>
                   <div className="text-5xl lg:text-6xl font-bold text-green-400 mb-2">
-                    <EditableText id="stat2-number" defaultContent="12+" />
+                    <EditableText id="tb-stat2-number" defaultContent="12+" />
                   </div>
                   <div className="text-sm lg:text-base text-blue-200">
-                    <EditableText id="stat2-text" defaultContent="Años de Experiencia" />
+                    <EditableText id="tb-stat2-text" defaultContent="Años de Experiencia" />
                   </div>
                 </div>
                 <div>
                   <div className="text-5xl lg:text-6xl font-bold text-green-400 mb-2">
-                    <EditableText id="stat3-number" defaultContent="100%" />
+                    <EditableText id="tb-stat3-number" defaultContent="100%" />
                   </div>
                   <div className="text-sm lg:text-base text-blue-200">
-                    <EditableText id="stat3-text" defaultContent="Independencia Total" />
+                    <EditableText id="tb-stat3-text" defaultContent="Independencia Total" />
                   </div>
                 </div>
               </div>
@@ -235,15 +235,15 @@ export function TrustBuilderEditable() {
         </section>
       ),
       clients: (
-        <EditableColor id="clients-bg" defaultColor="#ffffff" type="background">
+        <EditableColor id="tb-clients-bg" defaultColor="#ffffff" type="background">
           <section className="py-16 bg-gradient-to-b from-white to-gray-50 border-y border-gray-200">
             <div className="container mx-auto px-4">
               <div className="text-center mb-10">
                 <p className="text-sm text-gray-500 uppercase tracking-wider font-semibold mb-2">
-                  <EditableText id="clients-badge" defaultContent="Confían en Nosotros" />
+                  <EditableText id="tb-clients-badge" defaultContent="Confían en Nosotros" />
                 </p>
                 <h3 className="text-2xl font-bold text-gray-800">
-                  <EditableText id="clients-title" defaultContent="Instituciones y Empresas que Auditamos" />
+                  <EditableText id="tb-clients-title" defaultContent="Instituciones y Empresas que Auditamos" />
                 </h3>
               </div>
 
@@ -265,7 +265,7 @@ export function TrustBuilderEditable() {
                       <div className="text-center">
                         <client.icon className="w-16 h-16 text-blue-600 mx-auto mb-1" />
                         <span className="text-xs font-bold text-gray-600">
-                          <EditableText id={`client-${idx}`} defaultContent={client.name} />
+                          <EditableText id={`tb-client-${idx}`} defaultContent={client.name} />
                         </span>
                       </div>
                     </div>
@@ -281,11 +281,11 @@ export function TrustBuilderEditable() {
                     { icon: Shield, name: 'Ministerio del Interior' },
                     { icon: Award, name: 'Ministerio de Salud' },
                   ].map((client, idx) => (
-                    <div key={`dup-${idx}`} className="flex-shrink-0 w-40 h-24 flex items-center justify-center grayscale hover:grayscale-0 transition-all opacity-60 hover:opacity-100">
+                    <div key={`tb-dup-${idx}`} className="flex-shrink-0 w-40 h-24 flex items-center justify-center grayscale hover:grayscale-0 transition-all opacity-60 hover:opacity-100">
                       <div className="text-center">
                         <client.icon className="w-16 h-16 text-blue-600 mx-auto mb-1" />
                         <span className="text-xs font-bold text-gray-600">
-                          <EditableText id={`client-dup-${idx}`} defaultContent={client.name} />
+                          <EditableText id={`tb-client-dup-${idx}`} defaultContent={client.name} />
                         </span>
                       </div>
                     </div>
@@ -315,7 +315,7 @@ export function TrustBuilderEditable() {
         </EditableColor>
       ),
       experience: (
-        <EditableColor id="experience-bg" defaultColor="#f0f9ff" type="background">
+        <EditableColor id="tb-experience-bg" defaultColor="#f0f9ff" type="background">
           <section className="py-20 bg-gradient-to-br from-cyan-50 via-blue-50 to-cyan-100">
             <div className="container mx-auto px-4">
               <div className="max-w-7xl mx-auto bg-white/40 backdrop-blur-sm rounded-3xl p-12 shadow-xl border border-blue-100">
@@ -323,15 +323,15 @@ export function TrustBuilderEditable() {
                   {/* Left Content */}
                   <div>
                     <div className="inline-block px-4 py-2 bg-white border-2 border-blue-900 rounded-full text-xs font-bold text-blue-900 mb-6">
-                      <EditableText id="experience-badge" defaultContent="ESCRÍBENOS AHORA" />
+                      <EditableText id="tb-experience-badge" defaultContent="ESCRÍBENOS AHORA" />
                     </div>
                     
                     <h2 className="text-4xl lg:text-5xl font-bold text-blue-900 mb-8 leading-tight">
-                      <EditableText id="experience-title" defaultContent="experiencia en varias áreas e industrias" />
+                      <EditableText id="tb-experience-title" defaultContent="experiencia en varias áreas e industrias" />
                     </h2>
                     
                     <p className="text-base text-blue-800 leading-relaxed">
-                      <EditableText id="experience-text" defaultContent="No solo nos adelantamos a tus necesidades fiscales y simplificamos el proceso de creación de SAS, sino que también refinamos tu estrategia tributaria para una optimización máxima. Ofrecemos una suite de servicios personalizados, incluidas alertas proactivas y un calendario fiscal diseñado a medida, garantizando que tu negocio no solo cumpla, sino que tengas la información necesaria para tomar decisiones financieras." />
+                      <EditableText id="tb-experience-text" defaultContent="No solo nos adelantamos a tus necesidades fiscales y simplificamos el proceso de creación de SAS, sino que también refinamos tu estrategia tributaria para una optimización máxima. Ofrecemos una suite de servicios personalizados, incluidas alertas proactivas y un calendario fiscal diseñado a medida, garantizando que tu negocio no solo cumpla, sino que tengas la información necesaria para tomar decisiones financieras." />
                     </p>
                   </div>
 
@@ -352,7 +352,7 @@ export function TrustBuilderEditable() {
                       ].map((item, idx) => (
                         <div key={idx} className="flex items-center gap-4 text-2xl lg:text-3xl font-bold text-blue-700/40">
                           <span>
-                            <EditableText id={`industry-${idx}`} defaultContent={item.text} />
+                            <EditableText id={`tb-industry-${idx}`} defaultContent={item.text} />
                           </span>
                           {item.emoji && <span className="text-3xl">{item.emoji}</span>}
                         </div>
@@ -366,9 +366,9 @@ export function TrustBuilderEditable() {
                         { text: 'Exportación', emoji: '' },
                         { text: 'Comercial', emoji: '🏪' },
                       ].map((item, idx) => (
-                        <div key={`dup-${idx}`} className="flex items-center gap-4 text-2xl lg:text-3xl font-bold text-blue-700/40">
+                        <div key={`tb-dup-${idx}`} className="flex items-center gap-4 text-2xl lg:text-3xl font-bold text-blue-700/40">
                           <span>
-                            <EditableText id={`industry-dup-${idx}`} defaultContent={item.text} />
+                            <EditableText id={`tb-industry-dup-${idx}`} defaultContent={item.text} />
                           </span>
                           {item.emoji && <span className="text-3xl">{item.emoji}</span>}
                         </div>
@@ -403,15 +403,15 @@ export function TrustBuilderEditable() {
         </EditableColor>
       ),
       services: (
-        <EditableColor id="services-bg" defaultColor="#ffffff" type="background">
+        <EditableColor id="tb-services-bg" defaultColor="#ffffff" type="background">
           <section id="servicios" className="py-20">
             <div className="container mx-auto px-4">
               <div className="text-center mb-16">
                 <h2 className="text-4xl lg:text-5xl font-bold text-blue-900 mb-4">
-                  <EditableText id="services-title" defaultContent="Nuestros Servicios" />
+                  <EditableText id="tb-services-title" defaultContent="Nuestros Servicios" />
                 </h2>
                 <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-                  <EditableText id="services-subtitle" defaultContent="Ofrecemos un portafolio completo de servicios de auditoría y consultoría adaptados a las necesidades de tu organización" />
+                  <EditableText id="tb-services-subtitle" defaultContent="Ofrecemos un portafolio completo de servicios de auditoría y consultoría adaptados a las necesidades de tu organización" />
                 </p>
               </div>
 
@@ -428,17 +428,17 @@ export function TrustBuilderEditable() {
                         <Icon className="w-8 h-8 text-white" />
                       </div>
                       <h3 className="text-xl font-bold text-blue-900 mb-3">
-                        <EditableText id={`service-${idx}-title`} defaultContent={service.title} />
+                        <EditableText id={`tb-service-${idx}-title`} defaultContent={service.title} />
                       </h3>
                       <p className="text-gray-600 mb-4">
-                        <EditableText id={`service-${idx}-desc`} defaultContent={service.description} />
+                        <EditableText id={`tb-service-${idx}-desc`} defaultContent={service.description} />
                       </p>
                       <ul className="space-y-2">
                         {service.features.map((feature, i) => (
                           <li key={i} className="flex items-center gap-2 text-sm text-gray-700">
                             <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
                             <span>
-                              <EditableText id={`service-${idx}-feature-${i}`} defaultContent={feature} />
+                              <EditableText id={`tb-service-${idx}-feature-${i}`} defaultContent={feature} />
                             </span>
                           </li>
                         ))}
@@ -452,22 +452,22 @@ export function TrustBuilderEditable() {
         </EditableColor>
       ),
       cta: (
-        <EditableColor id="cta-bg" defaultColor="#1e3a8a" type="background">
+        <EditableColor id="tb-cta-bg" defaultColor="#1e3a8a" type="background">
           <section className="py-20 bg-gradient-to-r from-blue-900 to-blue-800 text-white">
             <div className="container mx-auto px-4">
               <div className="max-w-4xl mx-auto text-center">
                 <h2 className="text-4xl lg:text-5xl font-bold mb-6">
-                  <EditableText id="cta-title" defaultContent="¿Listo para una Auditoría Profesional?" />
+                  <EditableText id="tb-cta-title" defaultContent="¿Listo para una Auditoría Profesional?" />
                 </h2>
                 <p className="text-xl text-blue-100 mb-10">
-                  <EditableText id="cta-subtitle" defaultContent="Contáctanos hoy y descubre cómo podemos ayudarte a fortalecer la confianza en tu organización" />
+                  <EditableText id="tb-cta-subtitle" defaultContent="Contáctanos hoy y descubre cómo podemos ayudarte a fortalecer la confianza en tu organización" />
                 </p>
                 <div className="flex flex-col sm:flex-row gap-4 justify-center">
                   <button className="px-10 py-5 bg-green-500 text-white rounded-lg font-bold shadow-2xl hover:bg-green-600 transition-all hover:scale-105 text-lg">
-                    <EditableText id="cta-button1" defaultContent="Solicitar Cotización" />
+                    <EditableText id="tb-cta-button1" defaultContent="Solicitar Cotización" />
                   </button>
                   <button className="px-10 py-5 border-2 border-white text-white rounded-lg font-bold hover:bg-white/10 transition-all text-lg">
-                    <EditableText id="cta-button2" defaultContent="Hablar con un Experto" />
+                    <EditableText id="tb-cta-button2" defaultContent="Hablar con un Experto" />
                   </button>
                 </div>
               </div>
@@ -476,15 +476,15 @@ export function TrustBuilderEditable() {
         </EditableColor>
       ),
       contact: (
-        <EditableColor id="contact-bg" defaultColor="#f9fafb" type="background">
+        <EditableColor id="tb-contact-bg" defaultColor="#f9fafb" type="background">
           <section id="contacto" className="py-20 bg-gray-50">
             <div className="container mx-auto px-4">
               <div className="text-center mb-12">
                 <h2 className="text-4xl font-bold text-blue-900 mb-4">
-                  <EditableText id="contact-title" defaultContent="Contáctanos" />
+                  <EditableText id="tb-contact-title" defaultContent="Contáctanos" />
                 </h2>
                 <p className="text-xl text-gray-600">
-                  <EditableText id="contact-subtitle" defaultContent="Estamos aquí para responder todas tus preguntas" />
+                  <EditableText id="tb-contact-subtitle" defaultContent="Estamos aquí para responder todas tus preguntas" />
                 </p>
               </div>
 
@@ -498,13 +498,13 @@ export function TrustBuilderEditable() {
                     </div>
                     <div>
                       <h4 className="font-bold text-gray-900 mb-2">
-                        <EditableText id="contact-phone-title" defaultContent="Teléfono" />
+                        <EditableText id="tb-contact-phone-title" defaultContent="Teléfono" />
                       </h4>
                       <p className="text-gray-600 text-sm">
-                        <EditableText id="contact-phone1" defaultContent="+593 2 555 8888" />
+                        <EditableText id="tb-contact-phone1" defaultContent="+593 2 555 8888" />
                       </p>
                       <p className="text-gray-600 text-sm">
-                        <EditableText id="contact-phone2" defaultContent="+593 99 777 6666" />
+                        <EditableText id="tb-contact-phone2" defaultContent="+593 99 777 6666" />
                       </p>
                     </div>
                   </div>
@@ -516,13 +516,13 @@ export function TrustBuilderEditable() {
                     </div>
                     <div>
                       <h4 className="font-bold text-gray-900 mb-2">
-                        <EditableText id="contact-email-title" defaultContent="Email" />
+                        <EditableText id="tb-contact-email-title" defaultContent="Email" />
                       </h4>
                       <p className="text-gray-600 text-sm">
-                        <EditableText id="contact-email1" defaultContent="info@trustbuilder.ec" />
+                        <EditableText id="tb-contact-email1" defaultContent="info@trustbuilder.ec" />
                       </p>
                       <p className="text-gray-600 text-sm">
-                        <EditableText id="contact-email2" defaultContent="contacto@trustbuilder.ec" />
+                        <EditableText id="tb-contact-email2" defaultContent="contacto@trustbuilder.ec" />
                       </p>
                     </div>
                   </div>
@@ -534,13 +534,13 @@ export function TrustBuilderEditable() {
                     </div>
                     <div>
                       <h4 className="font-bold text-gray-900 mb-2">
-                        <EditableText id="contact-address-title" defaultContent="Dirección" />
+                        <EditableText id="tb-contact-address-title" defaultContent="Dirección" />
                       </h4>
                       <p className="text-gray-600 text-sm">
-                        <EditableText id="contact-address1" defaultContent="Av. República 123" />
+                        <EditableText id="tb-contact-address1" defaultContent="Av. República 123" />
                       </p>
                       <p className="text-gray-600 text-sm">
-                        <EditableText id="contact-address2" defaultContent="Quito, Ecuador" />
+                        <EditableText id="tb-contact-address2" defaultContent="Quito, Ecuador" />
                       </p>
                     </div>
                   </div>
@@ -548,7 +548,7 @@ export function TrustBuilderEditable() {
                   {/* Redes Sociales */}
                   <div className="p-6 bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl border-2 border-blue-200">
                     <h4 className="font-bold text-gray-900 mb-4">
-                      <EditableText id="contact-social-title" defaultContent="Síguenos en:" />
+                      <EditableText id="tb-contact-social-title" defaultContent="Síguenos en:" />
                     </h4>
                     <div className="flex items-center gap-4 flex-wrap">
                       {/* Facebook */}
@@ -573,7 +573,7 @@ export function TrustBuilderEditable() {
                         aria-label="Instagram"
                       >
                         <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
-                          <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
+                          <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
                         </svg>
                       </a>
 
@@ -599,7 +599,7 @@ export function TrustBuilderEditable() {
                         aria-label="Twitter/X"
                       >
                         <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
-                          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
                         </svg>
                       </a>
 
@@ -638,53 +638,53 @@ export function TrustBuilderEditable() {
         </EditableColor>
       ),
       footer: (
-        <EditableColor id="footer-bg" defaultColor="#1e3a8a" type="background">
+        <EditableColor id="tb-footer-bg" defaultColor="#1e3a8a" type="background">
           <footer className="bg-gradient-to-r from-blue-900 to-blue-800 text-white py-12">
             <div className="container mx-auto px-4">
               <div className="grid md:grid-cols-4 gap-8 mb-8">
                 <div>
                   <h3 className="font-bold mb-4">
-                    <EditableText id="footer-col1-title" defaultContent="Servicios" />
+                    <EditableText id="tb-footer-col1-title" defaultContent="Servicios" />
                   </h3>
                   <ul className="space-y-2 text-sm text-blue-200">
-                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="footer-service1" defaultContent="Auditoría Financiera" /></a></li>
-                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="footer-service2" defaultContent="Auditoría Interna" /></a></li>
-                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="footer-service3" defaultContent="Compliance" /></a></li>
+                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="tb-footer-service1" defaultContent="Auditoría Financiera" /></a></li>
+                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="tb-footer-service2" defaultContent="Auditoría Interna" /></a></li>
+                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="tb-footer-service3" defaultContent="Compliance" /></a></li>
                   </ul>
                 </div>
                 <div>
                   <h3 className="font-bold mb-4">
-                    <EditableText id="footer-col2-title" defaultContent="Empresa" />
+                    <EditableText id="tb-footer-col2-title" defaultContent="Empresa" />
                   </h3>
                   <ul className="space-y-2 text-sm text-blue-200">
-                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="footer-company1" defaultContent="Nosotros" /></a></li>
-                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="footer-company2" defaultContent="Equipo" /></a></li>
-                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="footer-company3" defaultContent="Certificaciones" /></a></li>
+                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="tb-footer-company1" defaultContent="Nosotros" /></a></li>
+                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="tb-footer-company2" defaultContent="Equipo" /></a></li>
+                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="tb-footer-company3" defaultContent="Certificaciones" /></a></li>
                   </ul>
                 </div>
                 <div>
                   <h3 className="font-bold mb-4">
-                    <EditableText id="footer-col3-title" defaultContent="Legal" />
+                    <EditableText id="tb-footer-col3-title" defaultContent="Legal" />
                   </h3>
                   <ul className="space-y-2 text-sm text-blue-200">
-                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="footer-legal1" defaultContent="Privacidad" /></a></li>
-                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="footer-legal2" defaultContent="Términos" /></a></li>
-                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="footer-legal3" defaultContent="Ética" /></a></li>
+                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="tb-footer-legal1" defaultContent="Privacidad" /></a></li>
+                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="tb-footer-legal2" defaultContent="Términos" /></a></li>
+                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="tb-footer-legal3" defaultContent="Ética" /></a></li>
                   </ul>
                 </div>
                 <div>
                   <h3 className="font-bold mb-4">
-                    <EditableText id="footer-col4-title" defaultContent="Contacto" />
+                    <EditableText id="tb-footer-col4-title" defaultContent="Contacto" />
                   </h3>
                   <ul className="space-y-2 text-sm text-blue-200">
-                    <li><EditableText id="footer-contact-phone" defaultContent="+593 2 555 8888" /></li>
-                    <li><EditableText id="footer-contact-email" defaultContent="info@trustbuilder.ec" /></li>
-                    <li><EditableText id="footer-contact-location" defaultContent="Quito, Ecuador" /></li>
+                    <li><EditableText id="tb-footer-contact-phone" defaultContent="+593 2 555 8888" /></li>
+                    <li><EditableText id="tb-footer-contact-email" defaultContent="info@trustbuilder.ec" /></li>
+                    <li><EditableText id="tb-footer-contact-location" defaultContent="Quito, Ecuador" /></li>
                   </ul>
                 </div>
               </div>
               <div className="border-t border-blue-700 pt-8 text-center text-sm text-blue-200">
-                <p><EditableText id="footer-copyright" defaultContent="© 2024 Trust Builder. Todos los derechos reservados." /></p>
+                <p><EditableText id="tb-footer-copyright" defaultContent="© 2024 Trust Builder. Todos los derechos reservados." /></p>
               </div>
             </div>
           </footer>

@@ -281,10 +281,11 @@ export function EditableButton({
   const dynamicStyle = {
     backgroundColor: currentColor,
     borderRadius: currentBorderRadius,
+    borderColor: currentColor, // Sincronizar el color del borde con el fondo
   };
 
   return (
-    <div className="relative inline-block group">
+    <div className="relative group w-full">
       {/* Botón editable */}
       <button 
         ref={buttonRef}

@@ -38,6 +38,11 @@ interface EditableColorProps {
   isIcon?: boolean;
   currentIcon?: string;
   onIconChange?: (iconName: string) => void;
+  // 🆕 Prop para color de fondo adicional (para iconos)
+  backgroundColor?: string;
+  // 🆕 Props para edición de enlaces/redirección
+  isButton?: boolean;
+  buttonId?: string;
 }
 
 const COLOR_PRESETS = [
@@ -74,12 +79,19 @@ export function EditableColor({
   // 🆕 Props para edición de iconos
   isIcon = false,
   currentIcon = '',
-  onIconChange = () => {}
+  onIconChange = () => {},
+  // 🆕 Prop para color de fondo adicional (para iconos)
+  backgroundColor = '#fff',
+  // 🆕 Props para edición de enlaces/redirección
+  isButton = false,
+  buttonId = ''
 }: EditableColorProps) {
-  const { editMode, getColor, updateColor } = useTemplateEditor();
+  const { editMode, getColor, updateColor, getButtonAction, updateButtonAction } = useTemplateEditor();
   const [isEditing, setIsEditing] = useState(false);
   const [tempColor, setTempColor] = useState<string>('');
   const [customInput, setCustomInput] = useState<string>('');
+  const [tempBgColor, setTempBgColor] = useState<string>(''); // 🆕 Color de fondo temporal
+  const [customBgInput, setCustomBgInput] = useState<string>(''); // 🆕 Input de fondo personalizado
   const [openUpward, setOpenUpward] = useState(false);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [isPositioned, setIsPositioned] = useState(false); // Nuevo estado
@@ -87,10 +99,20 @@ export function EditableColor({
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [iconSearchTerm, setIconSearchTerm] = useState(''); // 🆕 Búsqueda de iconos
   const [selectedCategory, setSelectedCategory] = useState('all'); // 🆕 Categoría seleccionada
+  
+  // 🆕 Estados para edición de enlaces
+  const [linkType, setLinkType] = useState<'redirect' | 'phone' | 'whatsapp'>('redirect');
+  const [redirectUrl, setRedirectUrl] = useState<string>('');
+  const [phoneNumber, setPhoneNumber] = useState<string>('');
+  const [whatsappNumber, setWhatsappNumber] = useState<string>('');
+  const [whatsappMessage, setWhatsappMessage] = useState<string>('');
+  
   const panelRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const currentColor = getColor(id, defaultColor);
+  const currentBgColor = getColor(`${id}-bg`, backgroundColor); // 🆕 Color de fondo actual
+  const currentButtonAction = isButton && buttonId ? getButtonAction(buttonId) : undefined; // 🆕 Acción del botón actual
 
   // 🆕 Organización de iconos por categorías
   const iconCategories = {
@@ -276,7 +298,18 @@ export function EditableColor({
     if (isEditing) {
       setTempColor(currentColor);
       setCustomInput(currentColor);
+      setTempBgColor(currentBgColor); // 🆕 Inicializar color de fondo temporal
+      setCustomBgInput(currentBgColor); // 🆕 Inicializar input de fondo
       setIsPositioned(false); // Reset al abrir
+      
+      // 🆕 Inicializar valores de enlace si es botón
+      if (isButton && buttonId && currentButtonAction) {
+        setLinkType(currentButtonAction.type);
+        setRedirectUrl(currentButtonAction.redirectUrl || '');
+        setPhoneNumber(currentButtonAction.phoneNumber || '');
+        setWhatsappNumber(currentButtonAction.whatsappNumber || '');
+        setWhatsappMessage(currentButtonAction.whatsappMessage || '');
+      }
       
       // Calcular posición inicial del panel
       if (containerRef.current) {
@@ -317,7 +350,7 @@ export function EditableColor({
         setTimeout(() => setIsPositioned(true), 0);
       }
     }
-  }, [isEditing, currentColor]);
+  }, [isEditing, currentColor, currentButtonAction]);
 
   // Cerrar panel al hacer clic fuera
   useEffect(() => {
@@ -353,6 +386,19 @@ export function EditableColor({
     if (tempColor) {
       updateColor(id, tempColor);
     }
+    if (tempBgColor) {
+      updateColor(`${id}-bg`, tempBgColor);
+    }
+    if (isButton && buttonId) {
+      const action = {
+        type: linkType,
+        redirectUrl: linkType === 'redirect' && redirectUrl.trim() !== '' ? redirectUrl : undefined,
+        phoneNumber: linkType === 'phone' && phoneNumber.trim() !== '' ? phoneNumber : undefined,
+        whatsappNumber: linkType === 'whatsapp' && whatsappNumber.trim() !== '' ? whatsappNumber : undefined,
+        whatsappMessage: linkType === 'whatsapp' && whatsappMessage.trim() !== '' ? whatsappMessage : undefined,
+      };
+      updateButtonAction(buttonId, action);
+    }
     setIsEditing(false);
   };
 
@@ -360,11 +406,23 @@ export function EditableColor({
     setIsEditing(false);
     setTempColor('');
     setCustomInput('');
+    setTempBgColor('');
+    setCustomBgInput('');
+    setLinkType('redirect');
+    setRedirectUrl('');
+    setPhoneNumber('');
+    setWhatsappNumber('');
+    setWhatsappMessage('');
   };
 
   const handlePresetClick = (color: string) => {
     setTempColor(color);
     setCustomInput(color);
+  };
+
+  const handleBgPresetClick = (color: string) => { // 🆕 Handler para color de fondo
+    setTempBgColor(color);
+    setCustomBgInput(color);
   };
 
   const handleCustomInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -374,6 +432,16 @@ export function EditableColor({
     // Validar si es un color válido
     if (isValidColor(value)) {
       setTempColor(value);
+    }
+  };
+
+  const handleCustomBgInputChange = (e: React.ChangeEvent<HTMLInputElement>) => { // 🆕 Handler para input de fondo
+    const value = e.target.value;
+    setCustomBgInput(value);
+    
+    // Validar si es un color válido
+    if (isValidColor(value)) {
+      setTempBgColor(value);
     }
   };
 
@@ -440,7 +508,11 @@ export function EditableColor({
 
   // Aplicar estilos dinámicos
   const dynamicStyle = type === 'background' 
-    ? { backgroundColor: currentColor }
+    ? { 
+        backgroundColor: currentColor,
+        // Solo aplicar borderColor si el color NO es transparent
+        ...(currentColor !== 'transparent' ? { borderColor: currentColor } : {})
+      }
     : { color: currentColor };
 
   if (!editMode) {
@@ -461,19 +533,22 @@ export function EditableColor({
       >
         {children}
       </div>
-
-      {/* Indicador de edición */}
-      {editMode && !isEditing && (
-        <div className="absolute -top-2 -right-2 opacity-0 group-hover:opacity-100 transition-opacity z-10">
-          <button
-            onClick={handleStartEdit}
-            className="w-6 h-6 bg-purple-500 text-white rounded-full flex items-center justify-center shadow-lg hover:bg-purple-600 transition-colors"
-            title="Cambiar color"
-          >
-            <Palette size={12} />
-          </button>
+      
+      {/* Icono de edición de color - visible en hover - AHORA CON CLICKS HABILITADOS */}
+      <button 
+        className="absolute -top-2 -right-2 opacity-0 group-hover:opacity-100 transition-opacity z-10"
+        onClick={(e) => {
+          e.stopPropagation();
+          handleStartEdit(e as any);
+        }}
+        type="button"
+      >
+        <div className="bg-purple-500 text-white p-1.5 rounded-full shadow-lg hover:bg-purple-600 transition-colors">
+          <Palette size={14} />
         </div>
-      )}
+      </button>
+
+     
 
       {/* Panel de edición */}
       {isEditing && (
@@ -624,6 +699,103 @@ export function EditableColor({
                         </div>
                       )}
                     </div>
+                  </div>
+                )}
+
+                {/* 🆕 Editor de enlaces/redirección - Solo se muestra si isButton es true */}
+                {isButton && (
+                  <div className="border-t border-gray-200 pt-4">
+                    <label className="text-xs font-medium text-gray-700 block mb-3">
+                      Configurar Enlace
+                    </label>
+                    
+                    {/* Pestañas de tipos de enlace */}
+                    <div className="mb-3 flex flex-wrap gap-1">
+                      <button
+                        onClick={() => setLinkType('redirect')}
+                        className={`px-2 py-1 text-xs rounded transition-colors ${
+                          linkType === 'redirect'
+                            ? 'bg-purple-500 text-white'
+                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                        }`}
+                      >
+                        Redirección
+                      </button>
+                      <button
+                        onClick={() => setLinkType('phone')}
+                        className={`px-2 py-1 text-xs rounded transition-colors ${
+                          linkType === 'phone'
+                            ? 'bg-purple-500 text-white'
+                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                        }`}
+                      >
+                        Llamada
+                      </button>
+                      <button
+                        onClick={() => setLinkType('whatsapp')}
+                        className={`px-2 py-1 text-xs rounded transition-colors ${
+                          linkType === 'whatsapp'
+                            ? 'bg-purple-500 text-white'
+                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                        }`}
+                      >
+                        WhatsApp
+                      </button>
+                    </div>
+                    
+                    {/* Campos de entrada según el tipo de enlace */}
+                    {linkType === 'redirect' && (
+                      <div>
+                        <label className="text-xs font-medium text-gray-700 block mb-1">
+                          URL de Redirección
+                        </label>
+                        <input
+                          type="text"
+                          value={redirectUrl}
+                          onChange={(e) => setRedirectUrl(e.target.value)}
+                          placeholder="https://ejemplo.com"
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        />
+                      </div>
+                    )}
+                    {linkType === 'phone' && (
+                      <div>
+                        <label className="text-xs font-medium text-gray-700 block mb-1">
+                          Número de Teléfono
+                        </label>
+                        <input
+                          type="tel"
+                          value={phoneNumber}
+                          onChange={(e) => setPhoneNumber(e.target.value)}
+                          placeholder="+52 123 456 7890"
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        />
+                      </div>
+                    )}
+                    {linkType === 'whatsapp' && (
+                      <div>
+                        <label className="text-xs font-medium text-gray-700 block mb-1">
+                          Número de WhatsApp
+                        </label>
+                        <input
+                          type="tel"
+                          value={whatsappNumber}
+                          onChange={(e) => setWhatsappNumber(e.target.value)}
+                          placeholder="+52 123 456 7890"
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        />
+                        <label className="text-xs font-medium text-gray-700 block mb-1 mt-2">
+                          Mensaje de WhatsApp
+                        </label>
+                        <input
+                          type="text"
+                          value={whatsappMessage}
+                          onChange={(e) => setWhatsappMessage(e.target.value)}
+                          placeholder="¡Hola! ¿Cómo estás?"
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        />
+                      </div>
+                    )}
                   </div>
                 )}
 

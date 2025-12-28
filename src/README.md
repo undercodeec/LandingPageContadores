@@ -43,9 +43,9 @@ Este proyecto usa una arquitectura **Frontend + Backend separados** para máxima
 
 ## 💰 Planes de Precios
 
-1. **Plantillas Automáticas**: $150 USD
-2. **Personalizadas**: $500-1500 USD
-3. **Diseño Custom**: $2000-5000 USD
+1. **Plantillas Automáticas**: $180 USD
+2. **Email Corporativo**: $39/año
+3. **Paquete Completo**: $200 USD
 
 ---
 
@@ -253,7 +253,7 @@ Reiniciar conversación
 
 ### Probar Registro
 
-1. Asegúrate que el backend está corriendo (`cd server && npm run dev`)
+1. Asegúrate que el backend esté corriendo (`cd server && npm run dev`)
 2. Ve a `/register`
 3. Completa el formulario
 4. Deberías ser redirigido al dashboard automáticamente

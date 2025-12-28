@@ -28,7 +28,7 @@ export function CorporateEliteEditable() {
   // Cargar el orden guardado desde el contexto al montar el componente
   useEffect(() => {
     if (changes.sectionOrder.length > 0) {
-      console.log('📋 Cargando orden guardado de secciones:', changes.sectionOrder);
+      console.log(' Cargando orden guardado de secciones:', changes.sectionOrder);
       setSectionOrder(changes.sectionOrder as SectionKey[]);
     }
   }, []);
@@ -180,89 +180,86 @@ export function CorporateEliteEditable() {
   const renderSection = (sectionId: SectionKey, index: number) => {
     const sectionComponents: Record<SectionKey, JSX.Element> = {
       header: (
-        <EditableColor id="header-bg" defaultColor="#ffffff" type="background">
-          <header className={`border-b border-gray-200 sticky z-50 shadow-sm ${editMode ? 'top-0 mb-16' : 'top-0'}`}>
-            <div className="container mx-auto px-4 py-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="w-50 h-20 bg-[rgba(255,255,255,0)] rounded-lg flex items-center justify-center p-2">
-                    <EditableImage
-                      id="logo"
+        <EditableColor id="ce-header-bg" defaultColor="#ffffff" type="background">
+          <header className="sticky top-0 z-50 shadow-sm">
+            <div className="container mx-auto px-4 md:px-6">
+              <div className="flex items-center justify-between h-16 md:h-20">
+                <div className="flex items-center gap-4">
+                  <EditableImage
+                      id="ce-logo"
                       defaultUrl={logoSri}
                       alt="Logo"
-                      className="w-full h-full object-contain"
-                      allowResize={true}
-                      maxWidth={300}
+                      className="h-12 w-12 md:h-16 md:w-16 rounded object-cover"
+                      maxWidth={200}
                       maxHeight={200}
-                    />
-                  </div>
+                  />
                 </div>
-                <nav className="hidden md:flex items-center gap-6">
-                  <a href="#inicio" className="text-gray-600 hover:text-pink-600 transition-colors">
-                    <EditableText id="nav-inicio" defaultContent="Inicio" />
+                <nav className="hidden md:flex gap-6 lg:gap-10 items-center">
+                  <a href="#inicio" className="hover:text-pink-600 transition-colors">
+                    <EditableText id="ce-nav-inicio" defaultContent="Inicio" />
                   </a>
-                  <a href="#servicios" className="text-gray-600 hover:text-pink-600 transition-colors">
-                    <EditableText id="nav-servicios" defaultContent="Servicios" />
+                  <a href="#servicios" className="hover:text-pink-600 transition-colors">
+                    <EditableText id="ce-nav-servicios" defaultContent="Servicios" />
                   </a>
-                  <a href="#nosotros" className="text-gray-600 hover:text-pink-600 transition-colors">
-                    <EditableText id="nav-nosotros" defaultContent="Nosotros" />
+                  <a href="#nosotros" className="hover:text-pink-600 transition-colors">
+                    <EditableText id="ce-nav-nosotros" defaultContent="Nosotros" />
                   </a>
-                  <a href="#contacto" className="px-6 py-2 text-gray-900 rounded-full hover:bg-gray-100 transition-all">
-                    <EditableText id="nav-contacto" defaultContent="Contacto" />
+                  <a href="#contacto" className="hover:text-pink-600 transition-colors">
+                    <EditableText id="ce-nav-contacto" defaultContent="Contacto" />
                   </a>
-                  <a href="tel:+593999999999" className="flex items-center gap-2 px-6 py-2 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-full hover:from-green-600 hover:to-green-700 transition-all">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                    </svg>
-                    <EditableText id="nav-llamar" defaultContent="Llamar" />
+                  <a href="#contacto">
+                    <button className="px-4 py-2 bg-pink-600 text-white rounded-lg hover:bg-pink-700 transition-colors">
+                      <EditableText id="ce-nav-llamar" defaultContent="Llamar" />
+                    </button>
                   </a>
                 </nav>
-                <button
-                  className="md:hidden"
-                  onClick={() => setIsMenuOpen(!isMenuOpen)}
+
+                {/* Mobile menu button */}
+                <button 
+                  onClick={() => setIsMenuOpen(!isMenuOpen)} 
+                  className="md:hidden p-2"
+                  aria-label="Toggle menu"
                 >
                   <svg
-                    className="h-6 w-6"
+                    className="w-6 h-6"
                     fill="none"
-                    stroke="currentColor"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
                     viewBox="0 0 24 24"
-                    xmlns="http://www.w3.org/2000/svg"
+                    stroke="currentColor"
                   >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                      d="M4 6h16M4 12h16M4 18h16"
-                    />
+                    {isMenuOpen ? (
+                      <path d="M6 18L18 6M6 6l12 12" />
+                    ) : (
+                      <path d="M4 6h16M4 12h16M4 18h16" />
+                    )}
                   </svg>
                 </button>
               </div>
-            </div>
-            <div
-              className={`md:hidden ${
-                isMenuOpen ? 'block' : 'hidden'
-              }`}
-            >
-              <nav className="flex flex-col items-center gap-6 py-4">
-                <a href="#inicio" className="text-gray-600 hover:text-pink-600 transition-colors">
-                  <EditableText id="nav-mobile-inicio" defaultContent="Inicio" />
-                </a>
-                <a href="#servicios" className="text-gray-600 hover:text-pink-600 transition-colors">
-                  <EditableText id="nav-mobile-servicios" defaultContent="Servicios" />
-                </a>
-                <a href="#nosotros" className="text-gray-600 hover:text-pink-600 transition-colors">
-                  <EditableText id="nav-mobile-nosotros" defaultContent="Nosotros" />
-                </a>
-                <a href="tel:+593999999999" className="flex items-center gap-2 px-6 py-2 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-full hover:from-green-600 hover:to-green-700 transition-all">
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                  </svg>
-                  <EditableText id="nav-mobile-llamar" defaultContent="Llamar" />
-                </a>
-                <a href="#contacto" className="px-6 py-2 bg-gradient-to-r from-pink-500 to-pink-600 text-white rounded-full hover:from-pink-600 hover:to-pink-700 transition-all">
-                  <EditableText id="nav-mobile-contacto" defaultContent="Contacto" />
-                </a>
-              </nav>
+
+              {/* Mobile menu */}
+              {isMenuOpen && (
+                <nav className="md:hidden py-4 border-t space-y-3">
+                  <a href="#inicio" className="block py-2 hover:text-pink-600 transition-colors">
+                    <EditableText id="ce-nav-mobile-inicio" defaultContent="Inicio" />
+                  </a>
+                  <a href="#servicios" className="block py-2 hover:text-pink-600 transition-colors">
+                    <EditableText id="ce-nav-mobile-servicios" defaultContent="Servicios" />
+                  </a>
+                  <a href="#nosotros" className="block py-2 hover:text-pink-600 transition-colors">
+                    <EditableText id="ce-nav-mobile-nosotros" defaultContent="Nosotros" />
+                  </a>
+                  <a href="#contacto" className="block py-2">
+                    <button className="w-full px-4 py-2 bg-pink-600 text-white rounded-lg hover:bg-pink-700 transition-colors">
+                      <EditableText id="ce-nav-mobile-llamar" defaultContent="Llamar" />
+                    </button>
+                  </a>
+                  <a href="#contacto" className="block py-2 hover:text-pink-600 transition-colors">
+                    <EditableText id="ce-nav-mobile-contacto" defaultContent="Contacto" />
+                  </a>
+                </nav>
+              )}
             </div>
           </header>
         </EditableColor>
@@ -288,13 +285,13 @@ export function CorporateEliteEditable() {
             <div className="grid md:grid-cols-2 gap-8 items-center">
               <div>
                 <h1 className="text-4xl md:text-5xl text-white mb-4">
-                  <EditableText id="hero-title" defaultContent="Solicita un contador para tu " />
+                  <EditableText id="ce-hero-title" defaultContent="Solicita un contador para tu " />
                   <span className="text-pink-400">
-                    <EditableText id="hero-title-accent" defaultContent="S.A.S." />
+                    <EditableText id="ce-hero-title-accent" defaultContent="S.A.S." />
                   </span>
                 </h1>
                 <p className="text-lg text-gray-100 mb-6">
-                  <EditableText id="hero-subtitle" defaultContent="Conectamos empresas con contadores públicos certificados. Asesoría profesional, transparente y confiable." />
+                  <EditableText id="ce-hero-subtitle" defaultContent="Conectamos empresas con contadores públicos certificados. Asesoría profesional, transparente y confiable." />
                 </p>
                 <div className="flex items-center gap-4 mb-6">
                   <div className="flex items-center gap-2">
@@ -302,7 +299,7 @@ export function CorporateEliteEditable() {
                       <Shield className="w-6 h-6 text-pink-600" />
                     </div>
                     <span className="text-sm text-white">
-                      <EditableText id="hero-badge1" defaultContent="+500 Empresas" />
+                      <EditableText id="ce-hero-badge1" defaultContent="+500 Empresas" />
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
@@ -310,7 +307,7 @@ export function CorporateEliteEditable() {
                       <Users className="w-6 h-6 text-pink-600" />
                     </div>
                     <span className="text-sm text-white">
-                      <EditableText id="hero-badge2" defaultContent="Expertos Certificados" />
+                      <EditableText id="ce-hero-badge2" defaultContent="Expertos Certificados" />
                     </span>
                   </div>
                 </div>
@@ -319,19 +316,19 @@ export function CorporateEliteEditable() {
                   <div className="flex items-center gap-2 px-3 py-2 bg-white/90 rounded-lg shadow-sm backdrop-blur-sm">
                     <CheckCircle className="w-5 h-5 text-green-500" />
                     <span className="text-xs text-gray-600">
-                      <EditableText id="hero-trust1" defaultContent="Certificados" />
+                      <EditableText id="ce-hero-trust1" defaultContent="Certificados" />
                     </span>
                   </div>
                   <div className="flex items-center gap-2 px-3 py-2 bg-white/90 rounded-lg shadow-sm backdrop-blur-sm">
                     <CheckCircle className="w-5 h-5 text-green-500" />
                     <span className="text-xs text-gray-600">
-                      <EditableText id="hero-trust2" defaultContent="Seguros" />
+                      <EditableText id="ce-hero-trust2" defaultContent="Seguros" />
                     </span>
                   </div>
                   <div className="flex items-center gap-2 px-3 py-2 bg-white/90 rounded-lg shadow-sm backdrop-blur-sm">
                     <CheckCircle className="w-5 h-5 text-green-500" />
                     <span className="text-xs text-gray-600">
-                      <EditableText id="hero-trust3" defaultContent="Confiables" />
+                      <EditableText id="ce-hero-trust3" defaultContent="Confiables" />
                     </span>
                   </div>
                 </div>
@@ -344,18 +341,18 @@ export function CorporateEliteEditable() {
         </section>
       ),
       services: (
-        <EditableColor id="services-bg" defaultColor="#ffffff" type="background">
+        <EditableColor id="ce-services-bg" defaultColor="#ffffff" type="background">
           <section id="servicios" className="py-16">
             <div className="container mx-auto px-4">
               <div className="text-center mb-8">
                 <div className="inline-block px-4 py-2 bg-pink-100 text-pink-600 rounded-full text-sm mb-4">
-                  <EditableText id="services-badge" defaultContent="Servicios más solicitados" />
+                  <EditableText id="ce-services-badge" defaultContent="Servicios más solicitados" />
                 </div>
                 <h2 className="text-3xl md:text-4xl text-gray-900 mb-4">
-                  <EditableText id="services-title" defaultContent="Planes contables adaptados para tu empresa" />
+                  <EditableText id="ce-services-title" defaultContent="Planes contables adaptados para tu empresa" />
                 </h2>
                 <p className="text-lg text-gray-600 max-w-3xl mx-auto mb-6">
-                  <EditableText id="services-subtitle" defaultContent="Especialistas integrales en mantenerte en orden con tus obligaciones al día para el crecimiento de tu empresa" />
+                  <EditableText id="ce-services-subtitle" defaultContent="Especialistas integrales en mantenerte en orden con tus obligaciones al día para el crecimiento de tu empresa" />
                 </p>
                 
                 {/* Toggle Buttons */}
@@ -368,7 +365,7 @@ export function CorporateEliteEditable() {
                         : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
                     }`}
                   >
-                    <EditableText id="services-toggle-planes" defaultContent="Planes Integrales" />
+                    <EditableText id="ce-services-toggle-planes" defaultContent="Planes Integrales" />
                   </button>
                   <button
                     onClick={() => setActiveServiceView('individuales')}
@@ -378,7 +375,7 @@ export function CorporateEliteEditable() {
                         : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
                     }`}
                   >
-                    <EditableText id="services-toggle-individuales" defaultContent="Paquetes Individuales" />
+                    <EditableText id="ce-services-toggle-individuales" defaultContent="Paquetes Individuales" />
                   </button>
                 </div>
               </div>
@@ -396,17 +393,17 @@ export function CorporateEliteEditable() {
                       {service.recommended && (
                         <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
                           <span className="bg-gradient-to-r from-pink-500 to-pink-600 text-white px-4 py-1 rounded-full text-xs shadow-md">
-                            <EditableText id={`service-recommended-${index}`} defaultContent="RECOMENDADO" />
+                            <EditableText id={`ce-service-recommended-${index}`} defaultContent="RECOMENDADO" />
                           </span>
                         </div>
                       )}
                       <div className="text-4xl mb-4">{service.icon}</div>
                       <h3 className="text-xl text-gray-900 mb-2">
-                        <EditableText id={`service-title-${index}`} defaultContent={service.title} />
+                        <EditableText id={`ce-service-title-${index}`} defaultContent={service.title} />
                       </h3>
                       <div className="mb-4">
                         <p className="text-2xl text-pink-600">
-                          <EditableText id={`service-price-${index}`} defaultContent={service.price} />
+                          <EditableText id={`ce-service-price-${index}`} defaultContent={service.price} />
                         </p>
                       </div>
                       <ul className="space-y-2">
@@ -414,7 +411,7 @@ export function CorporateEliteEditable() {
                           <li key={i} className="flex items-start gap-2 text-sm text-gray-700">
                             <CheckCircle className="w-4 h-4 text-pink-600 flex-shrink-0 mt-0.5" />
                             <span>
-                              <EditableText id={`service-${index}-item-${i}`} defaultContent={item} />
+                              <EditableText id={`ce-service-${index}-item-${i}`} defaultContent={item} />
                             </span>
                           </li>
                         ))}
@@ -429,12 +426,12 @@ export function CorporateEliteEditable() {
                 <div className="max-w-4xl mx-auto">
                   <div className="bg-gradient-to-br from-pink-50 to-purple-50 rounded-2xl p-8 border-2 border-pink-200">
                     <h3 className="text-2xl text-gray-900 mb-4 text-center">
-                      <EditableText id="individuales-title" defaultContent="Servicios Individuales" />
+                      <EditableText id="ce-individuales-title" defaultContent="Servicios Individuales" />
                     </h3>
                     <p className="text-gray-600 text-center mb-8">
-                      <EditableText id="individuales-subtitle" defaultContent="Solicita nuestros servicios contables de forma individual, si requieres un servicio personalizado, por favor escríbenos a " />
+                      <EditableText id="ce-individuales-subtitle" defaultContent="Solicita nuestros servicios contables de forma individual, si requieres un servicio personalizado, por favor escríbenos a " />
                       <a href="mailto:info@yiska.ec" className="text-pink-600 hover:underline">
-                        <EditableText id="individuales-email" defaultContent="info@info.ec" />
+                        <EditableText id="ce-individuales-email" defaultContent="info@info.ec" />
                       </a>
                     </p>
                     
@@ -455,7 +452,7 @@ export function CorporateEliteEditable() {
                           <div className="flex items-start gap-3">
                             <CheckCircle className="w-5 h-5 text-pink-600 flex-shrink-0 mt-1" />
                             <span className="text-gray-800">
-                              <EditableText id={`individual-service-${index}`} defaultContent={item} />
+                              <EditableText id={`ce-individual-service-${index}`} defaultContent={item} />
                             </span>
                           </div>
                         </div>
@@ -467,7 +464,7 @@ export function CorporateEliteEditable() {
                         href="mailto:info@yiska.ec"
                         className="inline-block px-8 py-4 bg-gradient-to-r from-pink-500 to-pink-600 text-white rounded-full font-semibold hover:from-pink-600 hover:to-pink-700 transition-all shadow-lg hover:shadow-xl"
                       >
-                        <EditableText id="individuales-cta" defaultContent="Contactar Asesor" />
+                        <EditableText id="ce-individuales-cta" defaultContent="Contactar Asesor" />
                       </a>
                     </div>
                   </div>
@@ -478,28 +475,28 @@ export function CorporateEliteEditable() {
         </EditableColor>
       ),
       about: (
-        <EditableColor id="about-bg" defaultColor="#f9fafb" type="background">
+        <EditableColor id="ce-about-bg" defaultColor="#f9fafb" type="background">
           <section id="nosotros" className="py-16">
             <div className="container mx-auto px-4">
               <div className="grid md:grid-cols-2 gap-12 items-center">
                 <div>
                   <h2 className="text-3xl md:text-4xl text-gray-900 mb-6">
-                    <EditableText id="about-title" defaultContent="Sobre Nosotros" />
+                    <EditableText id="ce-about-title" defaultContent="Sobre Nosotros" />
                   </h2>
                   <p className="text-gray-600 mb-4 leading-relaxed">
-                    <EditableText id="about-text1" defaultContent="Somos una plataforma líder que conecta empresas con contadores públicos certificados de la más alta calidad. Con más de 10 años de experiencia en el sector, hemos ayudado a más de 500 empresas a mantener sus finanzas en orden." />
+                    <EditableText id="ce-about-text1" defaultContent="Somos una plataforma líder que conecta empresas con contadores públicos certificados de la más alta calidad. Con más de 10 años de experiencia en el sector, hemos ayudado a más de 500 empresas a mantener sus finanzas en orden." />
                   </p>
                   <p className="text-gray-600 mb-4 leading-relaxed">
-                    <EditableText id="about-text2" defaultContent="Nuestro equipo está conformado por profesionales con experiencia en diferentes sectores económicos, lo que nos permite ofrecer asesoría personalizada y especializada según las necesidades de cada cliente." />
+                    <EditableText id="ce-about-text2" defaultContent="Nuestro equipo está conformado por profesionales con experiencia en diferentes sectores económicos, lo que nos permite ofrecer asesoría personalizada y especializada según las necesidades de cada cliente." />
                   </p>
                   <p className="text-gray-600 leading-relaxed">
-                    <EditableText id="about-text3" defaultContent="Trabajamos con las últimas tecnologías y plataformas digitales para garantizar eficiencia, seguridad y transparencia en todos nuestros servicios." />
+                    <EditableText id="ce-about-text3" defaultContent="Trabajamos con las últimas tecnologías y plataformas digitales para garantizar eficiencia, seguridad y transparencia en todos nuestros servicios." />
                   </p>
                 </div>
                 <div className="relative">
                   <div className="bg-gradient-to-br from-pink-100 to-pink-200 rounded-2xl overflow-hidden aspect-video">
                     <EditableImage
-                      id="about-image"
+                      id="ce-about-image"
                       defaultUrl="https://images.unsplash.com/photo-1762427354051-a9bdb181ae3b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxwcm9mZXNzaW9uYWwlMjBhY2NvdW50aW5nJTIwb2ZmaWNlJTIwYnVzaW5lc3N8ZW58MXx8fHwxNzY2NDIwNzY0fDA&ixlib=rb-4.1.0&q=80&w=1080"
                       alt="Servicios Contables Profesionales"
                       className="w-full h-full object-cover"
@@ -515,15 +512,15 @@ export function CorporateEliteEditable() {
         </EditableColor>
       ),
       clients: (
-        <EditableColor id="clients-bg" defaultColor="#ffffff" type="background">
+        <EditableColor id="ce-clients-bg" defaultColor="#ffffff" type="background">
           <section className="py-16">
             <div className="container mx-auto px-4">
               <div className="text-center mb-12">
                 <h2 className="text-3xl md:text-4xl text-gray-900 mb-4">
-                  <EditableText id="clients-title" defaultContent="Nuestros Principales Clientes" />
+                  <EditableText id="ce-clients-title" defaultContent="Nuestros Principales Clientes" />
                 </h2>
                 <p className="text-gray-600">
-                  <EditableText id="clients-subtitle" defaultContent="Confían en nosotros más de 500 empresas en todo el país" />
+                  <EditableText id="ce-clients-subtitle" defaultContent="Confían en nosotros más de 500 empresas en todo el país" />
                 </p>
               </div>
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8">
@@ -544,7 +541,7 @@ export function CorporateEliteEditable() {
                       />
                     </div>
                     <p className="text-sm text-gray-700 text-center">
-                      <EditableText id={`client-name-${index}`} defaultContent={client.name} />
+                      <EditableText id={`ce-client-name-${index}`} defaultContent={client.name} />
                     </p>
                   </div>
                 ))}
@@ -554,15 +551,15 @@ export function CorporateEliteEditable() {
         </EditableColor>
       ),
       contact: (
-        <EditableColor id="contact-bg" defaultColor="#fdf2f8" type="background">
+        <EditableColor id="ce-contact-bg" defaultColor="#fdf2f8" type="background">
           <section id="contacto" className="py-16">
             <div className="container mx-auto px-4">
               <div className="text-center mb-12">
                 <h2 className="text-3xl text-gray-900 mb-4">
-                  <EditableText id="contact-title" defaultContent="Contáctanos" />
+                  <EditableText id="ce-contact-title" defaultContent="Contáctanos" />
                 </h2>
                 <p className="text-gray-600">
-                  <EditableText id="contact-subtitle" defaultContent="Estamos aquí para ayudarte. Comunícate con nosotros" />
+                  <EditableText id="ce-contact-subtitle" defaultContent="Estamos aquí para ayudarte. Comunícate con nosotros" />
                 </p>
               </div>
               
@@ -570,7 +567,7 @@ export function CorporateEliteEditable() {
                 {/* Contact Information */}
                 <div className="bg-white rounded-2xl shadow-xl p-8">
                   <h3 className="text-2xl text-gray-900 mb-6">
-                    <EditableText id="contact-info-title" defaultContent="Información de Contacto" />
+                    <EditableText id="ce-contact-info-title" defaultContent="Información de Contacto" />
                   </h3>
                   
                   <div className="space-y-6">
@@ -582,13 +579,13 @@ export function CorporateEliteEditable() {
                       </div>
                       <div>
                         <h4 className="text-gray-900 mb-1">
-                          <EditableText id="contact-phone-title" defaultContent="Teléfono" />
+                          <EditableText id="ce-contact-phone-title" defaultContent="Teléfono" />
                         </h4>
                         <p className="text-gray-600">
-                          <EditableText id="contact-phone1" defaultContent="+593 99 999 9999" />
+                          <EditableText id="ce-contact-phone1" defaultContent="+593 99 999 9999" />
                         </p>
                         <p className="text-gray-600">
-                          <EditableText id="contact-phone2" defaultContent="+593 2 123 4567" />
+                          <EditableText id="ce-contact-phone2" defaultContent="+593 2 123 4567" />
                         </p>
                       </div>
                     </div>
@@ -601,13 +598,13 @@ export function CorporateEliteEditable() {
                       </div>
                       <div>
                         <h4 className="text-gray-900 mb-1">
-                          <EditableText id="contact-email-title" defaultContent="Email" />
+                          <EditableText id="ce-contact-email-title" defaultContent="Email" />
                         </h4>
                         <p className="text-gray-600">
-                          <EditableText id="contact-email1" defaultContent="info@mirasociada.com" />
+                          <EditableText id="ce-contact-email1" defaultContent="info@mirasociada.com" />
                         </p>
                         <p className="text-gray-600">
-                          <EditableText id="contact-email2" defaultContent="contacto@mirasociada.com" />
+                          <EditableText id="ce-contact-email2" defaultContent="contacto@mirasociada.com" />
                         </p>
                       </div>
                     </div>
@@ -621,13 +618,13 @@ export function CorporateEliteEditable() {
                       </div>
                       <div>
                         <h4 className="text-gray-900 mb-1">
-                          <EditableText id="contact-address-title" defaultContent="Dirección" />
+                          <EditableText id="ce-contact-address-title" defaultContent="Dirección" />
                         </h4>
                         <p className="text-gray-600">
-                          <EditableText id="contact-address1" defaultContent="Av. 12 de Octubre N24-593" />
+                          <EditableText id="ce-contact-address1" defaultContent="Av. 12 de Octubre N24-593" />
                         </p>
                         <p className="text-gray-600">
-                          <EditableText id="contact-address2" defaultContent="Quito, Ecuador" />
+                          <EditableText id="ce-contact-address2" defaultContent="Quito, Ecuador" />
                         </p>
                       </div>
                     </div>
@@ -640,13 +637,13 @@ export function CorporateEliteEditable() {
                       </div>
                       <div>
                         <h4 className="text-gray-900 mb-1">
-                          <EditableText id="contact-hours-title" defaultContent="Horario de Atención" />
+                          <EditableText id="ce-contact-hours-title" defaultContent="Horario de Atención" />
                         </h4>
                         <p className="text-gray-600">
-                          <EditableText id="contact-hours1" defaultContent="Lunes - Viernes: 8:00 AM - 6:00 PM" />
+                          <EditableText id="ce-contact-hours1" defaultContent="Lunes - Viernes: 8:00 AM - 6:00 PM" />
                         </p>
                         <p className="text-gray-600">
-                          <EditableText id="contact-hours2" defaultContent="Sábados: 9:00 AM - 1:00 PM" />
+                          <EditableText id="ce-contact-hours2" defaultContent="Sábados: 9:00 AM - 1:00 PM" />
                         </p>
                       </div>
                     </div>
@@ -654,7 +651,7 @@ export function CorporateEliteEditable() {
 
                   <div className="mt-8 pt-8 border-t border-gray-200">
                     <h4 className="text-gray-900 mb-4">
-                      <EditableText id="contact-social-title" defaultContent="Síguenos en Redes Sociales" />
+                      <EditableText id="ce-contact-social-title" defaultContent="Síguenos en Redes Sociales" />
                     </h4>
                     <div className="flex gap-4">
                       <a href="#" className="w-10 h-10 bg-pink-100 rounded-full flex items-center justify-center hover:bg-pink-200 transition-colors" aria-label="Facebook">
@@ -692,53 +689,53 @@ export function CorporateEliteEditable() {
         </EditableColor>
       ),
       footer: (
-        <EditableColor id="footer-bg" defaultColor="#111827" type="background">
+        <EditableColor id="ce-footer-bg" defaultColor="#111827" type="background">
           <footer className="text-white py-12">
             <div className="container mx-auto px-4">
               <div className="grid md:grid-cols-4 gap-8 mb-8">
                 <div>
                   <h3 className="mb-4">
-                    <EditableText id="footer-col1-title" defaultContent="Servicios" />
+                    <EditableText id="ce-footer-col1-title" defaultContent="Servicios" />
                   </h3>
                   <ul className="space-y-2 text-sm text-gray-400">
-                    <li><a href="#" className="hover:text-pink-400 transition-colors"><EditableText id="footer-service1" defaultContent="Contabilidad Empresarial" /></a></li>
-                    <li><a href="#" className="hover:text-pink-400 transition-colors"><EditableText id="footer-service2" defaultContent="Declaraciones Tributarias" /></a></li>
-                    <li><a href="#" className="hover:text-pink-400 transition-colors"><EditableText id="footer-service3" defaultContent="Auditorías" /></a></li>
+                    <li><a href="#" className="hover:text-pink-400 transition-colors"><EditableText id="ce-footer-service1" defaultContent="Contabilidad Empresarial" /></a></li>
+                    <li><a href="#" className="hover:text-pink-400 transition-colors"><EditableText id="ce-footer-service2" defaultContent="Declaraciones Tributarias" /></a></li>
+                    <li><a href="#" className="hover:text-pink-400 transition-colors"><EditableText id="ce-footer-service3" defaultContent="Auditorías" /></a></li>
                   </ul>
                 </div>
                 <div>
                   <h3 className="mb-4">
-                    <EditableText id="footer-col2-title" defaultContent="Tipos contables" />
+                    <EditableText id="ce-footer-col2-title" defaultContent="Tipos contables" />
                   </h3>
                   <ul className="space-y-2 text-sm text-gray-400">
-                    <li><a href="#" className="hover:text-pink-400 transition-colors"><EditableText id="footer-type1" defaultContent="Persona Natural" /></a></li>
-                    <li><a href="#" className="hover:text-pink-400 transition-colors"><EditableText id="footer-type2" defaultContent="Empresas" /></a></li>
-                    <li><a href="#" className="hover:text-pink-400 transition-colors"><EditableText id="footer-type3" defaultContent="Sociedades" /></a></li>
+                    <li><a href="#" className="hover:text-pink-400 transition-colors"><EditableText id="ce-footer-type1" defaultContent="Persona Natural" /></a></li>
+                    <li><a href="#" className="hover:text-pink-400 transition-colors"><EditableText id="ce-footer-type2" defaultContent="Empresas" /></a></li>
+                    <li><a href="#" className="hover:text-pink-400 transition-colors"><EditableText id="ce-footer-type3" defaultContent="Sociedades" /></a></li>
                   </ul>
                 </div>
                 <div>
                   <h3 className="mb-4">
-                    <EditableText id="footer-col3-title" defaultContent="Redes sociales" />
+                    <EditableText id="ce-footer-col3-title" defaultContent="Redes sociales" />
                   </h3>
                   <ul className="space-y-2 text-sm text-gray-400">
-                    <li><a href="#" className="hover:text-pink-400 transition-colors"><EditableText id="footer-social1" defaultContent="Facebook" /></a></li>
-                    <li><a href="#" className="hover:text-pink-400 transition-colors"><EditableText id="footer-social2" defaultContent="Twitter" /></a></li>
-                    <li><a href="#" className="hover:text-pink-400 transition-colors"><EditableText id="footer-social3" defaultContent="Instagram" /></a></li>
+                    <li><a href="#" className="hover:text-pink-400 transition-colors"><EditableText id="ce-footer-social1" defaultContent="Facebook" /></a></li>
+                    <li><a href="#" className="hover:text-pink-400 transition-colors"><EditableText id="ce-footer-social2" defaultContent="Twitter" /></a></li>
+                    <li><a href="#" className="hover:text-pink-400 transition-colors"><EditableText id="ce-footer-social3" defaultContent="Instagram" /></a></li>
                   </ul>
                 </div>
                 <div>
                   <h3 className="mb-4">
-                    <EditableText id="footer-col4-title" defaultContent="Contacto" />
+                    <EditableText id="ce-footer-col4-title" defaultContent="Contacto" />
                   </h3>
                   <ul className="space-y-2 text-sm text-gray-400">
-                    <li><EditableText id="footer-contact-email" defaultContent="Email: info@mirasociada.com" /></li>
-                    <li><EditableText id="footer-contact-phone" defaultContent="Tel: +57 300 123 4567" /></li>
-                    <li><EditableText id="footer-contact-location" defaultContent="Bogotá, Colombia" /></li>
+                    <li><EditableText id="ce-footer-contact-email" defaultContent="Email: info@mirasociada.com" /></li>
+                    <li><EditableText id="ce-footer-contact-phone" defaultContent="Tel: +57 300 123 4567" /></li>
+                    <li><EditableText id="ce-footer-contact-location" defaultContent="Bogotá, Colombia" /></li>
                   </ul>
                 </div>
               </div>
               <div className="border-t border-gray-800 pt-8 text-center text-sm text-gray-400">
-                <p><EditableText id="footer-copyright" defaultContent="© 2024 Mirasociada. Todos los derechos reservados." /></p>
+                <p><EditableText id="ce-footer-copyright" defaultContent="© 2024 Mirasociada. Todos los derechos reservados." /></p>
               </div>
             </div>
           </footer>

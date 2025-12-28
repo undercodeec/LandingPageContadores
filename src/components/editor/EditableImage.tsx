@@ -83,27 +83,30 @@ export function EditableImage({
             return;
           }
           
-          // Dimensiones válidas, guardar
-          setSelectedFile(file);
-          setPreviewUrl(img.src);
+          // Dimensiones válidas, guardar automáticamente
+          const previewUrl = img.src;
           aspectRatioRef.current = img.width / img.height;
+          updateImage(id, previewUrl, file);
+          setIsEditing(false);
+          setPreviewUrl(null);
+          setSelectedFile(null);
         };
       };
       
       reader.readAsDataURL(file);
     } else {
-      // Sin validación de dimensiones
-      setSelectedFile(file);
-
-      // Crear preview
+      // Sin validación de dimensiones, guardar automáticamente
       const reader = new FileReader();
       reader.onload = (e) => {
         const img = new Image();
         img.src = e.target?.result as string;
         img.onload = () => {
           aspectRatioRef.current = img.width / img.height;
+          updateImage(id, img.src, file);
+          setIsEditing(false);
+          setPreviewUrl(null);
+          setSelectedFile(null);
         };
-        setPreviewUrl(e.target?.result as string);
       };
       reader.readAsDataURL(file);
     }
@@ -230,8 +233,9 @@ export function EditableImage({
     // Esta función ya no se usa, se reemplazó por el useEffect
   };
 
-  // Calcular estilo de la imagen - SOLO si allowResize está habilitado
-  const imageStyle: React.CSSProperties = (allowResize && imageSize) ? {
+  // Calcular estilo de la imagen
+  // Si isBackground está activo y NO hay resize, no aplicar estilos inline para que w-full h-full funcione
+  const imageStyle: React.CSSProperties = (!isBackground && allowResize && imageSize) ? {
     width: `${imageSize.width}px`,
     height: `${imageSize.height}px`
   } : {};
@@ -242,7 +246,7 @@ export function EditableImage({
         src={imageUrl} 
         alt={alt} 
         className={className}
-        style={(allowResize && imageSize) ? imageStyle : undefined}
+        style={(!isBackground && allowResize && imageSize) ? imageStyle : undefined}
       />
     );
   }

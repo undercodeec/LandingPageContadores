@@ -149,46 +149,47 @@ export function ExecutiveProEditable() {
   const renderSection = (sectionId: SectionKey, index: number) => {
     const sectionComponents: Record<SectionKey, JSX.Element> = {
       header: (
-        <EditableColor id="header-bg" defaultColor="#ffffff" type="background">
-          <nav className={`bg-white shadow-sm sticky z-50 ${editMode ? 'top-0 mb-16' : 'top-0'}`}>
-            <div className="container mx-auto px-4">
-              <div className="flex items-center justify-between h-16">
-                {/* Logo */}
-                <div className="flex items-center gap-2">
-                  <div className="h-12 flex items-center">
-                    <EditableImage
-                      id="logo"
+        <EditableColor id="ep-header-bg" defaultColor="#ffffff" type="background">
+          <header className="sticky top-0 z-50 shadow-md">
+            <div className="container mx-auto px-4 md:px-6">
+              <div className="flex items-center justify-between h-16 md:h-20">
+                <div className="flex items-center gap-3">
+                  <EditableImage
+                      id="ep-logo"
                       defaultUrl={logoSri}
-                      alt="Logo"
-                      className="h-full w-auto object-contain"
-                      allowResize={true}
-                      maxWidth={300}
+                      alt="Executive Pro Logo"
+                      className="h-10 w-10 md:h-12 md:w-12 rounded-full object-cover"
+                      maxWidth={200}
                       maxHeight={200}
+                  />
+                  <div>
+                    <EditableText
+                      id="ep-logo-text"
+                      defaultContent="Executive Pro"
+                      className="text-xl md:text-2xl text-blue-600"
                     />
                   </div>
                 </div>
-
-                {/* Navigation */}
-                <div className="hidden md:flex items-center gap-8">
+                <nav className="hidden md:flex gap-6 lg:gap-8 items-center">
                   <a href="#inicio" className="text-gray-700 hover:text-blue-600 transition-colors">
-                    <EditableText id="nav-inicio" defaultContent="Inicio" />
+                    <EditableText id="ep-nav-inicio" defaultContent="Inicio" />
                   </a>
                   <a href="#servicios" className="text-gray-700 hover:text-blue-600 transition-colors">
-                    <EditableText id="nav-servicios" defaultContent="Servicios" />
+                    <EditableText id="ep-nav-servicios" defaultContent="Servicios" />
                   </a>
                   <a href="#nosotros" className="text-gray-700 hover:text-blue-600 transition-colors">
-                    <EditableText id="nav-nosotros" defaultContent="Nosotros" />
+                    <EditableText id="ep-nav-nosotros" defaultContent="Nosotros" />
                   </a>
                   <a href="#contacto" className="text-gray-700 hover:text-blue-600 transition-colors">
-                    <EditableText id="nav-contacto" defaultContent="Contacto" />
+                    <EditableText id="ep-nav-contacto" defaultContent="Contacto" />
                   </a>
-                  <a href="tel:+593999999999" className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors inline-block">
-                    <EditableText id="nav-cta" defaultContent="Consulta Gratis" />
+                  <a href="#contacto" className="px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors shadow-md">
+                    <EditableText id="ep-nav-cta" defaultContent="Consulta Gratis" />
                   </a>
-                </div>
+                </nav>
               </div>
             </div>
-          </nav>
+          </header>
         </EditableColor>
       ),
       hero: (
@@ -196,7 +197,7 @@ export function ExecutiveProEditable() {
           {/* Background Image */}
           <div className="absolute inset-0">
             <EditableImage
-              id="hero-bg"
+              id="ep-hero-bg"
               defaultUrl="https://images.unsplash.com/photo-1692133226337-55e513450a32?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxhY2NvdW50aW5nJTIwdGVhbSUyMG9mZmljZXxlbnwxfHx8fDE3NjY0NDk3MjB8MA&ixlib=rb-4.1.0&q=80&w=1080"
               alt="Hero Background"
               className="w-full h-full object-cover"
@@ -213,13 +214,13 @@ export function ExecutiveProEditable() {
               {/* Columna Izquierda - Texto */}
               <div>
                 <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">
-                  <EditableText id="hero-title1" defaultContent="Servicios Contables " />
+                  <EditableText id="ep-hero-title1" defaultContent="Servicios Contables " />
                   <span className="text-blue-300">
-                    <EditableText id="hero-title2" defaultContent="Profesionales" />
+                    <EditableText id="ep-hero-title2" defaultContent="Profesionales" />
                   </span>
                 </h1>
                 <p className="text-lg text-gray-100 mb-6">
-                  <EditableText id="hero-subtitle" defaultContent="Expertos en contabilidad, impuestos y finanzas para el éxito de tu negocio" />
+                  <EditableText id="ep-hero-subtitle" defaultContent="Expertos en contabilidad, impuestos y finanzas para el éxito de tu negocio" />
                 </p>
                 <div className="flex items-center gap-4 mb-6">
                   <div className="flex items-center gap-2">
@@ -227,7 +228,7 @@ export function ExecutiveProEditable() {
                       <Shield className="w-6 h-6 text-blue-600" />
                     </div>
                     <span className="text-sm text-white">
-                      <EditableText id="hero-badge1" defaultContent="+15 Años" />
+                      <EditableText id="ep-hero-badge1" defaultContent="+15 Años" />
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
@@ -235,7 +236,7 @@ export function ExecutiveProEditable() {
                       <Users className="w-6 h-6 text-blue-600" />
                     </div>
                     <span className="text-sm text-white">
-                      <EditableText id="hero-badge2" defaultContent="Expertos CPA" />
+                      <EditableText id="ep-hero-badge2" defaultContent="Expertos CPA" />
                     </span>
                   </div>
                 </div>
@@ -244,19 +245,19 @@ export function ExecutiveProEditable() {
                   <div className="flex items-center gap-2 px-3 py-2 bg-white/90 rounded-lg shadow-sm backdrop-blur-sm">
                     <CheckCircle className="w-5 h-5 text-green-500" />
                     <span className="text-xs text-gray-600">
-                      <EditableText id="hero-trust1" defaultContent="Certificados" />
+                      <EditableText id="ep-hero-trust1" defaultContent="Certificados" />
                     </span>
                   </div>
                   <div className="flex items-center gap-2 px-3 py-2 bg-white/90 rounded-lg shadow-sm backdrop-blur-sm">
                     <CheckCircle className="w-5 h-5 text-green-500" />
                     <span className="text-xs text-gray-600">
-                      <EditableText id="hero-trust2" defaultContent="Confiables" />
+                      <EditableText id="ep-hero-trust2" defaultContent="Confiables" />
                     </span>
                   </div>
                   <div className="flex items-center gap-2 px-3 py-2 bg-white/90 rounded-lg shadow-sm backdrop-blur-sm">
                     <CheckCircle className="w-5 h-5 text-green-500" />
                     <span className="text-xs text-gray-600">
-                      <EditableText id="hero-trust3" defaultContent="Transparentes" />
+                      <EditableText id="ep-hero-trust3" defaultContent="Transparentes" />
                     </span>
                   </div>
                 </div>
@@ -271,15 +272,15 @@ export function ExecutiveProEditable() {
         </section>
       ),
       carousel: (
-        <EditableColor id="carousel-bg" defaultColor="#f9fafb" type="background">
+        <EditableColor id="ep-carousel-bg" defaultColor="#f9fafb" type="background">
           <section id="servicios" className="py-20 bg-gray-50">
             <div className="container mx-auto px-4">
               <div className="text-center mb-12">
                 <h2 className="text-4xl font-bold text-gray-900 mb-4">
-                  <EditableText id="carousel-title" defaultContent="Nuestros Servicios Especializados" />
+                  <EditableText id="ep-carousel-title" defaultContent="Nuestros Servicios Especializados" />
                 </h2>
                 <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-                  <EditableText id="carousel-subtitle" defaultContent="Soluciones contables completas para todas tus necesidades empresariales" />
+                  <EditableText id="ep-carousel-subtitle" defaultContent="Soluciones contables completas para todas tus necesidades empresariales" />
                 </p>
               </div>
 
@@ -290,10 +291,10 @@ export function ExecutiveProEditable() {
                     {/* Left - Text Content */}
                     <div className="flex flex-col justify-center">
                       <h3 className="text-3xl font-bold text-gray-900 mb-4">
-                        <EditableText id={`slide-${activeSlide}-title`} defaultContent={currentSlide.title} />
+                        <EditableText id={`ep-slide-${activeSlide}-title`} defaultContent={currentSlide.title} />
                       </h3>
                       <p className="text-gray-600 mb-6 leading-relaxed">
-                        <EditableText id={`slide-${activeSlide}-desc`} defaultContent={currentSlide.description} />
+                        <EditableText id={`ep-slide-${activeSlide}-desc`} defaultContent={currentSlide.description} />
                       </p>
 
                       {/* Navigation Buttons */}
@@ -328,7 +329,7 @@ export function ExecutiveProEditable() {
                     <div className="grid grid-cols-2 gap-4">
                       <div className="col-span-2">
                         <EditableImage
-                          id={`slide-${activeSlide}-main`}
+                          id={`ep-slide-${activeSlide}-main`}
                           defaultUrl={currentSlide.mainImage}
                           alt="Servicio principal"
                           className="w-full h-48 object-cover rounded-xl"
@@ -338,7 +339,7 @@ export function ExecutiveProEditable() {
                         />
                       </div>
                       <EditableImage
-                        id={`slide-${activeSlide}-img1`}
+                        id={`ep-slide-${activeSlide}-img1`}
                         defaultUrl={currentSlide.image1}
                         alt="Detalle 1"
                         className="w-full h-32 object-cover rounded-xl"
@@ -347,7 +348,7 @@ export function ExecutiveProEditable() {
                         maxHeight={300}
                       />
                       <EditableImage
-                        id={`slide-${activeSlide}-img2`}
+                        id={`ep-slide-${activeSlide}-img2`}
                         defaultUrl={currentSlide.image2}
                         alt="Detalle 2"
                         className="w-full h-32 object-cover rounded-xl"
@@ -364,15 +365,15 @@ export function ExecutiveProEditable() {
         </EditableColor>
       ),
       features: (
-        <EditableColor id="features-bg" defaultColor="#ffffff" type="background">
+        <EditableColor id="ep-features-bg" defaultColor="#ffffff" type="background">
           <section className="py-20">
             <div className="container mx-auto px-4">
               <div className="text-center mb-16">
                 <h2 className="text-4xl font-bold text-gray-900 mb-4">
-                  <EditableText id="features-title" defaultContent="¿Por Qué Elegirnos?" />
+                  <EditableText id="ep-features-title" defaultContent="¿Por Qué Elegirnos?" />
                 </h2>
                 <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-                  <EditableText id="features-subtitle" defaultContent="Experiencia, confiabilidad y resultados garantizados" />
+                  <EditableText id="ep-features-subtitle" defaultContent="Experiencia, confiabilidad y resultados garantizados" />
                 </p>
               </div>
 
@@ -392,10 +393,10 @@ export function ExecutiveProEditable() {
                         <Icon className="w-8 h-8 text-white" />
                       </div>
                       <h3 className="text-xl font-bold text-gray-900 mb-3">
-                        <EditableText id={`feature-${idx}-title`} defaultContent={feature.title} />
+                        <EditableText id={`ep-feature-${idx}-title`} defaultContent={feature.title} />
                       </h3>
                       <p className="text-gray-600">
-                        <EditableText id={`feature-${idx}-desc`} defaultContent={feature.desc} />
+                        <EditableText id={`ep-feature-${idx}-desc`} defaultContent={feature.desc} />
                       </p>
                     </div>
                   );
@@ -406,15 +407,15 @@ export function ExecutiveProEditable() {
         </EditableColor>
       ),
       process: (
-        <EditableColor id="process-bg" defaultColor="#eff6ff" type="background">
+        <EditableColor id="ep-process-bg" defaultColor="#eff6ff" type="background">
           <section className="py-20 bg-blue-50">
             <div className="container mx-auto px-4">
               <div className="text-center mb-16">
                 <h2 className="text-4xl font-bold text-gray-900 mb-4">
-                  <EditableText id="process-title" defaultContent="Proceso Simple en 4 Pasos" />
+                  <EditableText id="ep-process-title" defaultContent="Proceso Simple en 4 Pasos" />
                 </h2>
                 <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-                  <EditableText id="process-subtitle" defaultContent="Trabajar con nosotros es fácil y directo" />
+                  <EditableText id="ep-process-subtitle" defaultContent="Trabajar con nosotros es fácil y directo" />
                 </p>
               </div>
 
@@ -437,10 +438,10 @@ export function ExecutiveProEditable() {
                         </div>
                       </div>
                       <h3 className="text-xl font-bold text-gray-900 mb-3">
-                        <EditableText id={`step-${idx}-title`} defaultContent={step.title} />
+                        <EditableText id={`ep-step-${idx}-title`} defaultContent={step.title} />
                       </h3>
                       <p className="text-gray-600">
-                        <EditableText id={`step-${idx}-desc`} defaultContent={step.desc} />
+                        <EditableText id={`ep-step-${idx}-desc`} defaultContent={step.desc} />
                       </p>
                     </div>
                   );
@@ -451,15 +452,15 @@ export function ExecutiveProEditable() {
         </EditableColor>
       ),
       faq: (
-        <EditableColor id="faq-bg" defaultColor="#ffffff" type="background">
+        <EditableColor id="ep-faq-bg" defaultColor="#ffffff" type="background">
           <section className="py-20">
             <div className="container mx-auto px-4">
               <div className="text-center mb-16">
                 <h2 className="text-4xl font-bold text-gray-900 mb-4">
-                  <EditableText id="faq-title" defaultContent="Preguntas Frecuentes" />
+                  <EditableText id="ep-faq-title" defaultContent="Preguntas Frecuentes" />
                 </h2>
                 <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-                  <EditableText id="faq-subtitle" defaultContent="Respuestas a las dudas más comunes" />
+                  <EditableText id="ep-faq-subtitle" defaultContent="Respuestas a las dudas más comunes" />
                 </p>
               </div>
 
@@ -471,7 +472,7 @@ export function ExecutiveProEditable() {
                       className="w-full px-6 py-5 flex items-center justify-between text-left hover:bg-gray-50 transition-colors"
                     >
                       <span className="text-lg font-semibold text-gray-900">
-                        <EditableText id={`faq-${idx}-q`} defaultContent={faq.question} />
+                        <EditableText id={`ep-faq-${idx}-q`} defaultContent={faq.question} />
                       </span>
                       <ChevronDown
                         className={`w-6 h-6 text-blue-600 transition-transform ${
@@ -481,7 +482,7 @@ export function ExecutiveProEditable() {
                     </button>
                     {expandedFaq === idx && (
                       <div className="px-6 pb-5 text-gray-600 leading-relaxed">
-                        <EditableText id={`faq-${idx}-a`} defaultContent={faq.answer} />
+                        <EditableText id={`ep-faq-${idx}-a`} defaultContent={faq.answer} />
                       </div>
                     )}
                   </div>
@@ -492,28 +493,28 @@ export function ExecutiveProEditable() {
         </EditableColor>
       ),
       contact: (
-        <EditableColor id="contact-bg" defaultColor="#1e40af" type="background">
+        <EditableColor id="ep-contact-bg" defaultColor="#1e40af" type="background">
           <section id="contacto" className="py-20 bg-blue-700 text-white">
             <div className="container mx-auto px-4">
               <div className="max-w-4xl mx-auto text-center">
                 <h2 className="text-4xl lg:text-5xl font-bold mb-6">
-                  <EditableText id="contact-title" defaultContent="¿Listo para Mejorar tus Finanzas?" />
+                  <EditableText id="ep-contact-title" defaultContent="¿Listo para Mejorar tus Finanzas?" />
                 </h2>
                 <p className="text-xl text-blue-100 mb-10">
-                  <EditableText id="contact-subtitle" defaultContent="Agenda una consulta gratuita hoy mismo" />
+                  <EditableText id="ep-contact-subtitle" defaultContent="Agenda una consulta gratuita hoy mismo" />
                 </p>
                 <div className="flex flex-col sm:flex-row gap-4 justify-center">
                   <a
                     href="tel:+593999999999"
                     className="px-10 py-5 bg-white text-blue-700 rounded-lg font-bold shadow-2xl hover:bg-gray-100 transition-all hover:scale-105 text-lg inline-block"
                   >
-                    <EditableText id="contact-cta1" defaultContent="Llamar Ahora" />
+                    <EditableText id="ep-contact-cta1" defaultContent="Llamar Ahora" />
                   </a>
                   <a
                     href="https://wa.me/593999999999"
                     className="px-10 py-5 border-2 border-white text-white rounded-lg font-bold hover:bg-white/10 transition-all text-lg inline-block"
                   >
-                    <EditableText id="contact-cta2" defaultContent="WhatsApp" />
+                    <EditableText id="ep-contact-cta2" defaultContent="WhatsApp" />
                   </a>
                 </div>
 
@@ -521,28 +522,28 @@ export function ExecutiveProEditable() {
                   <div>
                     <Phone className="w-8 h-8 mx-auto mb-3" />
                     <h4 className="font-bold mb-2">
-                      <EditableText id="contact-phone-title" defaultContent="Teléfono" />
+                      <EditableText id="ep-contact-phone-title" defaultContent="Teléfono" />
                     </h4>
                     <p className="text-blue-100">
-                      <EditableText id="contact-phone" defaultContent="+593 99 999 9999" />
+                      <EditableText id="ep-contact-phone" defaultContent="+593 99 999 9999" />
                     </p>
                   </div>
                   <div>
                     <Mail className="w-8 h-8 mx-auto mb-3" />
                     <h4 className="font-bold mb-2">
-                      <EditableText id="contact-email-title" defaultContent="Email" />
+                      <EditableText id="ep-contact-email-title" defaultContent="Email" />
                     </h4>
                     <p className="text-blue-100">
-                      <EditableText id="contact-email" defaultContent="info@executivepro.ec" />
+                      <EditableText id="ep-contact-email" defaultContent="info@executivepro.ec" />
                     </p>
                   </div>
                   <div>
                     <MapPin className="w-8 h-8 mx-auto mb-3" />
                     <h4 className="font-bold mb-2">
-                      <EditableText id="contact-address-title" defaultContent="Ubicación" />
+                      <EditableText id="ep-contact-address-title" defaultContent="Ubicación" />
                     </h4>
                     <p className="text-blue-100">
-                      <EditableText id="contact-address" defaultContent="Quito, Ecuador" />
+                      <EditableText id="ep-contact-address" defaultContent="Quito, Ecuador" />
                     </p>
                   </div>
                 </div>
@@ -552,53 +553,53 @@ export function ExecutiveProEditable() {
         </EditableColor>
       ),
       footer: (
-        <EditableColor id="footer-bg" defaultColor="#111827" type="background">
+        <EditableColor id="ep-footer-bg" defaultColor="#111827" type="background">
           <footer className="bg-gray-900 text-white py-12">
             <div className="container mx-auto px-4">
               <div className="grid md:grid-cols-4 gap-8 mb-8">
                 <div>
                   <h3 className="font-bold mb-4">
-                    <EditableText id="footer-col1-title" defaultContent="Servicios" />
+                    <EditableText id="ep-footer-col1-title" defaultContent="Servicios" />
                   </h3>
                   <ul className="space-y-2 text-sm text-gray-400">
-                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="footer-service1" defaultContent="Declaraciones de Impuestos" /></a></li>
-                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="footer-service2" defaultContent="Contabilidad" /></a></li>
-                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="footer-service3" defaultContent="Nómina" /></a></li>
+                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="ep-footer-service1" defaultContent="Declaraciones de Impuestos" /></a></li>
+                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="ep-footer-service2" defaultContent="Contabilidad" /></a></li>
+                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="ep-footer-service3" defaultContent="Nómina" /></a></li>
                   </ul>
                 </div>
                 <div>
                   <h3 className="font-bold mb-4">
-                    <EditableText id="footer-col2-title" defaultContent="Empresa" />
+                    <EditableText id="ep-footer-col2-title" defaultContent="Empresa" />
                   </h3>
                   <ul className="space-y-2 text-sm text-gray-400">
-                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="footer-company1" defaultContent="Nosotros" /></a></li>
-                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="footer-company2" defaultContent="Equipo" /></a></li>
-                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="footer-company3" defaultContent="Testimonios" /></a></li>
+                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="ep-footer-company1" defaultContent="Nosotros" /></a></li>
+                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="ep-footer-company2" defaultContent="Equipo" /></a></li>
+                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="ep-footer-company3" defaultContent="Testimonios" /></a></li>
                   </ul>
                 </div>
                 <div>
                   <h3 className="font-bold mb-4">
-                    <EditableText id="footer-col3-title" defaultContent="Legal" />
+                    <EditableText id="ep-footer-col3-title" defaultContent="Legal" />
                   </h3>
                   <ul className="space-y-2 text-sm text-gray-400">
-                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="footer-legal1" defaultContent="Privacidad" /></a></li>
-                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="footer-legal2" defaultContent="Términos" /></a></li>
-                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="footer-legal3" defaultContent="Cookies" /></a></li>
+                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="ep-footer-legal1" defaultContent="Privacidad" /></a></li>
+                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="ep-footer-legal2" defaultContent="Términos" /></a></li>
+                    <li><a href="#" className="hover:text-white transition-colors"><EditableText id="ep-footer-legal3" defaultContent="Cookies" /></a></li>
                   </ul>
                 </div>
                 <div>
                   <h3 className="font-bold mb-4">
-                    <EditableText id="footer-col4-title" defaultContent="Contacto" />
+                    <EditableText id="ep-footer-col4-title" defaultContent="Contacto" />
                   </h3>
                   <ul className="space-y-2 text-sm text-gray-400">
-                    <li><EditableText id="footer-contact-phone" defaultContent="+593 99 999 9999" /></li>
-                    <li><EditableText id="footer-contact-email" defaultContent="info@executivepro.ec" /></li>
-                    <li><EditableText id="footer-contact-location" defaultContent="Quito, Ecuador" /></li>
+                    <li><EditableText id="ep-footer-contact-phone" defaultContent="+593 99 999 9999" /></li>
+                    <li><EditableText id="ep-footer-contact-email" defaultContent="info@executivepro.ec" /></li>
+                    <li><EditableText id="ep-footer-contact-location" defaultContent="Quito, Ecuador" /></li>
                   </ul>
                 </div>
               </div>
               <div className="border-t border-gray-800 pt-8 text-center text-sm text-gray-400">
-                <p><EditableText id="footer-copyright" defaultContent="© 2024 Executive Pro. Todos los derechos reservados." /></p>
+                <p><EditableText id="ep-footer-copyright" defaultContent="© 2024 Executive Pro. Todos los derechos reservados." /></p>
               </div>
             </div>
           </footer>
