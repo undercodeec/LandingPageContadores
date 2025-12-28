@@ -1,0 +1,103 @@
+# ========================================
+# GITIGNORE - LandingPage.ec
+# ========================================
+
+# ----------------------------------------
+# Dependencias
+# ----------------------------------------
+node_modules/
+*/node_modules/
+
+# ----------------------------------------
+# Variables de Entorno (SEGURIDAD)
+# ----------------------------------------
+.env
+.env.local
+.env.development
+.env.production
+.env.development.local
+.env.test.local
+.env.production.local
+*.env
+
+# Variables de entorno del backend
+server/.env
+
+# ----------------------------------------
+# Documentación interna (no subir)
+# ----------------------------------------
+*.md
+!README.md
+!README_INSTALACION.md
+
+# ----------------------------------------
+# Build outputs
+# ----------------------------------------
+build/
+dist/
+out/
+.next/
+.nuxt/
+
+# ----------------------------------------
+# Logs
+# ----------------------------------------
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# ----------------------------------------
+# Cache
+# ----------------------------------------
+.cache/
+.parcel-cache/
+.vite/
+*.tsbuildinfo
+
+# ----------------------------------------
+# IDE / Editores
+# ----------------------------------------
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ----------------------------------------
+# Testing
+# ----------------------------------------
+coverage/
+*.lcov
+.nyc_output/
+
+# ----------------------------------------
+# Archivos temporales
+# ----------------------------------------
+*.tmp
+*.temp
+*.bak
+*.backup
+
+# ----------------------------------------
+# OS generated files
+# ----------------------------------------
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# ----------------------------------------
+# Archivos lock (opcional - algunos prefieren incluirlos)
+# ----------------------------------------
+# package-lock.json
+# yarn.lock
+# pnpm-lock.yaml
