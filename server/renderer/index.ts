@@ -5,7 +5,7 @@
  * en archivos HTML estáticos listos para desplegar.
  */
 
-import React from 'react';
+import React, { ComponentType } from 'react';
 import ReactDOMServer from 'react-dom/server';
 
 // Importar plantillas estáticas
@@ -15,8 +15,42 @@ import { ExecutiveProStatic } from './templates/ExecutiveProStatic.js';
 import { ProfessionalClassicStatic } from './templates/ProfessionalClassicStatic.js';
 import { TrustBuilderStatic } from './templates/TrustBuilderStatic.js';
 
+// Interfaces para tipado
+export interface SiteContent {
+  texts?: Record<string, string>;
+  images?: Record<string, { url: string }>;
+  colors?: Record<string, string>;
+  customServices?: Array<{
+    id: string;
+    name: string;
+    description: string;
+    imageUrl?: string;
+    items: string[];
+  }>;
+  socialNetworks?: Array<{
+    id: string;
+    type: string;
+    url: string;
+  }>;
+  seoTitle?: string;
+  seoDescription?: string;
+  [key: string]: unknown;
+}
+
+export interface Site {
+  id: string;
+  template_id: string;
+  content: SiteContent;
+  name: string;
+}
+
+interface TemplateProps {
+  content: SiteContent;
+  siteName: string;
+}
+
 // Mapeo de plantillas por ID
-const TEMPLATES = {
+const TEMPLATES: Record<string, ComponentType<TemplateProps>> = {
   'modern-minimalist': ModernMinimalistStatic,
   'corporate-elite': CorporateEliteStatic,
   'executive-pro': ExecutiveProStatic,
@@ -26,10 +60,8 @@ const TEMPLATES = {
 
 /**
  * Genera HTML estático a partir de un sitio guardado en la BD
- * @param {Object} site - Objeto del sitio con template_id, content, name, etc.
- * @returns {Object} { html, css }
  */
-export async function generateStaticHTML(site) {
+export async function generateStaticHTML(site: Site): Promise<{ html: string; css: string }> {
   const { template_id, content, name } = site;
 
   // Obtener componente de plantilla
@@ -108,7 +140,7 @@ ${bodyHtml}
 /**
  * Escapa caracteres HTML para prevenir XSS
  */
-function escapeHtml(text) {
+function escapeHtml(text: string | null | undefined): string {
   if (!text) return '';
   return String(text)
     .replace(/&/g, '&amp;')
@@ -121,7 +153,7 @@ function escapeHtml(text) {
 /**
  * Retorna CSS de Tailwind precompilado + estilos custom
  */
-function getTailwindCSS() {
+function getTailwindCSS(): string {
   return `
 /* ========================================
    TAILWIND CSS - Versión Mínima para Builds

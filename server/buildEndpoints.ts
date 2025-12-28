@@ -10,13 +10,13 @@
 
 import archiver from 'archiver';
 import { generateStaticHTML } from './renderer/index.js';
+import { Express, Request, Response } from 'express';
+import { SupabaseClient } from '@supabase/supabase-js';
 
 /**
  * Registra los endpoints de builds en la aplicación Express
- * @param {Express} app - Instancia de Express
- * @param {SupabaseClient} supabaseAdmin - Cliente de Supabase con permisos admin
  */
-export function registerBuildEndpoints(app, supabaseAdmin) {
+export function registerBuildEndpoints(app: Express, supabaseAdmin: SupabaseClient): void {
   
   // ============================================
   // GUARDAR CONTENIDO DEL SITIO
@@ -215,7 +215,8 @@ export function registerBuildEndpoints(app, supabaseAdmin) {
           buildUrl = publicUrl;
           console.log(`☁️ Build subido a Storage: ${buildUrl}`);
         }
-      } catch (storageError) {
+      } catch (storageErr) {
+        const storageError = storageErr as Error;
         console.warn('⚠️ No se pudo subir a Storage (bucket puede no existir):', storageError.message);
       }
 
@@ -244,7 +245,8 @@ export function registerBuildEndpoints(app, supabaseAdmin) {
         },
       });
 
-    } catch (error) {
+    } catch (err) {
+      const error = err as Error;
       console.error('❌ Error generando build:', error);
       res.status(500).json({
         success: false,
@@ -336,7 +338,8 @@ Fecha de generación: ${new Date().toISOString()}
 
       console.log(`✅ ZIP enviado para: ${site.name}`);
 
-    } catch (error) {
+    } catch (err) {
+      const error = err as Error;
       console.error('❌ Error creando ZIP:', error);
       res.status(500).json({
         success: false,
@@ -401,15 +404,13 @@ Fecha de generación: ${new Date().toISOString()}
 
 /**
  * Crea un buffer ZIP a partir de un objeto con archivos
- * @param {Object} files - { 'nombre.ext': contenido, ... }
- * @returns {Promise<Buffer>}
  */
-async function createZipBuffer(files) {
+async function createZipBuffer(files: Record<string, string>): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    const chunks = [];
+    const chunks: Buffer[] = [];
     const archive = archiver('zip', { zlib: { level: 9 } });
     
-    archive.on('data', chunk => chunks.push(chunk));
+    archive.on('data', (chunk: Buffer) => chunks.push(chunk));
     archive.on('end', () => resolve(Buffer.concat(chunks)));
     archive.on('error', reject);
     
