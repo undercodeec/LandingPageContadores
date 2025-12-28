@@ -43,6 +43,9 @@ export function PublishConfig() {
   // Estado para verificar si tiene plan activo
   const [userHasPlan, setUserHasPlan] = useState(false);
 
+  // Detectar modo desarrollo
+  const isDev = import.meta.env.DEV || import.meta.env.MODE === 'development';
+
   // Simular verificación de plan activo (TODO BACKEND: obtener esto del usuario)
   useEffect(() => {
     // TODO BACKEND: Verificar si el usuario tiene un plan activo
@@ -161,6 +164,59 @@ export function PublishConfig() {
           `Error: ${buildResult.error}\n\n` +
           `El sitio se guardará y podrás generar el build más tarde.`
         );
+      }
+    }, 500);
+  };
+
+  // Función SOLO para desarrollo: simula pago y ejecuta build
+  const handleDevPublish = async () => {
+    console.log('🧪 [DEV] Simulando pago y publicación...');
+    setIsPublishing(true);
+
+    const siteId = sessionStorage.getItem('currentSiteId');
+    
+    if (!siteId) {
+      console.error('❌ No hay siteId guardado. Guarda primero los cambios.');
+      alert('⚠️ Primero debes guardar los cambios (botón Guardar en el editor).');
+      setIsPublishing(false);
+      return;
+    }
+
+    console.log('🧪 [DEV] siteId:', siteId);
+    console.log('💳 [DEV] Simulando pago... (omitido)');
+    
+    // Generar build directamente (sin pago real)
+    setBuildProgress('generating');
+    console.log('🏗️ [DEV] Generando build...');
+    
+    const buildResult = await generateBuild(siteId);
+    
+    if (buildResult.success) {
+      setBuildProgress('success');
+      setBuildUrl(buildResult.buildUrl || null);
+      console.log('✅ [DEV] Build generado:', buildResult.buildUrl);
+      console.log('📦 [DEV] Archivos:', buildResult.files);
+    } else {
+      setBuildProgress('error');
+      console.error('❌ [DEV] Error generando build:', buildResult.error);
+    }
+
+    setIsPublishing(false);
+    setPublishSuccess(true);
+
+    // Mostrar resultado
+    setTimeout(() => {
+      const downloadUrl = getDownloadZipUrl(siteId);
+      if (buildResult.success) {
+        alert(
+          `🧪 [DEV] Build generado exitosamente!\n\n` +
+          `siteId: ${siteId}\n` +
+          `buildUrl: ${buildResult.buildUrl || 'N/A'}\n\n` +
+          `Descarga ZIP: ${downloadUrl}\n\n` +
+          `Revisa la consola para más detalles.`
+        );
+      } else {
+        alert(`❌ [DEV] Error: ${buildResult.error}`);
       }
     }, 500);
   };
@@ -404,6 +460,36 @@ export function PublishConfig() {
                   </>
                 )}
               </button>
+
+              {/* BOTÓN DEV - Solo visible en desarrollo */}
+              {isDev && (
+                <button
+                  onClick={handleDevPublish}
+                  disabled={isPublishing || publishSuccess}
+                  className={`px-6 py-3 rounded-lg font-bold transition-all flex items-center justify-center gap-2 border-2 ${
+                    !isPublishing && !publishSuccess
+                      ? 'bg-purple-100 text-purple-700 border-purple-400 hover:bg-purple-200 hover:shadow-lg'
+                      : 'bg-gray-200 text-gray-400 border-gray-300 cursor-not-allowed'
+                  }`}
+                  title="Solo en desarrollo: simula pago y genera build"
+                >
+                  {isPublishing ? (
+                    <>
+                      <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-purple-600"></div>
+                      Generando...
+                    </>
+                  ) : publishSuccess ? (
+                    <>
+                      <Check size={20} />
+                      Build Listo
+                    </>
+                  ) : (
+                    <>
+                      🧪 DEV: Simular Pago
+                    </>
+                  )}
+                </button>
+              )}
             </div>
           </div>
         </motion.div>
