@@ -1144,7 +1144,7 @@ export function ModernMinimalistEditable() {
                   
                   <EditableElementWrapper elementId="mm-whychoose-description-wrapper" elementType="text">
                     <p className="text-gray-600 mb-8">
-                      <EditableText id="mm-whychoose-description" defaultContent="Somos un equipo de profesionales comprometidos con el éxito financiero de tu empresa, brindando soluciones contables personalizadas y confiables." />
+                      <EditableText id="mm-whychoose-description" defaultContent="Somos un equipo de profesionales comprometidos con el éxito financiero de tu empresa, brindando soluciones contables personalizadas y confiables." tag="span" />
                     </p>
                   </EditableElementWrapper>
                   <WidgetRenderer afterElementId="mm-whychoose-description-wrapper" />

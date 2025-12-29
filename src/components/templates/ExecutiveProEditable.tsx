@@ -599,7 +599,7 @@ export function ExecutiveProEditable() {
                 </div>
               </div>
               <div className="border-t border-gray-800 pt-8 text-center text-sm text-gray-400">
-                <p><EditableText id="ep-footer-copyright" defaultContent="© 2024 Executive Pro. Todos los derechos reservados." /></p>
+                <p><EditableText id="ep-footer-copyright" defaultContent="© 2024 Executive Pro. Todos los derechos reservados." tag="span" /></p>
               </div>
             </div>
           </footer>

@@ -1,0 +1,14 @@
+{
+    "mcpServers": {
+        "testsprite": {
+            "command": "npx",
+            "args": [
+                "-y",
+                "@testsprite/testsprite-mcp@latest"
+            ],
+            "env": {
+                "TESTSPRITE_API_KEY": "sk-user-c3_RAi0QQTPQHCkYuUY_aK1F77EC7E0_ZVYFH3zUZSZLm6EcGSBgKpuHjnaEtM_2YIN71x3XsCLT_4Y0uAUgG4fbm1s2YiE7RKRi4v6oACLS3tsocE-dK3eArmeU3z5YajI"
+            }
+        }
+    }
+}

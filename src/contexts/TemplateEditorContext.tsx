@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { ColumnLayout } from '../components/editor/ColumnLayoutSelector';
-import { saveSiteContent, SiteContent } from '../services/siteService';
-import { useAuth } from './AuthContext';
+import { saveSiteContent, generateBuild } from '../services/siteService';
+import { supabase } from '../lib/supabase/client';
 
 interface TextChange {
   id: string;
@@ -161,9 +161,6 @@ interface TemplateEditorContextType {
   updateDynamicListItems: (sectionId: string, items: DynamicListItem[]) => void; // 🆕 Nueva función para actualizar items dinámicos de listas
   updateIcon: (elementId: string, iconName: string) => void; // 🆕 Nueva función para actualizar iconos
   saveChanges: () => void;
-  saveToDatabase: () => Promise<{ success: boolean; siteId?: string; error?: string }>;
-  currentSiteId: string | null;
-  isSaving: boolean;
   resetChanges: () => void;
   resetKey: number; // Nuevo: key para forzar re-render de componentes
   getTextContent: (id: string, defaultContent: string) => string;
@@ -189,12 +186,7 @@ interface TemplateEditorContextType {
 const TemplateEditorContext = createContext<TemplateEditorContextType | undefined>(undefined);
 
 export function TemplateEditorProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
   const [editMode, setEditMode] = useState(false);
-  const [currentSiteId, setCurrentSiteId] = useState<string | null>(() => {
-    return sessionStorage.getItem('currentSiteId') || null;
-  });
-  const [isSaving, setIsSaving] = useState(false);
   
   // Cargar tipo y nombre de plantilla desde sessionStorage al iniciar
   const loadTemplateInfo = () => {
@@ -639,79 +631,68 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
     }));
   };
 
-  // Función legacy para compatibilidad (guarda solo en localStorage)
-  const saveChanges = () => {
-    console.log('💾 Guardando cambios en localStorage...');
-    localStorage.setItem('template-changes', JSON.stringify(changes));
-    sessionStorage.setItem('templateChanges', JSON.stringify(changes));
-  };
-
-  // Nueva función: Guardar en el backend (Supabase)
-  const saveToDatabase = async (): Promise<{ success: boolean; siteId?: string; error?: string }> => {
-    if (!user?.id) {
-      console.error('❌ Usuario no autenticado');
-      return { success: false, error: 'Usuario no autenticado' };
+  const saveChanges = async () => {
+    // Obtener sesión actual de Supabase para obtener el userId
+    const { data: { session } } = await supabase.auth.getSession();
+    const userId = session?.user?.id;
+    
+    if (!userId) {
+      alert('⚠️ Debes iniciar sesión para guardar cambios');
+      return;
     }
 
-    setIsSaving(true);
-    console.log('💾 GUARDANDO EN BASE DE DATOS...', { userId: user.id, siteId: currentSiteId });
-
+    console.log('💾 GUARDANDO CAMBIOS EN BASE DE DATOS...');
+    
+    // Obtener siteId existente si hay uno
+    const existingSiteId = sessionStorage.getItem('currentSiteId') || undefined;
+    
+    // Nombre del sitio (podría ser editable en el futuro)
+    const siteName = 'Mi Sitio';
+    
+    // Obtener tipo de plantilla desde sessionStorage
+    const templateName = sessionStorage.getItem('currentTemplateType') || 'modern-minimalist';
+    
     try {
-      // Preparar contenido para enviar (sin files que no son serializables)
-      const contentToSave: SiteContent = {
-        texts: changes.texts,
-        images: Object.fromEntries(
-          Object.entries(changes.images).map(([k, v]) => [k, { url: v.url }])
-        ),
-        colors: changes.colors,
-        customServices: changes.customServices,
-        socialNetworks: changes.socialNetworks,
-        deletedSections: changes.deletedSections,
-        sectionOrder: changes.sectionOrder,
-        // Incluir todos los demás campos relevantes
-        textStyles: changes.textStyles,
-        buttonActions: changes.buttonActions,
-        widgets: changes.widgets,
-        sections: changes.sections,
-        serviceImages: Object.fromEntries(
-          Object.entries(changes.serviceImages).map(([k, v]) => [k, { url: v.url }])
-        ),
-        videos: Object.fromEntries(
-          Object.entries(changes.videos).map(([k, v]) => [k, { url: v.url }])
-        ),
-        imageSizes: changes.imageSizes,
-        serviceImageSizes: changes.serviceImageSizes,
-        deletedElements: changes.deletedElements,
-        layoutSwaps: changes.layoutSwaps,
-        servicesOrder: changes.servicesOrder,
-        contactInfo: changes.contactInfo,
-        dynamicListItems: changes.dynamicListItems,
-        iconChanges: changes.iconChanges,
-      };
-
       const result = await saveSiteContent(
-        user.id,
-        templateType || 'modern-minimalist',
-        templateName || 'Mi Sitio',
-        contentToSave,
-        currentSiteId || undefined
+        userId,
+        templateName,
+        siteName,
+        changes,
+        existingSiteId
       );
-
-      if (result.success && result.site) {
-        console.log('✅ Guardado exitoso en BD:', result.site.id);
-        setCurrentSiteId(result.site.id);
-        sessionStorage.setItem('currentSiteId', result.site.id);
-        setIsSaving(false);
-        return { success: true, siteId: result.site.id };
+      
+      if (result.success && result.data) {
+        // ✅ Guardar el siteId en sessionStorage para uso posterior (checkout)
+        sessionStorage.setItem('currentSiteId', result.data.id);
+        console.log('✅ Sitio guardado con ID:', result.data.id);
+        
+        // 🔄 AUTO-REBUILD: Si el sitio ya fue pagado, regenerar build automáticamente
+        const site = result.data;
+        const isPaid = site.payment_status === 'paid' || 
+                       site.status === 'published' || 
+                       site.status === 'build_ready';
+        
+        if (isPaid) {
+          console.log('🔄 Sitio ya pagado, regenerando build automáticamente...');
+          const buildResult = await generateBuild(site.id);
+          
+          if (buildResult.success) {
+            console.log('✅ Build regenerado exitosamente:', buildResult.data?.build_url);
+            alert('✅ Cambios guardados y build actualizado automáticamente');
+          } else {
+            console.error('❌ Error regenerando build:', buildResult.error);
+            alert('✅ Cambios guardados, pero hubo un error actualizando el build');
+          }
+        } else {
+          alert('✅ Cambios guardados correctamente');
+        }
       } else {
-        console.error('❌ Error guardando:', result.error);
-        setIsSaving(false);
-        return { success: false, error: result.error };
+        console.error('❌ Error guardando sitio:', result.error);
+        alert(`❌ Error guardando: ${result.error}`);
       }
-    } catch (error) {
-      console.error('❌ Error inesperado:', error);
-      setIsSaving(false);
-      return { success: false, error: 'Error inesperado al guardar' };
+    } catch (error: any) {
+      console.error('❌ Error de red:', error);
+      alert('❌ Error de conexión. Intenta de nuevo.');
     }
   };
 
@@ -854,9 +835,6 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
         updateDynamicListItems,
         updateIcon,
         saveChanges,
-        saveToDatabase,
-        currentSiteId,
-        isSaving,
         resetChanges,
         resetKey,
         getTextContent,

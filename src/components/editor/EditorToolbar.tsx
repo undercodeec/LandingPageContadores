@@ -1,24 +1,13 @@
 import { useTemplateEditor } from '../../contexts/TemplateEditorContext';
-import { Edit3, Eye, Save, RotateCcw, CheckCircle, Loader2 } from 'lucide-react';
+import { Edit3, Eye, Save, RotateCcw, CheckCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 
 export function EditorToolbar() {
   const navigate = useNavigate();
-  const { 
-    editMode, 
-    toggleEditMode, 
-    saveChanges, 
-    saveToDatabase,
-    resetChanges, 
-    changes, 
-    templateType, 
-    templateName,
-    isSaving 
-  } = useTemplateEditor();
+  const { editMode, toggleEditMode, saveChanges, resetChanges, changes, templateType, templateName } = useTemplateEditor();
   const [pulseKey, setPulseKey] = useState(0);
-  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'success' | 'error'>('idle');
 
   // Detectar cuando cambia el timestamp para animar el contador
   useEffect(() => {
@@ -286,66 +275,19 @@ export function EditorToolbar() {
               </button>
               
               <button
-                onClick={async () => {
-                  // Primero guardar en localStorage (legacy)
+                onClick={() => {
                   saveChanges();
-                  
-                  // Guardar info de plantilla para preview
+                  // Guardar cambios Y información de plantilla en sessionStorage para acceso en preview
                   sessionStorage.setItem('templateChanges', JSON.stringify(changes));
                   sessionStorage.setItem('previewTemplateType', templateType);
                   sessionStorage.setItem('previewTemplateName', templateName);
-                  
-                  // Ahora intentar guardar en backend
-                  setSaveStatus('saving');
-                  const result = await saveToDatabase();
-                  
-                  if (result.success) {
-                    setSaveStatus('success');
-                    console.log('✅ Guardado en BD con siteId:', result.siteId);
-                    // Resetear estado después de 2s
-                    setTimeout(() => setSaveStatus('idle'), 2000);
-                    // Navegar a preview
-                    navigate('/preview-template');
-                  } else {
-                    setSaveStatus('error');
-                    console.error('❌ Error guardando:', result.error);
-                    // Aun así navegar a preview (los cambios están en localStorage)
-                    setTimeout(() => {
-                      setSaveStatus('idle');
-                      navigate('/preview-template');
-                    }, 1500);
-                  }
+                  // Navegar a la página de preview después de guardar
+                  navigate('/preview-template');
                 }}
-                disabled={isSaving || saveStatus === 'saving'}
-                className={`px-6 py-2 rounded-lg font-semibold transition-all flex items-center gap-2 shadow-lg hover:shadow-xl ${
-                  saveStatus === 'success' 
-                    ? 'bg-green-600' 
-                    : saveStatus === 'error'
-                    ? 'bg-yellow-500 hover:bg-yellow-600'
-                    : 'bg-green-500 hover:bg-green-600'
-                } ${(isSaving || saveStatus === 'saving') ? 'opacity-75 cursor-wait' : ''}`}
+                className="px-6 py-2 bg-green-500 hover:bg-green-600 rounded-lg font-semibold transition-all flex items-center gap-2 shadow-lg hover:shadow-xl"
               >
-                {isSaving || saveStatus === 'saving' ? (
-                  <>
-                    <Loader2 size={16} className="animate-spin" />
-                    Guardando...
-                  </>
-                ) : saveStatus === 'success' ? (
-                  <>
-                    <CheckCircle size={16} />
-                    ¡Guardado!
-                  </>
-                ) : saveStatus === 'error' ? (
-                  <>
-                    <Save size={16} />
-                    Guardado local
-                  </>
-                ) : (
-                  <>
-                    <Save size={16} />
-                    Guardar Cambios
-                  </>
-                )}
+                <Save size={16} />
+                Guardar Cambios
               </button>
             </>
           )}

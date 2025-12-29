@@ -1,162 +1,150 @@
-/**
- * SITE SERVICE
- * 
- * Servicio para interactuar con los endpoints de sitios del backend.
- * Maneja: guardado de contenido, generación de builds, descarga de ZIPs.
- */
+import { supabase } from '../lib/supabase/client';
 
-/**
- * Obtiene la URL base de la API
- */
-const getApiBaseUrl = (): string => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const env = (import.meta as any).env;
-  if (env) {
-    return env.VITE_API_URL || 'http://localhost:3001';
-  }
-  return 'http://localhost:3001';
-};
-
-/**
- * Interface para el contenido del sitio (TemplateChanges)
- */
-export interface SiteContent {
-  texts: Record<string, string>;
-  images: Record<string, { url: string; file?: File }>;
-  colors: Record<string, string>;
-  customServices: Array<{
-    id: string;
-    name: string;
-    description: string;
-    imageUrl?: string;
-    items: string[];
-  }>;
-  socialNetworks: Array<{
-    id: string;
-    type: string;
-    url: string;
-  }>;
-  deletedSections: string[];
-  sectionOrder: string[];
-  // ... otros campos del TemplateChanges
-  [key: string]: unknown;
-}
-
-/**
- * Interface para la respuesta del sitio
- */
+// Interfaz para el sitio según el esquema de la base de datos
 export interface Site {
   id: string;
   user_id: string;
   name: string;
   template_id: string | null;
-  domain: string | null;
-  custom_domain: string | null;
   status: 'draft' | 'build_ready' | 'deploying' | 'published' | 'archived';
-  content: SiteContent;
+  content: {
+    templateName?: string;
+    changes?: any;
+    [key: string]: any;
+  };
   build_url: string | null;
   build_generated_at: string | null;
-  payment_status: 'pending' | 'paid' | 'failed' | 'refunded';
-  created_at: string;
+  payment_status?: 'pending' | 'paid' | 'failed' | 'refunded';
+  domain?: string | null;
+  custom_domain?: string | null;
   updated_at: string;
+  created_at: string;
+}
+
+// Respuesta de la API
+interface ApiResponse<T> {
+  success: boolean;
+  data?: T;
+  sites?: T[];
+  error?: string;
+}
+
+/**
+ * Obtiene todos los sitios de un usuario
+ */
+export async function getUserSites(userId: string): Promise<ApiResponse<Site[]>> {
+  try {
+    const { data, error } = await supabase
+      .from('sites')
+      .select('*')
+      .eq('user_id', userId)
+      .order('updated_at', { ascending: false });
+
+    if (error) {
+      console.error('Error fetching sites:', error);
+      return { success: false, error: error.message };
+    }
+
+    return { success: true, sites: data || [] };
+  } catch (error: any) {
+    console.error('Error in getUserSites:', error);
+    return { success: false, error: error.message || 'Error al cargar sitios' };
+  }
 }
 
 /**
  * Guarda o actualiza el contenido de un sitio
- * POST /api/sites/save-content
+ * Si no existe siteId, crea uno nuevo
  */
 export async function saveSiteContent(
   userId: string,
-  templateId: string,
-  name: string,
-  content: SiteContent,
+  templateName: string,
+  siteName: string,
+  content: any,
   siteId?: string
-): Promise<{ success: boolean; site?: Site; error?: string }> {
+): Promise<ApiResponse<Site>> {
   try {
-    const API_URL = getApiBaseUrl();
-    
-    const response = await fetch(`${API_URL}/api/sites/save-content`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        userId,
-        siteId,
-        // templateId: NO enviar - la BD espera UUID pero tenemos string
-        // El nombre de la plantilla se guarda en content.templateName
-        templateId: null,
-        name,
-        content: {
-          ...content,
-          templateName: arguments[1], // Guardar nombre de la plantilla en content
-        },
-      }),
-    });
+    // Si hay siteId, actualizar sitio existente
+    if (siteId) {
+      const { data, error } = await supabase
+        .from('sites')
+        .update({
+          content: { ...content, templateName },
+          name: siteName,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', siteId)
+        .select()
+        .single();
 
-    const data = await response.json();
+      if (error) {
+        console.error('Error updating site:', error);
+        return { success: false, error: error.message };
+      }
 
-    if (!response.ok) {
-      console.error('❌ Error guardando sitio:', data);
-      return { success: false, error: data.error || 'Error al guardar' };
+      console.log('✅ Sitio actualizado:', data.id);
+      return { success: true, data };
     }
 
-    console.log('✅ Sitio guardado:', data.site?.id);
-    return { success: true, site: data.site };
+    // Si no hay siteId, crear nuevo sitio
+    const newSite = {
+      user_id: userId,
+      name: siteName || 'Mi Sitio',
+      template_id: null, // No usamos UUID, usamos templateName en content
+      status: 'draft' as const,
+      content: { ...content, templateName },
+    };
 
-  } catch (error) {
-    console.error('❌ Error de red:', error);
-    return { success: false, error: 'Error de conexión con el servidor' };
+    const { data, error } = await supabase
+      .from('sites')
+      .insert([newSite])
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Error creating site:', error);
+      return { success: false, error: error.message };
+    }
+
+    console.log('✅ Sitio creado:', data.id);
+    return { success: true, data };
+  } catch (error: any) {
+    console.error('Error in saveSiteContent:', error);
+    return { success: false, error: error.message || 'Error al guardar sitio' };
   }
 }
 
 /**
- * Obtiene el contenido de un sitio
- * GET /api/sites/:siteId/content
+ * Obtiene el contenido de un sitio específico
  */
-export async function getSiteContent(
-  siteId: string
-): Promise<{ success: boolean; site?: Site; error?: string }> {
+export async function getSiteContent(siteId: string): Promise<ApiResponse<Site>> {
   try {
-    const API_URL = getApiBaseUrl();
-    
-    const response = await fetch(`${API_URL}/api/sites/${siteId}/content`, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    });
+    const { data, error } = await supabase
+      .from('sites')
+      .select('*')
+      .eq('id', siteId)
+      .single();
 
-    const data = await response.json();
-
-    if (!response.ok) {
-      return { success: false, error: data.error || 'Sitio no encontrado' };
+    if (error) {
+      console.error('Error fetching site content:', error);
+      return { success: false, error: error.message };
     }
 
-    return { success: true, site: data.site };
-
-  } catch (error) {
-    console.error('❌ Error obteniendo sitio:', error);
-    return { success: false, error: 'Error de conexión con el servidor' };
+    return { success: true, data };
+  } catch (error: any) {
+    console.error('Error in getSiteContent:', error);
+    return { success: false, error: error.message || 'Error al cargar contenido del sitio' };
   }
 }
 
 /**
- * Genera el build HTML estático de un sitio
- * POST /api/sites/:siteId/generate-build
- * 
- * IMPORTANTE: Solo llamar DESPUÉS de que el pago sea exitoso
+ * Genera el build HTML estático del sitio
+ * Llama al backend para generar HTML + CSS + ZIP
  */
-export async function generateBuild(
-  siteId: string
-): Promise<{ 
-  success: boolean; 
-  buildUrl?: string;
-  files?: { html: string; css: string; zip: string };
-  error?: string;
-}> {
+export async function generateBuild(siteId: string): Promise<ApiResponse<{ build_url: string; files?: any }>> {
   try {
-    const API_URL = getApiBaseUrl();
+    // URL del backend (usar variable de entorno o localhost en desarrollo)
+    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
     
     console.log('🏗️ Generando build para sitio:', siteId);
     
@@ -167,104 +155,128 @@ export async function generateBuild(
       },
     });
 
-    const data = await response.json();
+    const result = await response.json();
 
     if (!response.ok) {
-      console.error('❌ Error generando build:', data);
-      return { success: false, error: data.error || 'Error al generar build' };
+      console.error('❌ Error generando build:', result);
+      return { success: false, error: result.error || 'Error al generar build' };
     }
 
-    console.log('✅ Build generado:', data.buildUrl);
+    console.log('✅ Build generado:', result.buildUrl);
     return { 
       success: true, 
-      buildUrl: data.buildUrl,
-      files: data.files,
+      data: { 
+        build_url: result.buildUrl,
+        files: result.files,
+      } 
     };
-
-  } catch (error) {
-    console.error('❌ Error de red:', error);
-    return { success: false, error: 'Error de conexión con el servidor' };
+  } catch (error: any) {
+    console.error('Error in generateBuild:', error);
+    return { success: false, error: error.message || 'Error al generar build' };
   }
 }
 
 /**
- * Obtiene la URL para descargar el build como ZIP
- * GET /api/sites/:siteId/download-zip
+ * Obtiene la URL de descarga del ZIP del sitio
+ * Apunta al endpoint del backend que genera el ZIP
  */
 export function getDownloadZipUrl(siteId: string): string {
-  const API_URL = getApiBaseUrl();
+  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
   return `${API_URL}/api/sites/${siteId}/download-zip`;
 }
 
 /**
- * Obtiene la URL para preview del HTML generado
- * GET /api/sites/:siteId/preview-html
+ * Elimina un sitio
  */
-export function getPreviewHtmlUrl(siteId: string): string {
-  const API_URL = getApiBaseUrl();
-  return `${API_URL}/api/sites/${siteId}/preview-html`;
-}
-
-/**
- * Actualiza el estado de pago de un sitio
- * (Llamado tras confirmación de pago)
- */
-export async function updatePaymentStatus(
-  siteId: string,
-  status: 'pending' | 'paid' | 'failed' | 'refunded'
-): Promise<{ success: boolean; error?: string }> {
+export async function deleteSite(siteId: string): Promise<ApiResponse<void>> {
   try {
-    const API_URL = getApiBaseUrl();
-    
-    // Por ahora, esto se maneja en el flujo de pagos
-    // TODO: Crear endpoint específico si es necesario
-    console.log(`💳 Actualizando pago del sitio ${siteId} a: ${status}`);
-    
-    return { success: true };
+    const { error } = await supabase
+      .from('sites')
+      .delete()
+      .eq('id', siteId);
 
-  } catch (error) {
-    console.error('❌ Error actualizando pago:', error);
-    return { success: false, error: 'Error al actualizar estado de pago' };
-  }
-}
-
-/**
- * Obtiene los sitios de un usuario
- * GET /api/sites/user/:userId
- */
-export async function getUserSites(
-  userId: string
-): Promise<{ success: boolean; sites?: Site[]; error?: string }> {
-  try {
-    const API_URL = getApiBaseUrl();
-    
-    const response = await fetch(`${API_URL}/api/sites/user/${userId}`, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      return { success: false, error: data.error || 'Error al obtener sitios' };
+    if (error) {
+      console.error('Error deleting site:', error);
+      return { success: false, error: error.message };
     }
 
-    return { success: true, sites: data.sites };
-
-  } catch (error) {
-    console.error('❌ Error obteniendo sitios:', error);
-    return { success: false, error: 'Error de conexión con el servidor' };
+    return { success: true };
+  } catch (error: any) {
+    console.error('Error in deleteSite:', error);
+    return { success: false, error: error.message || 'Error al eliminar sitio' };
   }
 }
 
-export default {
-  saveSiteContent,
-  getSiteContent,
-  generateBuild,
-  getDownloadZipUrl,
-  getPreviewHtmlUrl,
-  updatePaymentStatus,
-  getUserSites,
-};
+/**
+ * Duplica un sitio
+ */
+export async function duplicateSite(siteId: string, userId: string): Promise<ApiResponse<Site>> {
+  try {
+    // Obtener el sitio original
+    const { data: originalSite, error: fetchError } = await supabase
+      .from('sites')
+      .select('*')
+      .eq('id', siteId)
+      .single();
+
+    if (fetchError || !originalSite) {
+      return { success: false, error: 'Sitio no encontrado' };
+    }
+
+    // Crear copia
+    const newSite = {
+      user_id: userId,
+      name: `${originalSite.name} (Copia)`,
+      template_id: originalSite.template_id,
+      status: 'draft' as const,
+      content: originalSite.content,
+      domain: null,
+      custom_domain: null,
+      build_url: null,
+      build_generated_at: null,
+    };
+
+    const { data, error } = await supabase
+      .from('sites')
+      .insert([newSite])
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Error duplicating site:', error);
+      return { success: false, error: error.message };
+    }
+
+    return { success: true, data };
+  } catch (error: any) {
+    console.error('Error in duplicateSite:', error);
+    return { success: false, error: error.message || 'Error al duplicar sitio' };
+  }
+}
+
+/**
+ * Actualiza el estado de un sitio
+ */
+export async function updateSiteStatus(
+  siteId: string, 
+  status: Site['status']
+): Promise<ApiResponse<Site>> {
+  try {
+    const { data, error } = await supabase
+      .from('sites')
+      .update({ status })
+      .eq('id', siteId)
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Error updating site status:', error);
+      return { success: false, error: error.message };
+    }
+
+    return { success: true, data };
+  } catch (error: any) {
+    console.error('Error in updateSiteStatus:', error);
+    return { success: false, error: error.message || 'Error al actualizar estado' };
+  }
+}

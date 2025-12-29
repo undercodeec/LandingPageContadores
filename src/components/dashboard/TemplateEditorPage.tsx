@@ -1,4 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { TemplateEditorWrapper } from '../editor/TemplateEditorWrapper';
 import { ProfessionalClassicTemplateEditableV2 } from '../templates/ProfessionalClassicTemplateEditableV2';
@@ -11,9 +12,22 @@ export function TemplateEditorPage() {
   const location = useLocation();
   const navigate = useNavigate();
   
-  // Obtener tipo de plantilla desde location state
+  // Obtener tipo de plantilla y siteId desde location state
   const templateType = location.state?.templateType || 'professional-classic';
   const templateName = location.state?.templateName || 'Professional Classic';
+  const siteId = location.state?.siteId; // 🆕 Obtener siteId si viene de "Mis Sitios"
+
+  // 🆕 Si viene con siteId (edición de sitio existente), guardarlo en sessionStorage
+  useEffect(() => {
+    if (siteId) {
+      console.log('📝 Editando sitio existente:', siteId);
+      sessionStorage.setItem('currentSiteId', siteId);
+    }
+    // Guardar también el tipo de plantilla
+    if (templateType) {
+      sessionStorage.setItem('currentTemplateType', templateType);
+    }
+  }, [siteId, templateType]);
 
   const handleBack = () => {
     navigate(-1);

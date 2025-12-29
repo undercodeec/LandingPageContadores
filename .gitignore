@@ -29,6 +29,8 @@ server/.env
 *.md
 !README.md
 !README_INSTALACION.md
+!README_BUILDS.md
+!README_FIGMA_PROMPTS.md
 
 # ----------------------------------------
 # Build outputs

@@ -196,7 +196,8 @@ export function registerBuildEndpoints(app: Express, supabaseAdmin: SupabaseClie
       // 5. Subir a Supabase Storage (si está configurado)
       let buildUrl = null;
       try {
-        const buildFileName = `builds/${siteId}/${Date.now()}.zip`;
+        // Estructura: builds/{userId}/{siteId}/{timestamp}.zip
+        const buildFileName = `builds/${site.user_id}/${siteId}/${Date.now()}.zip`;
         
         const { data: uploadData, error: uploadError } = await supabaseAdmin
           .storage

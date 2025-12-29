@@ -227,10 +227,12 @@ export function EditableText({
   }
 
   // Contenido del texto
+  const ContainerTag = Tag === 'span' ? 'span' : 'div'; // Usar span para inline, div para block
+  
   const textContent = (
-    <span 
+    <ContainerTag 
       ref={containerRef}
-      className="relative group inline-block" 
+      className="relative group" 
       onClick={(e) => {
         e.stopPropagation();
         if (editMode) {
@@ -284,9 +286,9 @@ export function EditableText({
         />
       )}
 
-      {/* Edit Indicator */}
+      {/* Edit Indicator - usando position absolute que no afecta el DOM flow */}
       {editMode && !isEditing && (
-        <div className="absolute -top-2 -left-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1 z-10">
+        <div className="absolute -top-2 -left-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1 z-10 pointer-events-auto">
           {!hideStyleIcon && (
             <span
               onClick={(e) => {
@@ -540,7 +542,7 @@ export function EditableText({
           </button>
         </div>
       )}
-    </span>
+    </ContainerTag>
   );
 
   // Si el wrapper está deshabilitado, solo devolver el contenido

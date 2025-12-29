@@ -684,7 +684,7 @@ export function TrustBuilderEditable() {
                 </div>
               </div>
               <div className="border-t border-blue-700 pt-8 text-center text-sm text-blue-200">
-                <p><EditableText id="tb-footer-copyright" defaultContent="© 2024 Trust Builder. Todos los derechos reservados." /></p>
+                <p><EditableText id="tb-footer-copyright" defaultContent="© 2024 Trust Builder. Todos los derechos reservados." tag="span" /></p>
               </div>
             </div>
           </footer>

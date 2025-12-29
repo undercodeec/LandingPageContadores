@@ -735,7 +735,7 @@ export function CorporateEliteEditable() {
                 </div>
               </div>
               <div className="border-t border-gray-800 pt-8 text-center text-sm text-gray-400">
-                <p><EditableText id="ce-footer-copyright" defaultContent="© 2024 Mirasociada. Todos los derechos reservados." /></p>
+                <p><EditableText id="ce-footer-copyright" defaultContent="© 2024 Mirasociada. Todos los derechos reservados." tag="span" /></p>
               </div>
             </div>
           </footer>

@@ -3,9 +3,9 @@ import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useChatWidget } from '../../contexts/ChatWidgetContext';
 import { mockPayment } from '../../services/paymentService';
-import { generateBuild, getDownloadZipUrl } from '../../services/siteService';
 import { CreatePaymentIntent } from '../../config/payment-gateways';
 import { BankAccountsUpload } from '../BankAccountsUpload';
+import { generateBuild, getDownloadZipUrl } from '../../services/siteService';
 import {
   CreditCard,
   Lock,
@@ -92,10 +92,6 @@ export function CheckoutPage() {
   const [qrImageData, setQrImageData] = useState<string>('');
   const [isGeneratingQR, setIsGeneratingQR] = useState(false);
   
-  // DEV: Estados para prueba de build
-  const isDev = import.meta.env.DEV || import.meta.env.MODE === 'development';
-  const [devBuildProgress, setDevBuildProgress] = useState<'idle' | 'building' | 'success' | 'error'>('idle');
-  
   // Billing Information
   const [billingInfo, setBillingInfo] = useState({
     fullName: '',
@@ -110,6 +106,10 @@ export function CheckoutPage() {
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // DEV: Estados para prueba de build
+  const isDev = true; // Modo desarrollo siempre habilitado para testing
+  const [devBuildProgress, setDevBuildProgress] = useState<'idle' | 'building' | 'success' | 'error'>('idle');
 
   // Get selected plan
   const planParam = searchParams.get('plan');
@@ -222,14 +222,13 @@ export function CheckoutPage() {
     
     if (buildResult.success) {
       setDevBuildProgress('success');
-      console.log('✅ [DEV] Build generado:', buildResult.buildUrl);
-      console.log('📦 [DEV] Archivos:', buildResult.files);
+      console.log('✅ [DEV] Build generado:', buildResult.data?.build_url);
       
       const downloadUrl = getDownloadZipUrl(siteId);
       alert(
         `🧪 [DEV] Build generado exitosamente!\n\n` +
         `siteId: ${siteId}\n` +
-        `buildUrl: ${buildResult.buildUrl || 'N/A'}\n\n` +
+        `buildUrl: ${buildResult.data?.build_url || 'N/A'}\n\n` +
         `Descarga ZIP: ${downloadUrl}\n\n` +
         `Revisa la consola del servidor para más detalles.`
       );
@@ -603,15 +602,9 @@ export function CheckoutPage() {
               )}
             </button>
 
-            {/* Security Info */}
-            <div className="text-center text-sm text-gray-500">
-              <Lock className="inline w-4 h-4 mr-1" />
-              Tu información está protegida con cifrado SSL de 256 bits
-            </div>
-
             {/* 🧪 BOTÓN DEV - Solo visible en desarrollo */}
             {isDev && (
-              <div className="mt-4 p-4 bg-yellow-50 border-2 border-dashed border-yellow-400 rounded-lg">
+              <div className="p-4 bg-yellow-50 border-2 border-dashed border-yellow-400 rounded-lg">
                 <p className="text-xs text-yellow-700 mb-3 font-semibold">🧪 MODO DESARROLLO</p>
                 <button
                   onClick={handleDevBuild}
@@ -652,6 +645,12 @@ export function CheckoutPage() {
                 </p>
               </div>
             )}
+
+            {/* Security Info */}
+            <div className="text-center text-sm text-gray-500">
+              <Lock className="inline w-4 h-4 mr-1" />
+              Tu información está protegida con cifrado SSL de 256 bits
+            </div>
           </div>
 
           {/* Right Column - Order Summary */}
