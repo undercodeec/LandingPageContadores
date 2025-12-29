@@ -3,13 +3,13 @@
 # ========================================
 
 # ----------------------------------------
-# Dependencias
+# Dependencies
 # ----------------------------------------
 node_modules/
 */node_modules/
 
 # ----------------------------------------
-# Variables de Entorno (SEGURIDAD)
+# Environment Variables (SECURITY)
 # ----------------------------------------
 .env
 .env.local
@@ -20,11 +20,11 @@ node_modules/
 .env.production.local
 *.env
 
-# Variables de entorno del backend
+# Backend environment variables
 server/.env
 
 # ----------------------------------------
-# Documentación interna (no subir)
+# Internal documentation (do not upload)
 # ----------------------------------------
 *.md
 !README.md
@@ -61,10 +61,11 @@ lerna-debug.log*
 *.tsbuildinfo
 
 # ----------------------------------------
-# IDE / Editores
+# IDE / Editors
 # ----------------------------------------
 .vscode/
 .idea/
+.cursor/
 *.swp
 *.swo
 *~
@@ -79,7 +80,7 @@ coverage/
 .nyc_output/
 
 # ----------------------------------------
-# Archivos temporales
+# Temporary files
 # ----------------------------------------
 *.tmp
 *.temp
@@ -98,8 +99,8 @@ ehthumbs.db
 Thumbs.db
 
 # ----------------------------------------
-# Archivos lock (opcional - algunos prefieren incluirlos)
+# Lock files (optional - some prefer to include them)
 # ----------------------------------------
-# package-lock.json
+package-lock.json
 # yarn.lock
 # pnpm-lock.yaml
