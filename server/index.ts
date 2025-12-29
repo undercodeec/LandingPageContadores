@@ -3,6 +3,8 @@ import cors from 'cors';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
 import { registerBuildEndpoints } from './buildEndpoints.js';
+import { requireAuth } from './middleware/auth.js';
+import { SaveTemplateVersionSchema, PublishSiteSchema } from './validations/schemas.js';
 
 // Cargar variables de entorno
 dotenv.config();
@@ -161,7 +163,7 @@ app.post('/api/chat', async (req, res) => {
     }
 
     const history = conversationHistories.get(sessionId);
-    
+
     // Agregar mensaje del usuario
     history.push({ role: 'user', content: message.trim() });
 
@@ -237,18 +239,23 @@ app.post('/api/chat/reset', (req, res) => {
 // ============================================
 
 // Guardar versión de plantilla
-app.post('/api/templates/save', async (req, res) => {
+// Guardar versión de plantilla
+app.post('/api/templates/save', requireAuth, async (req, res) => {
   try {
-    const { userId, landingPageId, changes, versionName } = req.body;
+    const validation = SaveTemplateVersionSchema.safeParse(req.body);
 
-    if (!userId || !changes) {
+    if (!validation.success) {
       return res.status(400).json({
         success: false,
-        error: 'userId y changes son requeridos',
+        error: validation.error.issues[0].message
       });
     }
 
-    const { data, error } = await supabaseAdmin
+    const { landingPageId, changes, versionName } = validation.data;
+    const userId = req.user!.id; // Usuario autenticado
+    const supabase = req.supabase!; // Cliente autenticado
+
+    const { data, error } = await supabase
       .from('template_versions')
       .insert({
         user_id: userId,
@@ -343,26 +350,32 @@ app.delete('/api/templates/version/:versionId', async (req, res) => {
 // ============================================
 
 // Publicar sitio web
-app.post('/api/sites/publish', async (req, res) => {
+// Publicar sitio web
+app.post('/api/sites/publish', requireAuth, async (req, res) => {
   try {
-    const { 
-      userId, 
-      templateVersionId, 
-      domainType, 
-      domain, 
-      customDomain, 
-      businessName, 
-      emails 
-    } = req.body;
+    const validation = PublishSiteSchema.safeParse(req.body);
 
-    if (!userId || !domain || !businessName) {
+    if (!validation.success) {
       return res.status(400).json({
         success: false,
-        error: 'userId, domain y businessName son requeridos',
+        error: validation.error.issues[0].message,
       });
     }
 
-    // Verificar si el dominio ya existe
+    const {
+      templateVersionId,
+      domainType,
+      domain,
+      customDomain,
+      businessName,
+      emails
+    } = validation.data;
+
+    const userId = req.user!.id;
+    const supabase = req.supabase!;
+
+    // Verificar si el dominio ya existe (usamos admin para esto porque busca en TODOS los sitios)
+    // Esto es una validación global, así que admin está bien, pero idealmente sería una RPC segura
     const { data: existingDomain } = await supabaseAdmin
       .from('published_sites')
       .select('id')
@@ -377,19 +390,19 @@ app.post('/api/sites/publish', async (req, res) => {
     }
 
     // Crear sitio publicado
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await supabase
       .from('published_sites')
       .insert({
         user_id: userId,
         template_version_id: templateVersionId || null,
-        domain_type: domainType || 'subdomain',
+        domain_type: domainType as any, // Cast si es necesario
         domain: domain,
         custom_domain: customDomain || null,
         business_name: businessName,
         emails: emails || [],
         site_url: `https://${domain}`,
         is_active: true,
-        deployment_id: `deploy_${Date.now()}`, // TODO: Reemplazar con ID real de Netlify/Vercel
+        deployment_id: `deploy_${Date.now()}`,
       })
       .select()
       .single();
@@ -401,15 +414,15 @@ app.post('/api/sites/publish', async (req, res) => {
 
     // Si hay templateVersionId, marcarlo como publicado
     if (templateVersionId) {
-      await supabaseAdmin
+      await supabase
         .from('template_versions')
         .update({ is_published: true })
         .eq('id', templateVersionId);
     }
 
     console.log(`🌐 Sitio publicado: ${domain}`);
-    res.json({ 
-      success: true, 
+    res.json({
+      success: true,
       site: data,
       siteUrl: `https://${domain}`,
     });
@@ -452,8 +465,8 @@ app.get('/api/sites/check-domain/:domain', async (req, res) => {
       .eq('domain', domain)
       .single();
 
-    res.json({ 
-      success: true, 
+    res.json({
+      success: true,
       available: !data,
       domain: domain,
     });
@@ -506,8 +519,8 @@ app.get('/api/subscriptions/user/:userId', async (req, res) => {
       return res.status(400).json({ success: false, error: error.message });
     }
 
-    res.json({ 
-      success: true, 
+    res.json({
+      success: true,
       subscription: data || null,
       hasActiveSubscription: !!data,
     });
@@ -520,10 +533,10 @@ app.get('/api/subscriptions/user/:userId', async (req, res) => {
 // Crear suscripción (para uso después de pago exitoso)
 app.post('/api/subscriptions/create', async (req, res) => {
   try {
-    const { 
-      userId, 
-      planType, 
-      amount, 
+    const {
+      userId,
+      planType,
+      amount,
       stripeSubscriptionId,
       stripeCustomerId,
       payphoneTransactionId,
@@ -589,7 +602,7 @@ app.post('/api/subscriptions/cancel', async (req, res) => {
 
     const { data, error } = await supabaseAdmin
       .from('subscriptions')
-      .update({ 
+      .update({
         status: 'cancelled',
         cancelled_at: new Date().toISOString(),
       })
@@ -615,10 +628,10 @@ app.post('/api/subscriptions/cancel', async (req, res) => {
 // Registrar pago (para uso después de webhook)
 app.post('/api/payments/record', async (req, res) => {
   try {
-    const { 
-      userId, 
+    const {
+      userId,
       landingPageId,
-      amount, 
+      amount,
       paymentMethod,
       paymentIntentId,
       status,
@@ -729,11 +742,11 @@ app.post('/api/payments/pagoplux/qr', async (req, res) => {
       correo: correo,
       nombre: nombre,
       descripcion: descripcion || 'Pago LandingPage.ec',
-      
+
       // Flags obligatorios para QR
       esQR: true,
       linkUnico: true,
-      
+
       // Config adicional
       urlRetorno: process.env.PAGOPLUX_URL_RETORNO || 'http://localhost:5173/checkout/success',
     };

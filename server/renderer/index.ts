@@ -71,18 +71,44 @@ export async function generateStaticHTML(site: Site): Promise<{ html: string; cs
 
   // Obtener componente de plantilla
   const TemplateComponent = TEMPLATES[templateName];
-  
+
   if (!TemplateComponent) {
     throw new Error(`Template not found: ${templateName}. Available: ${Object.keys(TEMPLATES).join(', ')}`);
   }
 
   // Renderizar a HTML estático
-  const bodyHtml = ReactDOMServer.renderToStaticMarkup(
-    React.createElement(TemplateComponent, {
+  let bodyHtml = '';
+
+  // Verificar si la plantilla es una función que retorna string directo (como ProfessionalClassicStatic)
+  // o un componente React normal
+  try {
+    // Intentar ejecutar como función simple primero
+    const result = (TemplateComponent as any)({
       content: content || {},
-      siteName: name || 'Mi Sitio',
-    })
-  );
+      siteName: name || 'Mi Sitio'
+    });
+
+    if (typeof result === 'string') {
+      bodyHtml = result;
+    } else {
+      // Si retorna objeto/JSX, usar renderToStaticMarkup
+      bodyHtml = ReactDOMServer.renderToStaticMarkup(
+        React.createElement(TemplateComponent, {
+          content: content || {},
+          siteName: name || 'Mi Sitio',
+        })
+      );
+    }
+  } catch (e) {
+    // Fallback: Asumir que es Componente React y falló la función, o intentar renderizar
+    console.log('Template rendering fallback to React Component');
+    bodyHtml = ReactDOMServer.renderToStaticMarkup(
+      React.createElement(TemplateComponent, {
+        content: content || {},
+        siteName: name || 'Mi Sitio',
+      })
+    );
+  }
 
   // Construir HTML completo con DOCTYPE y estructura
   const seoTitle = content?.texts?.['seo-title'] || content?.seoTitle || name || 'Contador Profesional';

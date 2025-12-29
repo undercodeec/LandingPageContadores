@@ -187,29 +187,29 @@ const TemplateEditorContext = createContext<TemplateEditorContextType | undefine
 
 export function TemplateEditorProvider({ children }: { children: ReactNode }) {
   const [editMode, setEditMode] = useState(false);
-  
+
   // Cargar tipo y nombre de plantilla desde sessionStorage al iniciar
   const loadTemplateInfo = () => {
     const savedType = sessionStorage.getItem('currentTemplateType') || sessionStorage.getItem('previewTemplateType') || '';
     const savedName = sessionStorage.getItem('currentTemplateName') || sessionStorage.getItem('previewTemplateName') || '';
     return { type: savedType, name: savedName };
   };
-  
+
   const initialTemplateInfo = loadTemplateInfo();
   const [templateType, setTemplateType] = useState<string>(initialTemplateInfo.type);
   const [templateName, setTemplateName] = useState<string>(initialTemplateInfo.name);
-  
+
   // Cargar cambios desde localStorage al iniciar
   const loadFromLocalStorage = (): TemplateChanges => {
     try {
       // Primero intentar cargar desde sessionStorage (para preview)
       let saved = sessionStorage.getItem('templateChanges');
-      
+
       // Si no hay en sessionStorage, cargar desde localStorage (persistente)
       if (!saved) {
         saved = localStorage.getItem('template-changes');
       }
-      
+
       if (saved) {
         const parsed = JSON.parse(saved);
         return {
@@ -242,7 +242,7 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       console.error('Error loading from localStorage:', error);
     }
-    
+
     return {
       texts: {},
       images: {},
@@ -374,9 +374,9 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
       ...widget,
       id: `widget-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
     };
-    
+
     console.log('✨ Agregando widget:', newWidget);
-    
+
     setChanges(prev => {
       const updated = {
         ...prev,
@@ -410,7 +410,7 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
       ...section,
       id: `section-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
     };
-    
+
     setChanges(prev => ({
       ...prev,
       sections: [...prev.sections, newSection],
@@ -459,10 +459,10 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
   const updateSectionOrder = (newOrder: string[]) => {
     setChanges(prev => {
       const newCount = prev.sectionReorderCount + 1;
-      console.log(`🔄 Reordenamiento de Secciones #${newCount}:`, { 
-        newOrder, 
+      console.log(`🔄 Reordenamiento de Secciones #${newCount}:`, {
+        newOrder,
         totalReorderings: newCount,
-        timestamp: Date.now() 
+        timestamp: Date.now()
       });
       return {
         ...prev,
@@ -476,10 +476,10 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
   const updateServicesOrder = (newOrder: string[]) => {
     setChanges(prev => {
       const newCount = prev.servicesReorderCount + 1;
-      console.log(`🔄 Reordenamiento de Servicios #${newCount}:`, { 
-        newOrder, 
+      console.log(`🔄 Reordenamiento de Servicios #${newCount}:`, {
+        newOrder,
         totalReorderings: newCount,
-        timestamp: Date.now() 
+        timestamp: Date.now()
       });
       return {
         ...prev,
@@ -495,7 +495,7 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
       ...service,
       id: `service-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
     };
-    
+
     setChanges(prev => ({
       ...prev,
       customServices: [...prev.customServices, newService],
@@ -547,7 +547,7 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
       const currentValue = prev.layoutSwaps[sectionId] || false;
       const newValue = !currentValue;
       console.log('  Estado anterior:', currentValue, '→ Nuevo estado:', newValue);
-      
+
       // Si el nuevo valor es false, eliminarlo del objeto en vez de guardarlo
       // Esto evita acumular keys con valor false
       if (!newValue) {
@@ -558,7 +558,7 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
           changeTimestamp: Date.now()
         };
       }
-      
+
       // Si el nuevo valor es true, agregarlo
       return {
         ...prev,
@@ -635,47 +635,91 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
     // Obtener sesión actual de Supabase para obtener el userId
     const { data: { session } } = await supabase.auth.getSession();
     const userId = session?.user?.id;
-    
-    if (!userId) {
+
+    // Caso especial: Usuario Demo
+    const demoUserData = localStorage.getItem('demo_user');
+    let demoUser = null;
+
+    if (demoUserData) {
+      try {
+        const parsed = JSON.parse(demoUserData);
+        demoUser = parsed.user;
+        // Si hay usuario demo, usamos su ID
+        if (demoUser && !userId) {
+          console.log('👤 Usando usuario demo:', demoUser.id);
+        }
+      } catch (e) {
+        console.error('Error parsing demo user', e);
+      }
+    }
+
+    const finalUserId = userId || demoUser?.id;
+
+    if (!finalUserId) {
       alert('⚠️ Debes iniciar sesión para guardar cambios');
       return;
     }
 
     console.log('💾 GUARDANDO CAMBIOS EN BASE DE DATOS...');
-    
+
     // Obtener siteId existente si hay uno
     const existingSiteId = sessionStorage.getItem('currentSiteId') || undefined;
-    
+
     // Nombre del sitio (podría ser editable en el futuro)
     const siteName = 'Mi Sitio';
-    
+
     // Obtener tipo de plantilla desde sessionStorage
     const templateName = sessionStorage.getItem('currentTemplateType') || 'modern-minimalist';
-    
+
     try {
-      const result = await saveSiteContent(
-        userId,
-        templateName,
-        siteName,
-        changes,
-        existingSiteId
-      );
-      
+      let result;
+
+      // ✅ Si es usuario demo, simular guardado exitoso sin ir al backend
+      if (demoUser) {
+        console.log('⚡ MODO DEMO: Simulando guardado en servidor...');
+        await new Promise(resolve => setTimeout(resolve, 800)); // Simular delay de red
+
+        result = {
+          success: true,
+          data: {
+            id: existingSiteId || `demo-site-${Date.now()}`,
+            user_id: demoUser.id,
+            name: siteName,
+            template_id: templateName,
+            status: 'draft',
+            content: changes,
+            build_url: null,
+            build_generated_at: null,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          } as any
+        };
+      } else {
+        // Usuario real: ir al backend
+        result = await saveSiteContent(
+          finalUserId,
+          templateName,
+          siteName,
+          changes,
+          existingSiteId
+        );
+      }
+
       if (result.success && result.data) {
         // ✅ Guardar el siteId en sessionStorage para uso posterior (checkout)
         sessionStorage.setItem('currentSiteId', result.data.id);
         console.log('✅ Sitio guardado con ID:', result.data.id);
-        
+
         // 🔄 AUTO-REBUILD: Si el sitio ya fue pagado, regenerar build automáticamente
         const site = result.data;
-        const isPaid = site.payment_status === 'paid' || 
-                       site.status === 'published' || 
-                       site.status === 'build_ready';
-        
+        const isPaid = site.payment_status === 'paid' ||
+          site.status === 'published' ||
+          site.status === 'build_ready';
+
         if (isPaid) {
           console.log('🔄 Sitio ya pagado, regenerando build automáticamente...');
           const buildResult = await generateBuild(site.id);
-          
+
           if (buildResult.success) {
             console.log('✅ Build regenerado exitosamente:', buildResult.data?.build_url);
             alert('✅ Cambios guardados y build actualizado automáticamente');
@@ -700,7 +744,7 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
 
   const resetChanges = () => {
     console.log('🔄 RESETEANDO TODOS LOS CAMBIOS...');
-    
+
     // Resetear el estado a valores iniciales
     setChanges({
       texts: {},
@@ -728,14 +772,14 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
       iconChanges: {}, // 🆕 Nuevo: cambios de iconos
       changeTimestamp: Date.now()
     });
-    
+
     // Limpiar AMBOS storages
     localStorage.removeItem('template-changes');
     sessionStorage.removeItem('templateChanges');
-    
+
     // Incrementar resetKey para forzar re-render de todos los componentes
     setResetKey(prev => prev + 1);
-    
+
     console.log('✅ Cambios reseteados completamente');
   };
 
@@ -800,7 +844,7 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <TemplateEditorContext.Provider 
+    <TemplateEditorContext.Provider
       value={{
         editMode,
         toggleEditMode,

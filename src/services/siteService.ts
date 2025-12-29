@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import { supabase } from '../lib/supabase/client';
 
 // Interfaz para el sitio según el esquema de la base de datos
@@ -64,53 +65,50 @@ export async function saveSiteContent(
   siteId?: string
 ): Promise<ApiResponse<Site>> {
   try {
-    // Si hay siteId, actualizar sitio existente
-    if (siteId) {
-      const { data, error } = await supabase
-        .from('sites')
-        .update({
-          content: { ...content, templateName },
-          name: siteName,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', siteId)
-        .select()
-        .single();
+    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
-      if (error) {
-        console.error('Error updating site:', error);
-        return { success: false, error: error.message };
-      }
+    // Obtener token de sesión actual
+    const { data: { session } } = await supabase.auth.getSession();
+    const token = session?.access_token;
 
-      console.log('✅ Sitio actualizado:', data.id);
-      return { success: true, data };
+    if (!token) {
+      return { success: false, error: 'No hay sesión activa' };
     }
 
-    // Si no hay siteId, crear nuevo sitio
-    const newSite = {
-      user_id: userId,
-      name: siteName || 'Mi Sitio',
-      template_id: null, // No usamos UUID, usamos templateName en content
-      status: 'draft' as const,
-      content: { ...content, templateName },
-    };
+    console.log('🌐 Enviando datos al Backend Seguro...');
 
-    const { data, error } = await supabase
-      .from('sites')
-      .insert([newSite])
-      .select()
-      .single();
+    const response = await fetch(`${API_URL}/api/sites/save-content`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        siteId,
+        templateId: content.templateName || templateName || 'modern-minimalist', // Asegurar templateId
+        name: siteName,
+        content: { ...content, templateName }
+      })
+    });
 
-    if (error) {
-      console.error('Error creating site:', error);
-      return { success: false, error: error.message };
+    const result = await response.json();
+
+    if (!response.ok) {
+      console.error('❌ Error del Backend:', result);
+      return {
+        success: false,
+        error: result.error || 'Error al guardar en el servidor',
+        // Propagar detalles de validación si existen (útil para Zod errors)
+        data: result.details
+      };
     }
 
-    console.log('✅ Sitio creado:', data.id);
-    return { success: true, data };
+    console.log('✅ Respuesta del Backend:', result);
+    return { success: true, data: result.site };
+
   } catch (error: any) {
     console.error('Error in saveSiteContent:', error);
-    return { success: false, error: error.message || 'Error al guardar sitio' };
+    return { success: false, error: error.message || 'Error de conexión al guardar sitio' };
   }
 }
 
@@ -145,9 +143,9 @@ export async function generateBuild(siteId: string): Promise<ApiResponse<{ build
   try {
     // URL del backend (usar variable de entorno o localhost en desarrollo)
     const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
-    
+
     console.log('🏗️ Generando build para sitio:', siteId);
-    
+
     const response = await fetch(`${API_URL}/api/sites/${siteId}/generate-build`, {
       method: 'POST',
       headers: {
@@ -163,12 +161,12 @@ export async function generateBuild(siteId: string): Promise<ApiResponse<{ build
     }
 
     console.log('✅ Build generado:', result.buildUrl);
-    return { 
-      success: true, 
-      data: { 
+    return {
+      success: true,
+      data: {
         build_url: result.buildUrl,
         files: result.files,
-      } 
+      }
     };
   } catch (error: any) {
     console.error('Error in generateBuild:', error);
@@ -217,7 +215,7 @@ export async function duplicateSite(siteId: string, userId: string): Promise<Api
       .from('sites')
       .select('*')
       .eq('id', siteId)
-      .single();
+      .single() as { data: any, error: any };
 
     if (fetchError || !originalSite) {
       return { success: false, error: 'Sitio no encontrado' };
@@ -238,7 +236,7 @@ export async function duplicateSite(siteId: string, userId: string): Promise<Api
 
     const { data, error } = await supabase
       .from('sites')
-      .insert([newSite])
+      .insert([newSite] as any)
       .select()
       .single();
 
@@ -258,13 +256,13 @@ export async function duplicateSite(siteId: string, userId: string): Promise<Api
  * Actualiza el estado de un sitio
  */
 export async function updateSiteStatus(
-  siteId: string, 
+  siteId: string,
   status: Site['status']
 ): Promise<ApiResponse<Site>> {
   try {
     const { data, error } = await supabase
       .from('sites')
-      .update({ status })
+      .update({ status } as unknown as never)
       .eq('id', siteId)
       .select()
       .single();

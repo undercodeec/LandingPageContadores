@@ -12,46 +12,93 @@ import archiver from 'archiver';
 import { generateStaticHTML } from './renderer/index.js';
 import { Express, Request, Response } from 'express';
 import { SupabaseClient } from '@supabase/supabase-js';
+import { requireAuth } from './middleware/auth.js';
+import { SaveContentSchema } from './validations/schemas.js';
 
 /**
  * Registra los endpoints de builds en la aplicación Express
  */
 export function registerBuildEndpoints(app: Express, supabaseAdmin: SupabaseClient): void {
-  
+
   // ============================================
   // GUARDAR CONTENIDO DEL SITIO
   // ============================================
-  
+
   /**
    * Guarda o actualiza el contenido editado de un sitio
    * POST /api/sites/save-content
    * Body: { userId, siteId?, templateId, name, content }
    */
-  app.post('/api/sites/save-content', async (req, res) => {
-    try {
-      const { userId, siteId, templateId, name, content } = req.body;
+  /**
+   * Guarda o actualiza el contenido editado de un sitio
+   * POST /api/sites/save-content
+   * Body: { siteId?, templateId, name, content }
+   */
+  app.post('/api/sites/save-content', requireAuth, async (req, res) => {
+    console.log('📥 Request received at /api/sites/save-content');
+    // console.log('Body:', JSON.stringify(req.body, null, 2)); // Uncomment for deep debug
 
-      // Validaciones
-      if (!userId) {
+    try {
+      // Validar input con Zod
+      const validation = SaveContentSchema.safeParse(req.body);
+
+      if (!validation.success) {
+        console.error('❌ Validation Failed:', validation.error.issues);
         return res.status(400).json({
           success: false,
-          error: 'userId es requerido',
+          error: validation.error.issues[0].message,
+          details: validation.error.issues
         });
       }
+      console.log('✅ Validation Successful');
 
-      if (!content || typeof content !== 'object') {
-        return res.status(400).json({
-          success: false,
-          error: 'content es requerido y debe ser un objeto',
-        });
+      const { siteId, templateId, name, content } = validation.data;
+
+      // Usar datos del usuario autenticado
+      const userId = req.user!.id;
+      const supabase = req.supabase!; // Cliente con RLS
+
+      // 🔄 Resolver templateId: Si es un slug, buscar el UUID correspondiente
+      let finalTemplateId = templateId;
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+      if (templateId && !uuidRegex.test(templateId)) {
+        console.log(`🔍 Buscando UUID para template slug: ${templateId}`);
+
+        // Mapa de slugs a nombres (debe coincidir con el seed)
+        const SLUG_TO_NAME: Record<string, string> = {
+          'professional-classic': 'Professional Classic',
+          'modern-minimalist': 'Modern Minimalist',
+          'corporate-elite': 'Corporate Elite',
+          'audit': 'Trust Builder',
+          'trust-builder': 'Trust Builder',
+          'executive-pro': 'Executive Pro'
+        };
+
+        const templateName = SLUG_TO_NAME[templateId] || templateId; // Fallback al slug si no hay mapa
+
+        // Buscar en la BD por nombre
+        const { data: tmpl, error: tmplError } = await supabaseAdmin
+          .from('templates')
+          .select('id')
+          .eq('name', templateName)
+          .single();
+
+        if (!tmplError && tmpl) {
+          console.log(`✅ Template encontrado: ${templateName} -> ${tmpl.id}`);
+          finalTemplateId = tmpl.id;
+        } else {
+          console.warn(`⚠️ No se encontró template para slug: ${templateId} (Nombre: ${templateName})`);
+          // Opcional: Usar un ID por defecto si es crítico, o dejar que falle
+        }
       }
 
       // Preparar datos para insertar/actualizar
       const siteData = {
         user_id: userId,
-        template_id: templateId || null,
-        name: name || 'Mi Sitio',
-        content: content, // JSONB con TemplateChanges
+        template_id: finalTemplateId || null,
+        name: name,
+        content: content, // JSONB
         status: 'draft',
         updated_at: new Date().toISOString(),
       };
@@ -60,24 +107,23 @@ export function registerBuildEndpoints(app: Express, supabaseAdmin: SupabaseClie
 
       if (siteId) {
         // Actualizar sitio existente
-        const result = await supabaseAdmin
+        const result = await supabase
           .from('sites')
           .update(siteData)
           .eq('id', siteId)
-          .eq('user_id', userId) // Verificar que el sitio pertenece al usuario
           .select()
           .single();
-        
+
         data = result.data;
         error = result.error;
       } else {
         // Crear nuevo sitio
-        const result = await supabaseAdmin
+        const result = await supabase
           .from('sites')
           .insert(siteData)
           .select()
           .single();
-        
+
         data = result.data;
         error = result.error;
       }
@@ -91,7 +137,7 @@ export function registerBuildEndpoints(app: Express, supabaseAdmin: SupabaseClie
       }
 
       console.log(`💾 Sitio guardado: ${data.id} - ${data.name}`);
-      
+
       res.json({
         success: true,
         site: data,
@@ -110,7 +156,7 @@ export function registerBuildEndpoints(app: Express, supabaseAdmin: SupabaseClie
   // ============================================
   // OBTENER CONTENIDO DEL SITIO
   // ============================================
-  
+
   /**
    * Obtiene el contenido de un sitio por su ID
    * GET /api/sites/:siteId/content
@@ -150,7 +196,7 @@ export function registerBuildEndpoints(app: Express, supabaseAdmin: SupabaseClie
   // ============================================
   // GENERAR BUILD (HTML ESTÁTICO)
   // ============================================
-  
+
   /**
    * Genera el build HTML estático de un sitio
    * POST /api/sites/:siteId/generate-build
@@ -198,7 +244,7 @@ export function registerBuildEndpoints(app: Express, supabaseAdmin: SupabaseClie
       try {
         // Estructura: builds/{userId}/{siteId}/{timestamp}.zip
         const buildFileName = `builds/${site.user_id}/${siteId}/${Date.now()}.zip`;
-        
+
         const { data: uploadData, error: uploadError } = await supabaseAdmin
           .storage
           .from('site-builds')
@@ -212,7 +258,7 @@ export function registerBuildEndpoints(app: Express, supabaseAdmin: SupabaseClie
             .storage
             .from('site-builds')
             .getPublicUrl(buildFileName);
-          
+
           buildUrl = publicUrl;
           console.log(`☁️ Build subido a Storage: ${buildUrl}`);
         }
@@ -259,7 +305,7 @@ export function registerBuildEndpoints(app: Express, supabaseAdmin: SupabaseClie
   // ============================================
   // DESCARGAR BUILD COMO ZIP
   // ============================================
-  
+
   /**
    * Descarga el build del sitio como archivo ZIP
    * GET /api/sites/:siteId/download-zip
@@ -307,17 +353,17 @@ export function registerBuildEndpoints(app: Express, supabaseAdmin: SupabaseClie
 
       // 5. Crear y enviar ZIP
       const archive = archiver('zip', { zlib: { level: 9 } });
-      
+
       archive.on('error', (err) => {
         console.error('Error creando ZIP:', err);
         res.status(500).end();
       });
 
       archive.pipe(res);
-      
+
       archive.append(html, { name: 'index.html' });
       archive.append(css, { name: 'styles.css' });
-      
+
       // Agregar un README con instrucciones
       const readme = `# ${site.name || 'Mi Sitio'}
 
@@ -352,7 +398,7 @@ Fecha de generación: ${new Date().toISOString()}
   // ============================================
   // PREVIEW DEL BUILD (sin descargar)
   // ============================================
-  
+
   /**
    * Obtiene el HTML generado para preview
    * GET /api/sites/:siteId/preview-html
@@ -385,13 +431,13 @@ Fecha de generación: ${new Date().toISOString()}
 
       // Retornar como HTML para preview en iframe
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
-      
+
       // Insertar CSS inline para preview completo
       const fullHtml = html.replace(
         '<link rel="stylesheet" href="./styles.css">',
         `<style>${css}</style>`
       );
-      
+
       res.send(fullHtml);
 
     } catch (error) {
@@ -410,15 +456,15 @@ async function createZipBuffer(files: Record<string, string>): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     const archive = archiver('zip', { zlib: { level: 9 } });
-    
+
     archive.on('data', (chunk: Buffer) => chunks.push(chunk));
     archive.on('end', () => resolve(Buffer.concat(chunks)));
     archive.on('error', reject);
-    
+
     for (const [name, content] of Object.entries(files)) {
       archive.append(content, { name });
     }
-    
+
     archive.finalize();
   });
 }
