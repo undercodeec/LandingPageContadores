@@ -20,8 +20,8 @@ node_modules/
 .env.production.local
 *.env
 
-# Backend environment variables
-server/.env
+# Backend environment variables (moved to separate project)
+_backend_temp/
 
 # ----------------------------------------
 # Internal documentation (do not upload)
