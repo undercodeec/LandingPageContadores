@@ -1,0 +1,23 @@
+# ==============================================
+# DOCKER COMPOSE - Frontend LandingPage.ec
+# ==============================================
+
+version: '3.8'
+
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: landingpage-contadores-frontend
+    ports:
+      - "80:80"
+    env_file:
+      - .env
+    restart: unless-stopped
+    networks:
+      - landingpage-network
+
+networks:
+  landingpage-network:
+    driver: bridge
