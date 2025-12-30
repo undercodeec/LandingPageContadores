@@ -1,0 +1,172 @@
+{
+  "meta": {
+    "project": "LandingPage.ec",
+    "date": "2025-12-22",
+    "prepared_by": "Software Development Manager"
+  },
+  "product_overview": "LandingPage.ec is a SaaS platform designed for accountants and accounting professionals in Ecuador and Latin America to quickly create professional landing pages without technical skills, using tailored templates and an intuitive visual drag-and-drop editor.",
+  "core_goals": [
+    "Enable users to create and publish professional landing pages within 30 minutes without technical expertise.",
+    "Provide accounting-specific landing page templates that can be customized with drag-and-drop and in-place editing.",
+    "Integrate user authentication and profile management to secure and personalize user experience.",
+    "Offer automatic build generation, packaging, and hosting integration for seamless site publication.",
+    "Ensure payment processing and subscription management to monetize the platform efficiently.",
+    "Incorporate AI-powered assistant to help users optimize landing page content and provide contextual assistance."
+  ],
+  "key_features": [
+    "User authentication system with login, registration, password reset, and protected routes.",
+    "Visual drag-and-drop landing page editor with customizable sections including text, images, and colors.",
+    "Five premium pre-built templates tailored for accountants and professionals.",
+    "Dashboard for managing user sites, analytics, templates, and account settings.",
+    "Backend service with REST API for site generation, static HTML builds, and user management.",
+    "Payment gateway integration for subscription and one-time payments with providers like PagoPlux and PayPhone (planned).",
+    "AI chat widget for contextual assistance and content suggestions.",
+    "Automatic static site generation and ZIP packaging with storage on Supabase.",
+    "Support for user sites states (draft, build ready, publishing, published, archived) and payment states (pending, paid, failed, refunded)."
+  ],
+  "user_flow_summary": [
+    "User registers or logs in using email and password, accessing a personalized dashboard.",
+    "User selects a landing page template from multiple accountant-specific designs.",
+    "User customizes the landing page visually with drag-and-drop editor, in-place edits for text and images, and color choices by section.",
+    "User saves changes repeatedly and decides to proceed to checkout when ready.",
+    "User completes payment process through integrated payment gateways.",
+    "Upon successful payment, the server generates a static HTML build automatically, packages it, and uploads to storage for hosting.",
+    "User site status updates to published and is accessible under assigned domain or subdomain.",
+    "User can come back to dashboard to edit existing sites; if site is paid, changes trigger auto-rebuild and redeploy.",
+    "AI chat assists user contextually throughout the editing and publishing process."
+  ],
+  "validation_criteria": [
+    "Landing pages can be created and published within 30 minutes by target users without prior technical skills.",
+    "Templates are rendered correctly and fully customizable through the visual editor.",
+    "Authentication system enforces access control with secure login, registration, and password reset flows.",
+    "Payments are processed accurately and trigger automatic site publishing workflows.",
+    "Generated static HTML builds conform to templates, include all user customizations, and are uploaded successfully to storage.",
+    "AI chat widget responds contextually with relevant suggestions and platform help.",
+    "User dashboard displays accurate site, payment, and analytics data reflecting real-time updates.",
+    "Site state transitions (draft to published) and payment state transitions are handled consistently and reliably.",
+    "System uptime and page load times meet the defined KPIs (Uptime 99.5%, Load < 2s)."
+  ],
+  "code_summary": {
+    "tech_stack": [
+      "TypeScript",
+      "React",
+      "Vite",
+      "Node.js",
+      "Express",
+      "Supabase",
+      "Tailwind CSS",
+      "Radix UI",
+      "React Router",
+      "Docker"
+    ],
+    "features": [
+      {
+        "name": "Authentication System",
+        "description": "User authentication with login, register, password reset, and protected routes",
+        "files": [
+          "src/contexts/AuthContext.tsx",
+          "src/components/LoginPage.tsx",
+          "src/components/RegisterPage.tsx",
+          "src/components/ForgotPasswordPage.tsx",
+          "src/components/ResetPasswordPage.tsx",
+          "src/components/routing/PrivateRoute.tsx",
+          "src/components/routing/PublicRoute.tsx"
+        ]
+      },
+      {
+        "name": "Landing Page Builder",
+        "description": "Dynamic landing page creation with multiple templates and customizable sections",
+        "files": [
+          "src/components/templates/",
+          "src/components/editor/",
+          "src/components/LandingPage.tsx",
+          "src/pages/PreviewTemplate.tsx"
+        ]
+      },
+      {
+        "name": "Dashboard Management",
+        "description": "User dashboard for managing sites, analytics, templates, and account settings",
+        "files": [
+          "src/components/dashboard/",
+          "src/components/dashboard/DashboardPage.tsx",
+          "src/components/dashboard/SitesPage.tsx",
+          "src/components/dashboard/CreateSitePage.tsx",
+          "src/components/dashboard/EditSitePage.tsx"
+        ]
+      },
+      {
+        "name": "Template System",
+        "description": "Multiple pre-built templates for accountants with editable components",
+        "files": [
+          "src/components/templates/CorporateEliteEditable.tsx",
+          "src/components/templates/ExecutiveProEditable.tsx",
+          "src/components/templates/ModernMinimalistEditable.tsx",
+          "src/components/templates/ProfessionalClassicTemplateEditable.tsx",
+          "server/renderer/templates/"
+        ]
+      },
+      {
+        "name": "Payment Integration",
+        "description": "Payment processing and subscription management",
+        "files": [
+          "src/services/paymentService.ts",
+          "src/components/checkout/",
+          "src/components/pricing/",
+          "src/config/payment-gateways.ts"
+        ]
+      },
+      {
+        "name": "Backend API",
+        "description": "Express server handling site generation, user management, and data processing",
+        "files": [
+          "server/index.ts",
+          "server/buildEndpoints.ts",
+          "server/renderer/",
+          "server/middleware/",
+          "server/validations/"
+        ]
+      },
+      {
+        "name": "Database Integration",
+        "description": "Supabase database integration for user data, sites, and templates",
+        "files": [
+          "src/lib/supabase/",
+          "src/database/",
+          "src/supabase/"
+        ]
+      },
+      {
+        "name": "UI Components",
+        "description": "Reusable UI components built with Radix UI and Tailwind CSS",
+        "files": [
+          "src/components/Button.tsx",
+          "src/components/CTA.tsx",
+          "src/components/Features.tsx",
+          "src/components/Hero.tsx",
+          "src/components/Navbar.tsx",
+          "src/components/Footer.tsx",
+          "src/components/Pricing.tsx"
+        ]
+      },
+      {
+        "name": "Drag and Drop Editor",
+        "description": "Visual editor for customizing landing page sections with drag-and-drop functionality",
+        "files": [
+          "src/contexts/DragDropContext.tsx",
+          "src/contexts/TemplateEditorContext.tsx",
+          "src/components/editor/DraggableSection.tsx",
+          "src/components/editor/DragAutoScroll.tsx",
+          "src/components/editor/SectionManager.tsx"
+        ]
+      },
+      {
+        "name": "Chat Widget",
+        "description": "Integrated chat widget for user communication",
+        "files": [
+          "src/components/ChatWidget.tsx",
+          "src/contexts/ChatWidgetContext.tsx"
+        ]
+      }
+    ]
+  }
+}

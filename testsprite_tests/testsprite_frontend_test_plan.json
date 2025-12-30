@@ -1,0 +1,622 @@
+[
+  {
+    "id": "TC001",
+    "title": "User Registration with Valid Data",
+    "description": "Verify that a new user can successfully register using a valid email and password.",
+    "category": "functional",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to the registration page."
+      },
+      {
+        "type": "action",
+        "description": "Enter a valid email address and a compliant password."
+      },
+      {
+        "type": "action",
+        "description": "Submit the registration form."
+      },
+      {
+        "type": "assertion",
+        "description": "Check that user is registered successfully and redirected to the dashboard."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify user data is saved in the database with encrypted password."
+      }
+    ]
+  },
+  {
+    "id": "TC002",
+    "title": "User Registration with Invalid Email",
+    "description": "Verify the system prevents registration when an invalid email format is entered.",
+    "category": "error handling",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to the registration page."
+      },
+      {
+        "type": "action",
+        "description": "Input an invalid email format and a valid password."
+      },
+      {
+        "type": "action",
+        "description": "Submit the registration form."
+      },
+      {
+        "type": "assertion",
+        "description": "Check that an error message about invalid email is displayed."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify registration does not proceed."
+      }
+    ]
+  },
+  {
+    "id": "TC003",
+    "title": "User Login with Correct Credentials",
+    "description": "Validate that an existing user can log in successfully with correct email and password.",
+    "category": "functional",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to the login page."
+      },
+      {
+        "type": "action",
+        "description": "Enter existing user’s email and correct password."
+      },
+      {
+        "type": "action",
+        "description": "Click the login button."
+      },
+      {
+        "type": "assertion",
+        "description": "Confirm user is authenticated and access to the dashboard is granted."
+      }
+    ]
+  },
+  {
+    "id": "TC004",
+    "title": "User Login with Incorrect Password",
+    "description": "Verify login fails with correct email but incorrect password.",
+    "category": "error handling",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to the login page."
+      },
+      {
+        "type": "action",
+        "description": "Enter existing user’s email with wrong password."
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form."
+      },
+      {
+        "type": "assertion",
+        "description": "Check that login is rejected and an appropriate error message is shown."
+      }
+    ]
+  },
+  {
+    "id": "TC005",
+    "title": "Password Reset Request",
+    "description": "Test the password reset flow when a registered user requests to reset password.",
+    "category": "functional",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to the password reset request page."
+      },
+      {
+        "type": "action",
+        "description": "Enter a registered user’s email."
+      },
+      {
+        "type": "action",
+        "description": "Submit the password reset request."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify that a reset email is sent and user is notified."
+      }
+    ]
+  },
+  {
+    "id": "TC006",
+    "title": "Password Reset with Valid Token",
+    "description": "Verify the user can reset password using a valid reset token/link.",
+    "category": "functional",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Access password reset page via valid reset link."
+      },
+      {
+        "type": "action",
+        "description": "Enter and confirm a new valid password."
+      },
+      {
+        "type": "action",
+        "description": "Submit the password reset form."
+      },
+      {
+        "type": "assertion",
+        "description": "Check that password is updated successfully and user can log in with new password."
+      }
+    ]
+  },
+  {
+    "id": "TC007",
+    "title": "Access Protected Route without Authentication",
+    "description": "Ensure protected dashboard routes are inaccessible without authentication.",
+    "category": "security",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate directly to a protected dashboard URL without logging in."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify user is redirected to login page."
+      }
+    ]
+  },
+  {
+    "id": "TC008",
+    "title": "Select and Load a Premium Template",
+    "description": "Verify users can select any of the five premium accountant-specific templates and it loads correctly in the editor.",
+    "category": "functional",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Login and navigate to create a new site page."
+      },
+      {
+        "type": "action",
+        "description": "Select each premium template one by one."
+      },
+      {
+        "type": "assertion",
+        "description": "Confirm the selected template loads with all sections properly rendered."
+      }
+    ]
+  },
+  {
+    "id": "TC009",
+    "title": "Drag and Drop Section Reordering",
+    "description": "Verify the drag-and-drop editor allows reordering of landing page sections smoothly and updates the preview accordingly.",
+    "category": "functional",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Open an existing site in the landing page editor."
+      },
+      {
+        "type": "action",
+        "description": "Drag a section to a new position."
+      },
+      {
+        "type": "assertion",
+        "description": "Confirm the section position is updated visually and saved after changes."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify that the reordering is reflected in the live preview and saved state."
+      }
+    ]
+  },
+  {
+    "id": "TC010",
+    "title": "In-place Editing of Text and Images",
+    "description": "Validate that users can edit text and images directly in the landing page editor and changes get saved.",
+    "category": "functional",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Open the visual editor for an existing site."
+      },
+      {
+        "type": "action",
+        "description": "Modify text blocks with new content."
+      },
+      {
+        "type": "action",
+        "description": "Replace or upload new images in sections."
+      },
+      {
+        "type": "action",
+        "description": "Save changes."
+      },
+      {
+        "type": "assertion",
+        "description": "Confirm text and images update in the editor and persist after reload."
+      }
+    ]
+  },
+  {
+    "id": "TC011",
+    "title": "Color Customization per Section",
+    "description": "Ensure users can change background and text colors for each landing page section and these changes apply correctly.",
+    "category": "functional",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Open the landing page editor."
+      },
+      {
+        "type": "action",
+        "description": "Select different color options for background and text in multiple sections."
+      },
+      {
+        "type": "action",
+        "description": "Save the changes."
+      },
+      {
+        "type": "assertion",
+        "description": "Check that the visual color changes apply and persist."
+      }
+    ]
+  },
+  {
+    "id": "TC012",
+    "title": "Save Site as Draft and Verify Status",
+    "description": "Test that a user can save a site repeatedly as draft and the site status reflects 'draft' in the dashboard.",
+    "category": "functional",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Create or edit a landing page and save changes without publishing."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the site status in dashboard is 'draft'."
+      },
+      {
+        "type": "action",
+        "description": "Reload dashboard and confirm draft status persists."
+      }
+    ]
+  },
+  {
+    "id": "TC013",
+    "title": "Complete Payment and Trigger Site Build",
+    "description": "Validate the payment process through PagoPlux gateway completes successfully and automatically triggers site build and publishing workflow.",
+    "category": "functional",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to the checkout page after preparing the landing page."
+      },
+      {
+        "type": "action",
+        "description": "Complete payment with valid payment details via PagoPlux."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify payment status is marked as 'paid'."
+      },
+      {
+        "type": "assertion",
+        "description": "Confirm automatic static build generation and packaging start."
+      },
+      {
+        "type": "assertion",
+        "description": "Check site status changes from 'build ready' to 'published' after process completes."
+      }
+    ]
+  },
+  {
+    "id": "TC014",
+    "title": "Handle Payment Failure Gracefully",
+    "description": "Ensure system handles payment failure scenarios without losing user data and shows appropriate errors.",
+    "category": "error handling",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Attempt payment with invalid or declined card through payment gateway."
+      },
+      {
+        "type": "assertion",
+        "description": "Confirm payment status is set to 'failed'."
+      },
+      {
+        "type": "assertion",
+        "description": "Check user is alerted about failure and encouraged to retry."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify that no site build or publishing triggers after failure."
+      }
+    ]
+  },
+  {
+    "id": "TC015",
+    "title": "Site Build Generation and Storage Upload Verification",
+    "description": "Test that after payment approval, the backend correctly generates the static HTML site, packages it, and uploads it to Supabase storage.",
+    "category": "functional",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Complete payment successfully for a landing page."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify backend generates static HTML build correctly reflecting user customizations."
+      },
+      {
+        "type": "assertion",
+        "description": "Check ZIP package creation for the site build."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify ZIP package upload is successful to Supabase storage."
+      }
+    ]
+  },
+  {
+    "id": "TC016",
+    "title": "Site State Transitions on Edit After Payment",
+    "description": "Validate that editing a published site triggers status transitions: from published to build ready, then auto rebuild and republish.",
+    "category": "functional",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Open a published site and make a visual edit in the landing page editor."
+      },
+      {
+        "type": "action",
+        "description": "Save the edited site."
+      },
+      {
+        "type": "assertion",
+        "description": "Confirm site state changes to 'build ready'."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify automated rebuild and deployment processes execute successfully."
+      },
+      {
+        "type": "assertion",
+        "description": "Check site state returns to 'published' after successful deployment."
+      }
+    ]
+  },
+  {
+    "id": "TC017",
+    "title": "AI Chat Widget Contextual Assistance",
+    "description": "Verify that the AI chat widget is available throughout the editing and publishing process and provides relevant content suggestions and help responses.",
+    "category": "functional",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Open the landing page editor."
+      },
+      {
+        "type": "action",
+        "description": "Interact with AI chat widget by requesting help or content suggestions."
+      },
+      {
+        "type": "assertion",
+        "description": "Check that the AI chat responds with contextual and relevant assistance."
+      },
+      {
+        "type": "action",
+        "description": "Simulate publishing steps and query AI chat for guidance."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify AI chat continues to provide helpful suggestions during different phases."
+      }
+    ]
+  },
+  {
+    "id": "TC018",
+    "title": "Dashboard Displays Accurate Site and Payment Data",
+    "description": "Ensure that the user dashboard displays real-time and correct data for user sites, including current site states, payment statuses, and analytics.",
+    "category": "functional",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Login and navigate to user dashboard."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify all user sites are listed with correct name, template, and their current states."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify payment status and history for each site is accurate."
+      },
+      {
+        "type": "assertion",
+        "description": "Check that analytics data is displayed and updates after site visits."
+      }
+    ]
+  },
+  {
+    "id": "TC019",
+    "title": "Subscription Management and One-Time Payments",
+    "description": "Test that both subscription payments and one-time payment flows work correctly with payment gateway integration and update billing status appropriately.",
+    "category": "functional",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Initiate subscription purchase flow and complete through payment gateway."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify subscription status active in user profile and billing records."
+      },
+      {
+        "type": "action",
+        "description": "Initiate one-time payment for a single landing page purchase."
+      },
+      {
+        "type": "assertion",
+        "description": "Confirm one-time payment is processed and billing status updated accordingly."
+      }
+    ]
+  },
+  {
+    "id": "TC020",
+    "title": "Site Accessibility After Publishing",
+    "description": "Verify published landing pages are accessible under the assigned user domain or subdomain and load correctly with content and styling.",
+    "category": "functional",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Publish a landing page successfully."
+      },
+      {
+        "type": "action",
+        "description": "Access the landing page URL on assigned domain or subdomain."
+      },
+      {
+        "type": "assertion",
+        "description": "Check that the page loads within 2 seconds."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify all user customizations (text, images, colors) display correctly."
+      }
+    ]
+  },
+  {
+    "id": "TC021",
+    "title": "Handling Site Archiving",
+    "description": "Confirm that users can archive sites and archived sites are no longer published or accessible publicly.",
+    "category": "functional",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "From the dashboard, archive a published site."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the site status updates to 'archived'."
+      },
+      {
+        "type": "action",
+        "description": "Attempt to access archived site’s URL."
+      },
+      {
+        "type": "assertion",
+        "description": "Confirm the site is inaccessible or shows appropriate unavailable message."
+      }
+    ]
+  },
+  {
+    "id": "TC022",
+    "title": "System Uptime and Page Load Performance",
+    "description": "Verify the platform uptime meets at least 99.5% and landing pages load under 2 seconds under normal load.",
+    "category": "performance",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Monitor platform availability continuously over a test period."
+      },
+      {
+        "type": "assertion",
+        "description": "Ensure uptime does not fall below 99.5%."
+      },
+      {
+        "type": "action",
+        "description": "Load published landing pages across user devices and network conditions."
+      },
+      {
+        "type": "assertion",
+        "description": "Confirm page load time is consistently under 2 seconds."
+      }
+    ]
+  },
+  {
+    "id": "TC023",
+    "title": "API Endpoint Authorization and Security",
+    "description": "Verify backend REST API endpoints enforce proper authentication and authorization to protect user data and site operations.",
+    "category": "security",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Attempt to access various API endpoints without an authentication token."
+      },
+      {
+        "type": "assertion",
+        "description": "Confirm access is denied with appropriate 401 Unauthorized status."
+      },
+      {
+        "type": "action",
+        "description": "Access endpoints with authenticated user token for their own data."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify access is granted and data retrieved correspond to user."
+      },
+      {
+        "type": "action",
+        "description": "Attempt to access another user’s data via API with valid token."
+      },
+      {
+        "type": "assertion",
+        "description": "Confirm access is denied or data is not exposed."
+      }
+    ]
+  },
+  {
+    "id": "TC024",
+    "title": "Concurrent Edits and Conflict Handling",
+    "description": "Ensure that simultaneous edits on the same site by the same or different user sessions are handled gracefully to prevent data loss.",
+    "category": "error handling",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Open the same site editor in two different sessions or browser tabs."
+      },
+      {
+        "type": "action",
+        "description": "Make changes in session one and save."
+      },
+      {
+        "type": "action",
+        "description": "Make changes in session two and attempt to save after session one."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify system prompts about conflicting changes or merges correctly."
+      },
+      {
+        "type": "assertion",
+        "description": "Confirm that no data is overwritten silently, ensuring user notification."
+      }
+    ]
+  }
+]

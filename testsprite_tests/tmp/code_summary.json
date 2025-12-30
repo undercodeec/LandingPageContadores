@@ -1,0 +1,123 @@
+{
+  "tech_stack": [
+    "TypeScript",
+    "React",
+    "Vite",
+    "Node.js",
+    "Express",
+    "Supabase",
+    "Tailwind CSS",
+    "Radix UI",
+    "React Router",
+    "Docker"
+  ],
+  "features": [
+    {
+      "name": "Authentication System",
+      "description": "User authentication with login, register, password reset, and protected routes",
+      "files": [
+        "src/contexts/AuthContext.tsx",
+        "src/components/LoginPage.tsx",
+        "src/components/RegisterPage.tsx",
+        "src/components/ForgotPasswordPage.tsx",
+        "src/components/ResetPasswordPage.tsx",
+        "src/components/routing/PrivateRoute.tsx",
+        "src/components/routing/PublicRoute.tsx"
+      ]
+    },
+    {
+      "name": "Landing Page Builder",
+      "description": "Dynamic landing page creation with multiple templates and customizable sections",
+      "files": [
+        "src/components/templates/",
+        "src/components/editor/",
+        "src/components/LandingPage.tsx",
+        "src/pages/PreviewTemplate.tsx"
+      ]
+    },
+    {
+      "name": "Dashboard Management",
+      "description": "User dashboard for managing sites, analytics, templates, and account settings",
+      "files": [
+        "src/components/dashboard/",
+        "src/components/dashboard/DashboardPage.tsx",
+        "src/components/dashboard/SitesPage.tsx",
+        "src/components/dashboard/CreateSitePage.tsx",
+        "src/components/dashboard/EditSitePage.tsx"
+      ]
+    },
+    {
+      "name": "Template System",
+      "description": "Multiple pre-built templates for accountants with editable components",
+      "files": [
+        "src/components/templates/CorporateEliteEditable.tsx",
+        "src/components/templates/ExecutiveProEditable.tsx",
+        "src/components/templates/ModernMinimalistEditable.tsx",
+        "src/components/templates/ProfessionalClassicTemplateEditable.tsx",
+        "server/renderer/templates/"
+      ]
+    },
+    {
+      "name": "Payment Integration",
+      "description": "Payment processing and subscription management",
+      "files": [
+        "src/services/paymentService.ts",
+        "src/components/checkout/",
+        "src/components/pricing/",
+        "src/config/payment-gateways.ts"
+      ]
+    },
+    {
+      "name": "Backend API",
+      "description": "Express server handling site generation, user management, and data processing",
+      "files": [
+        "server/index.ts",
+        "server/buildEndpoints.ts",
+        "server/renderer/",
+        "server/middleware/",
+        "server/validations/"
+      ]
+    },
+    {
+      "name": "Database Integration",
+      "description": "Supabase database integration for user data, sites, and templates",
+      "files": [
+        "src/lib/supabase/",
+        "src/database/",
+        "src/supabase/"
+      ]
+    },
+    {
+      "name": "UI Components",
+      "description": "Reusable UI components built with Radix UI and Tailwind CSS",
+      "files": [
+        "src/components/Button.tsx",
+        "src/components/CTA.tsx",
+        "src/components/Features.tsx",
+        "src/components/Hero.tsx",
+        "src/components/Navbar.tsx",
+        "src/components/Footer.tsx",
+        "src/components/Pricing.tsx"
+      ]
+    },
+    {
+      "name": "Drag and Drop Editor",
+      "description": "Visual editor for customizing landing page sections with drag-and-drop functionality",
+      "files": [
+        "src/contexts/DragDropContext.tsx",
+        "src/contexts/TemplateEditorContext.tsx",
+        "src/components/editor/DraggableSection.tsx",
+        "src/components/editor/DragAutoScroll.tsx",
+        "src/components/editor/SectionManager.tsx"
+      ]
+    },
+    {
+      "name": "Chat Widget",
+      "description": "Integrated chat widget for user communication",
+      "files": [
+        "src/components/ChatWidget.tsx",
+        "src/contexts/ChatWidgetContext.tsx"
+      ]
+    }
+  ]
+}

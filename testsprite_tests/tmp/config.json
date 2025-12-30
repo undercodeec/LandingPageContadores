@@ -1,0 +1,17 @@
+{
+  "status": "commited",
+  "type": "frontend",
+  "scope": "codebase",
+  "localEndpoint": "http://localhost:3000",
+  "loginUser": "test@gmail.com",
+  "loginPassword": "Admin1325Pp*",
+  "executionArgs": {
+    "projectName": "Landing Page para Contadores",
+    "projectPath": "c:\\Users\\USUARIO\\Desktop\\Landing Page para Contadores",
+    "testIds": [],
+    "additionalInstruction": "",
+    "envs": {
+      "API_KEY": "sk-user-mwl38YZQFmcyUXAcCifl2e9kKpgzHt8HPe6bzHQ0fm45CdwFu7jeCRaUJF0wgHE8se4depHn3YGw9nUVJatoh9ow-xmTv0gCj8UYqGf4rugQcxcsbUfLsPoIR1O_ppz9-xQ"
+    }
+  }
+}
