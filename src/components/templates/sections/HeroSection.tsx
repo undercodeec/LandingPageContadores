@@ -11,12 +11,12 @@ export function HeroSection() {
   const { editMode } = useTemplateEditor();
 
   return (
-    <DeletableSection sectionId="hero-section" sectionName="Hero Principal">
+    <DeletableSection sectionId="pc-hero-section" sectionName="Hero Principal">
       <section id="inicio" className="relative h-[600px] lg:h-[700px] flex items-center justify-center overflow-hidden">
         {/* Background Image with Overlay */}
         <div className="absolute inset-0">
           <EditableBackgroundImage
-            id="hero-background"
+            id="pc-hero-background"
             defaultUrl="https://www.wya.cl/wp-content/uploads/2024/08/iStock-950986656-1030x687.jpg"
             alt="Hero background"
             className="w-full h-full object-cover"
@@ -27,20 +27,20 @@ export function HeroSection() {
         {/* Hero Content */}
         <div className="relative z-10 max-w-4xl mx-auto px-4 text-center text-white">
           <EditableTextWithControls
-            id="hero-title"
+            id="pc-hero-title"
             defaultContent="No tiene que enfrentar sus impuestos solo."
             className="text-4xl md:text-5xl lg:text-6xl mb-4 leading-tight"
             tag="h1"
           />
           <EditableTextWithControls
-            id="hero-subtitle"
+            id="pc-hero-subtitle"
             defaultContent="Ese es nuestro trabajo."
             className="text-4xl md:text-5xl lg:text-6xl font-bold mb-4 leading-tight"
             tag="span"
           />
           
           <EditableButtonWithControls
-            id="hero-cta-button"
+            id="pc-hero-cta-button"
             defaultColor="#f97316"
             defaultBorderRadius="4px"
             defaultAction={{
@@ -52,7 +52,7 @@ export function HeroSection() {
             panelPosition="left"
           >
             <EditableText
-              id="hero-button"
+              id="pc-hero-button"
               defaultContent="AGENDAR UNA CONSULTA"
               tag="span"
             />
@@ -60,13 +60,13 @@ export function HeroSection() {
 
           <div className="mt-6">
             <EditableTextWithControls
-              id="hero-contact-text"
+              id="pc-hero-contact-text"
               defaultContent="¿Tiene preguntas? Llámenos al (212) 714-0655"
               className="text-lg text-gray-200"
               tag="p"
             />
             <EditableTextWithControls
-              id="hero-help-text"
+              id="pc-hero-help-text"
               defaultContent="Estamos aquí para ayudarle. Le guiaremos en el camino."
               className="text-sm text-gray-200 mt-2"
               tag="span"

@@ -20,6 +20,7 @@ export function EditorToolbar() {
   const textChanges = Object.keys(changes.texts).length;
   const imageChanges = Object.keys(changes.images).length;
   const imageSizeChanges = Object.keys(changes.imageSizes).length;
+  const videoChanges = Object.keys(changes.videos).length; // 🆕 NUEVO: Contador de videos
   const colorChanges = Object.keys(changes.colors).length;
   const textStyleChanges = Object.keys(changes.textStyles).length;
   const buttonActionChanges = Object.keys(changes.buttonActions).length;
@@ -34,12 +35,14 @@ export function EditorToolbar() {
   // Contar las secciones con layout swap activo (solo existen keys si es true)
   const layoutSwapChanges = Object.keys(changes.layoutSwaps).length; 
   const servicesOrderChanges = changes.servicesReorderCount; // Nuevo: usar contador de reordenamientos
+  const selectChanges = Object.keys(changes.selectOptions).length; // 🆕 NUEVO: Contador de selects editados
 
   // Calcular total de cambios
   const totalChanges = 
     textChanges +
     imageChanges +
     imageSizeChanges +
+    videoChanges + // 🆕 NUEVO: Incluir videos en el total
     colorChanges +
     textStyleChanges +
     buttonActionChanges +
@@ -52,7 +55,8 @@ export function EditorToolbar() {
     deletedElementChanges +
     sectionOrderChanges + // Incluir reordenamiento en total
     layoutSwapChanges + // Incluir intercambios de layout en total
-    servicesOrderChanges; // Incluir reordenamientos de servicios en total
+    servicesOrderChanges + // Incluir reordenamientos de servicios en total
+    selectChanges; // 🆕 NUEVO: Incluir selects editados en el total
 
   const hasChanges = totalChanges > 0;
 
@@ -146,6 +150,15 @@ export function EditorToolbar() {
                       </div>
                     </>
                   )}
+                  {videoChanges > 0 && (
+                    <>
+                      <div className="w-1 h-1 bg-white/50 rounded-full"></div>
+                      <div className="flex items-center gap-1">
+                        <span className="font-semibold">{videoChanges}</span>
+                        <span className="text-purple-100">videos</span>
+                      </div>
+                    </>
+                  )}
                   {colorChanges > 0 && (
                     <>
                       <div className="w-1 h-1 bg-white/50 rounded-full"></div>
@@ -233,6 +246,15 @@ export function EditorToolbar() {
                       <div className="flex items-center gap-1">
                         <span className="font-semibold">{servicesOrderChanges}</span>
                         <span className="text-purple-100">reordenamientos de servicios</span>
+                      </div>
+                    </>
+                  )}
+                  {selectChanges > 0 && (
+                    <>
+                      <div className="w-1 h-1 bg-white/50 rounded-full"></div>
+                      <div className="flex items-center gap-1">
+                        <span className="font-semibold">{selectChanges}</span>
+                        <span className="text-purple-100">opciones de selección</span>
                       </div>
                     </>
                   )}

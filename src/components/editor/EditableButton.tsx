@@ -1,7 +1,7 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { useTemplateEditor, ButtonAction } from '../../contexts/TemplateEditorContext';
-import { Palette, Check, X, Square, Phone, MessageCircle, Link as LinkIcon } from 'lucide-react';
+import { Settings, Phone, MessageCircle, ExternalLink, Palette, X, Check, Square } from 'lucide-react';
+import { useSafeTemplateEditor, ButtonAction } from '../../contexts/TemplateEditorContext';
 
 interface EditableButtonProps {
   id: string;
@@ -47,7 +47,7 @@ export function EditableButton({
   onClick,
   panelPosition = 'right'
 }: EditableButtonProps) {
-  const { editMode, getColor, updateColor, getButtonAction, updateButtonAction } = useTemplateEditor();
+  const { editMode, getColor, updateColor, getButtonAction, updateButtonAction } = useSafeTemplateEditor();
   const [isEditing, setIsEditing] = useState(false);
   const [tempColor, setTempColor] = useState<string>('');
   const [tempBorderRadius, setTempBorderRadius] = useState<string>('');
@@ -228,6 +228,11 @@ export function EditableButton({
     if (editMode) {
       e.preventDefault();
       e.stopPropagation();
+      
+      // 🆕 Si hay un onClick personalizado, ejecutarlo
+      if (onClick) {
+        onClick(e);
+      }
       return;
     }
     
@@ -398,7 +403,7 @@ export function EditableButton({
                           : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400'
                       }`}
                     >
-                      <LinkIcon size={14} />
+                      <ExternalLink size={14} />
                       Link
                     </button>
                   </div>

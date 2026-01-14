@@ -1,16 +1,25 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { signIn, signUp, signOut, getCurrentUser, onAuthStateChange } from '../lib/supabase/auth';
-import { getProfile, updateProfile } from '../lib/supabase/database';
-import type { Profile } from '../lib/supabase/types';
-import { supabase } from '../lib/supabase/client';
+import { signIn, signUp, signOut, getCurrentUser, onAuthStateChange, account, databases, DATABASE_ID, COLLECTIONS } from '../lib/appwrite';
+import { getProfile, updateProfile } from '../lib/appwrite/database';
+import { Query } from 'appwrite';
 
 // Tipos
 interface User {
   id: string;
   email: string;
   fullName: string;
-  businessName?: string; // Ahora es opcional
+  businessName?: string;
   avatar?: string;
+}
+
+interface Profile {
+  $id: string;
+  user_id: string;
+  full_name: string;
+  business_name: string;
+  avatar_url: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
 interface AuthContextType {
@@ -19,7 +28,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  loginDemo: () => Promise<void>; // Nueva función para modo demo
+  loginDemo: () => Promise<void>;
   register: (data: RegisterData) => Promise<void>;
   logout: () => Promise<void>;
   updateUser: (data: Partial<User>) => Promise<void>;
@@ -29,7 +38,7 @@ interface RegisterData {
   email: string;
   password: string;
   fullName: string;
-  businessName?: string; // Ahora es opcional
+  businessName?: string;
 }
 
 // Contexto
@@ -41,7 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Cargar usuario desde Supabase al iniciar
+  // Cargar usuario desde Appwrite al iniciar
   useEffect(() => {
     const loadUser = async () => {
       try {
@@ -62,44 +71,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
         }
         
-        // Verificar sesión actual
-        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-        
-        if (sessionError) {
-          console.error('Error getting session:', sessionError);
-          setIsLoading(false);
-          return;
-        }
-        
-        if (!session || !session.user) {
-          // No hay sesión activa
-          setUser(null);
-          setProfile(null);
-          setIsLoading(false);
-          return;
-        }
-        
-        // Obtener perfil del usuario
-        const { data: profileData, error: profileError } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', session.user.id)
-          .single();
-        
-        if (profileError) {
-          console.error('Error loading profile:', profileError);
-          // Si el perfil no existe, cerrar sesión
-          await supabase.auth.signOut();
-          setUser(null);
-          setProfile(null);
-          setIsLoading(false);
-          return;
-        }
-        
-        if (profileData) {
+        // Verificar sesión actual en Appwrite
+        try {
+          const currentUser = await account.get();
+          
+          if (!currentUser) {
+            setUser(null);
+            setProfile(null);
+            setIsLoading(false);
+            return;
+          }
+          
+          // Obtener perfil del usuario
+          const profileDocs = await databases.listDocuments(
+            DATABASE_ID,
+            COLLECTIONS.PROFILES,
+            [Query.equal('user_id', currentUser.$id)]
+          );
+          
+          const profileData = profileDocs.documents[0] as unknown as Profile;
+          
+          if (!profileData) {
+            console.error('Error loading profile: no profile found');
+            await account.deleteSession('current');
+            setUser(null);
+            setProfile(null);
+            setIsLoading(false);
+            return;
+          }
+          
           const userData: User = {
-            id: session.user.id,
-            email: session.user.email || '',
+            id: currentUser.$id,
+            email: currentUser.email || '',
             fullName: profileData.full_name,
             businessName: profileData.business_name,
             avatar: profileData.avatar_url || undefined,
@@ -107,6 +110,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           
           setUser(userData);
           setProfile(profileData);
+        } catch (error: any) {
+          // No session - user is logged out
+          setUser(null);
+          setProfile(null);
         }
       } catch (error) {
         console.error('Error loading user:', error);
@@ -118,72 +125,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     loadUser();
-
-    // Escuchar cambios en la autenticación
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      console.log('Auth state changed:', event);
-      
-      if (event === 'SIGNED_IN' && session?.user) {
-        setIsLoading(true);
-        
-        try {
-          // Obtener perfil
-          const { data: profileData, error: profileError } = await supabase
-            .from('profiles')
-            .select('*')
-            .eq('id', session.user.id)
-            .single();
-          
-          if (!profileError && profileData) {
-            const userData: User = {
-              id: session.user.id,
-              email: session.user.email || '',
-              fullName: profileData.full_name,
-              businessName: profileData.business_name,
-              avatar: profileData.avatar_url || undefined,
-            };
-            
-            setUser(userData);
-            setProfile(profileData);
-          }
-        } catch (error) {
-          console.error('Error loading profile on sign in:', error);
-        } finally {
-          setIsLoading(false);
-        }
-      } else if (event === 'SIGNED_OUT') {
-        setUser(null);
-        setProfile(null);
-        setIsLoading(false);
-      } else if (event === 'TOKEN_REFRESHED' && session?.user) {
-        // Actualizar datos del usuario cuando se refresca el token
-        const { data: profileData } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', session.user.id)
-          .single();
-        
-        if (profileData) {
-          const userData: User = {
-            id: session.user.id,
-            email: session.user.email || '',
-            fullName: profileData.full_name,
-            businessName: profileData.business_name,
-            avatar: profileData.avatar_url || undefined,
-          };
-          
-          setUser(userData);
-          setProfile(profileData);
-        }
-      }
-    });
-
-    return () => {
-      subscription.unsubscribe();
-    };
   }, []);
 
-  // Login con Supabase
+  // Login con Appwrite
   const login = async (email: string, password: string) => {
     setIsLoading(true);
     
@@ -196,7 +140,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (result.user && result.profile) {
         const userData: User = {
-          id: result.user.id,
+          id: result.user.$id,
           email: result.user.email || '',
           fullName: result.profile.full_name,
           businessName: result.profile.business_name,
@@ -213,15 +157,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  // Login Demo (Sin Supabase - Solo localStorage)
+  // Login Demo (Sin Appwrite - Solo localStorage)
   const loginDemo = async () => {
     setIsLoading(true);
     
     try {
-      // Esperar un poco para simular una llamada al servidor
       await new Promise(resolve => setTimeout(resolve, 800));
       
-      // Crear usuario demo mock
       const demoUser: User = {
         id: 'demo-user-' + Date.now(),
         email: 'demo@landingpage.ec',
@@ -230,9 +172,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         avatar: undefined,
       };
       
-      // Crear perfil demo mock
       const demoProfile: Profile = {
-        id: demoUser.id,
+        $id: demoUser.id,
+        user_id: demoUser.id,
         full_name: demoUser.fullName,
         business_name: demoUser.businessName || '',
         avatar_url: null,
@@ -240,17 +182,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         updated_at: new Date().toISOString(),
       };
       
-      // Guardar en localStorage
       localStorage.setItem('demo_user', JSON.stringify({ 
         user: demoUser, 
         profile: demoProfile 
       }));
       
-      // Actualizar estado
       setUser(demoUser);
       setProfile(demoProfile);
       
-      console.log('✅ Demo login successful - bypassing Supabase');
+      console.log('✅ Demo login successful - bypassing Appwrite');
     } catch (error: any) {
       console.error('Demo login error:', error);
       throw new Error('Error al iniciar sesión demo');
@@ -259,7 +199,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  // Register con Supabase
+  // Register con Appwrite
   const register = async (data: RegisterData) => {
     setIsLoading(true);
     
@@ -269,9 +209,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!result.success) {
         throw new Error(result.error);
       }
-
-      // Después del registro, el onAuthStateChange se encargará de actualizar el estado
-      // No necesitamos hacer getCurrentUser aquí
     } catch (error: any) {
       throw new Error(error.message || 'Error al registrar usuario');
     } finally {
@@ -279,13 +216,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  // Logout con Supabase
+  // Logout con Appwrite
   const logout = async () => {
     try {
       await signOut();
       setUser(null);
       setProfile(null);
-      // Limpiar usuario demo de localStorage
       localStorage.removeItem('demo_user');
     } catch (error: any) {
       console.error('Error al cerrar sesión:', error);
@@ -294,14 +230,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   // Update User
-  const updateUser = async (data: Partial<User>) => {
+  const updateUserHandler = async (data: Partial<User>) => {
     if (!user || !profile) return;
     
     try {
-      // Verificar si es usuario demo
       const demoUserData = localStorage.getItem('demo_user');
       if (demoUserData) {
-        // Modo demo - actualizar solo en localStorage
         const updatedUser: User = {
           ...user,
           fullName: data.fullName || user.fullName,
@@ -329,7 +263,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
       
-      // Usuario real de Supabase
       const updates: any = {};
       
       if (data.fullName) updates.full_name = data.fullName;
@@ -347,7 +280,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         };
         
         setUser(updatedUser);
-        setProfile(result.data);
+        setProfile(result.data as unknown as Profile);
       }
     } catch (error: any) {
       console.error('Error updating user:', error);
@@ -364,7 +297,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loginDemo,
     register,
     logout,
-    updateUser
+    updateUser: updateUserHandler
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

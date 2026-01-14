@@ -120,13 +120,13 @@ export function ProfessionalClassicTemplateEditableV2() {
   return (
     <div className={`min-h-screen bg-white ${editMode ? 'pt-16' : ''}`}>
       {/* Top Navigation Bar - FIJA */}
-      <EditableColor id="navbar-bg" defaultColor="#1a3a52" type="background">
+      <EditableColor id="pc-navbar-bg" defaultColor="#1a3a52" type="background">
         <nav className="text-white py-3 px-4">
           <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
             {/* Logo */}
             <div className="flex items-center gap-3">
               <EditableImage
-                id="company-logo"
+                id="pc-logo"
                 defaultUrl={logoSri}
                 alt="Logo de la empresa"
                 className="w-50 h-12 rounded object-contain"
@@ -145,7 +145,7 @@ export function ProfessionalClassicTemplateEditableV2() {
               >
                 <Home size={14} />
                 <EditableText
-                  id="nav-link-inicio"
+                  id="pc-nav-inicio"
                   defaultContent="Inicio"
                   tag="span"
                 />
@@ -156,7 +156,7 @@ export function ProfessionalClassicTemplateEditableV2() {
                 onClick={(e) => editMode && e.preventDefault()}
               >
                 <EditableText
-                  id="nav-link-sobre-nosotros"
+                  id="pc-nav-nosotros"
                   defaultContent="Sobre Nosotros"
                   tag="span"
                 />
@@ -167,7 +167,7 @@ export function ProfessionalClassicTemplateEditableV2() {
                 onClick={(e) => editMode && e.preventDefault()}
               >
                 <EditableText
-                  id="nav-link-servicios"
+                  id="pc-nav-servicios"
                   defaultContent="Servicios"
                   tag="span"
                 />
@@ -179,7 +179,7 @@ export function ProfessionalClassicTemplateEditableV2() {
               >
                 <Phone size={14} />
                 <EditableText
-                  id="nav-link-contacto"
+                  id="pc-nav-contacto"
                   defaultContent="Contáctanos"
                   tag="span"
                 />
@@ -189,7 +189,7 @@ export function ProfessionalClassicTemplateEditableV2() {
             {/* Action Button */}
             <div className="flex items-center gap-3">
               <EditableButton
-                id="nav-cta-button"
+                id="pc-nav-cta-button"
                 defaultColor="#f97316"
                 defaultBorderRadius="4px"
                 defaultAction={{
@@ -202,7 +202,7 @@ export function ProfessionalClassicTemplateEditableV2() {
               >
                 <Phone size={16} />
                 <EditableText
-                  id="nav-button-text"
+                  id="pc-nav-cta-text"
                   defaultContent="LLAMAR AHORA"
                   tag="span"
                 />
@@ -255,14 +255,14 @@ export function ProfessionalClassicTemplateEditableV2() {
       </div>
 
       {/* Footer - FIJA */}
-      <EditableColor id="footer-bg" defaultColor="#0f1f2e" type="background">
+      <EditableColor id="pc-footer-bg" defaultColor="#0f1f2e" type="background">
         <footer className="text-white py-16">
           <div className="max-w-7xl mx-auto px-4">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-12 mb-12">
               {/* Columna 1: Sobre Nosotros */}
               <div>
                 <EditableImage
-                  id="footer-logo"
+                  id="pc-footer-logo"
                   defaultUrl={logoSri}
                   alt="Logo de la empresa"
                   className="w-48 h-auto mb-4"
@@ -271,7 +271,7 @@ export function ProfessionalClassicTemplateEditableV2() {
                   allowResize={true}
                 />
                 <EditableText
-                  id="footer-description"
+                  id="pc-footer-description"
                   defaultContent="Firma contable especializada con más de 15 años de experiencia brindando servicios de excelencia en contabilidad, tributación y asesoría financiera."
                   className="text-gray-400 text-sm leading-relaxed"
                   tag="p"
@@ -281,32 +281,32 @@ export function ProfessionalClassicTemplateEditableV2() {
               {/* Columna 2: Enlaces Rápidos */}
               <div>
                 <EditableText
-                  id="footer-links-title"
+                  id="pc-footer-links-title"
                   defaultContent="Enlaces Rápidos"
                   className="text-xl font-bold mb-4"
                   tag="h4"
                 />
                 <div className="space-y-2">
                   <EditableText
-                    id="footer-link-1"
+                    id="pc-footer-link-1"
                     defaultContent="→ Servicios"
                     className="text-gray-400 hover:text-white transition-colors cursor-pointer block text-sm"
                     tag="p"
                   />
                   <EditableText
-                    id="footer-link-2"
+                    id="pc-footer-link-2"
                     defaultContent="→ Sobre Nosotros"
                     className="text-gray-400 hover:text-white transition-colors cursor-pointer block text-sm"
                     tag="p"
                   />
                   <EditableText
-                    id="footer-link-3"
+                    id="pc-footer-link-3"
                     defaultContent="→ Contacto"
                     className="text-gray-400 hover:text-white transition-colors cursor-pointer block text-sm"
                     tag="p"
                   />
                   <EditableText
-                    id="footer-link-4"
+                    id="pc-footer-link-4"
                     defaultContent="→ Blog"
                     className="text-gray-400 hover:text-white transition-colors cursor-pointer block text-sm"
                     tag="p"
@@ -317,7 +317,7 @@ export function ProfessionalClassicTemplateEditableV2() {
               {/* Columna 3: Contacto */}
               <div>
                 <EditableText
-                  id="footer-contact-title"
+                  id="pc-footer-contact-title"
                   defaultContent="Contacto"
                   className="text-xl font-bold mb-4"
                   tag="h4"
@@ -326,7 +326,7 @@ export function ProfessionalClassicTemplateEditableV2() {
                   <div className="flex items-start gap-2">
                     <MapPin size={16} className="text-teal-400 mt-1 flex-shrink-0" />
                     <EditableText
-                      id="footer-address"
+                      id="pc-footer-address"
                       defaultContent="Av. Principal 123, Edificio Corporativo, Piso 5, Quito, Ecuador"
                       className="text-gray-400 text-sm"
                       tag="p"
@@ -335,7 +335,7 @@ export function ProfessionalClassicTemplateEditableV2() {
                   <div className="flex items-center gap-2">
                     <Phone size={16} className="text-teal-400 flex-shrink-0" />
                     <EditableText
-                      id="footer-phone"
+                      id="pc-footer-phone"
                       defaultContent="+593 99 999 9999"
                       className="text-gray-400 text-sm"
                       tag="p"
@@ -344,7 +344,7 @@ export function ProfessionalClassicTemplateEditableV2() {
                   <div className="flex items-center gap-2">
                     <Mail size={16} className="text-teal-400 flex-shrink-0" />
                     <EditableText
-                      id="footer-email"
+                      id="pc-footer-email"
                       defaultContent="info@goldlinecpa.com"
                       className="text-gray-400 text-sm"
                       tag="p"
@@ -358,7 +358,7 @@ export function ProfessionalClassicTemplateEditableV2() {
             {/* Copyright */}
             <div className="pt-8 border-t border-gray-700">
               <EditableText
-                id="footer-copyright"
+                id="pc-footer-copyright"
                 defaultContent="© 2024 Goldline & Company CPA PC. Todos los derechos reservados."
                 className="text-center text-gray-400 text-sm"
                 tag="p"

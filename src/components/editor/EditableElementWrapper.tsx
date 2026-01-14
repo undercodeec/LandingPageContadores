@@ -1,11 +1,11 @@
 import { ReactNode, useState, useRef, useEffect } from 'react';
-import { Trash2, Plus, Type, Image, Video } from 'lucide-react';
-import { useTemplateEditor } from '../../contexts/TemplateEditorContext';
+import { Trash2, Plus, Type, Image, Video, RefreshCw } from 'lucide-react';
+import { useSafeTemplateEditor } from '../../contexts/TemplateEditorContext';
 
 interface EditableElementWrapperProps {
   elementId: string;
   children: ReactNode;
-  elementType: 'text' | 'button' | 'image' | 'listitem';
+  elementType: 'text' | 'button' | 'image' | 'listitem' | 'form'; // 🆕 Agregado 'form'
   disableAddMenu?: boolean; // Para botones que agregan directamente
   onDelete?: () => void; // Función personalizada de eliminación
   hideAddButton?: boolean; // 🆕 Ocultar completamente el botón de agregar
@@ -23,13 +23,35 @@ export function EditableElementWrapper({
   hideDeleteButton = false, // 🆕 Por defecto mostrar el botón de eliminar
   controlsPosition = 'normal' // 🆕 Por defecto posición normal
 }: EditableElementWrapperProps) {
-  const { editMode, deleteElement, isElementDeleted, addWidget } = useTemplateEditor();
+  const { editMode, deleteElement, isElementDeleted, addWidget, replaceForm, isFormReplaced } = useSafeTemplateEditor();
   const [isHovered, setIsHovered] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showAddMenu, setShowAddMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   const isDeleted = isElementDeleted(elementId);
+
+  // 🔍 DEBUG LOGS
+  useEffect(() => {
+    console.log('🔍 [EditableElementWrapper] Montado:', {
+      elementId,
+      elementType,
+      editMode,
+      isDeleted,
+      hideAddButton,
+      hideDeleteButton
+    });
+  }, [elementId, elementType, editMode, isDeleted, hideAddButton, hideDeleteButton]);
+
+  useEffect(() => {
+    if (isHovered) {
+      console.log('🖱️ [EditableElementWrapper] HOVER DETECTADO:', {
+        elementId,
+        editMode,
+        isDeleted
+      });
+    }
+  }, [isHovered, elementId, editMode, isDeleted]);
 
   // Para listitem, siempre deshabilitar el menú de agregar
   const shouldDisableAddMenu = disableAddMenu || elementType === 'listitem';
@@ -75,8 +97,13 @@ export function EditableElementWrapper({
       ...(widgetType === 'video' && { url: widgetContent })
     };
 
-    // Debug: descomentar para ver los widgets que se crean
-    // console.log('➕ Agregando widget:', widgetData);
+    // 🔍 DEBUG ACTIVO
+    console.log('➕ [EditableElementWrapper] Agregando widget:', {
+      widgetType,
+      elementId,
+      widgetData
+    });
+    
     addWidget(widgetData);
     setShowAddMenu(false);
   };
@@ -104,8 +131,32 @@ export function EditableElementWrapper({
       {isHovered && (
         <div className={`absolute ${controlsPosition === 'normal' ? '-top-10' : controlsPosition === 'high' ? '-top-12' : '-top-10'} left-0 right-0 flex items-center justify-center z-50 pointer-events-none`}>
           <div className="flex items-center gap-2 bg-white rounded-lg shadow-xl border border-gray-200 p-1 pointer-events-auto">
-            {/* Botón Agregar Widget - solo mostrar si NO está deshabilitado */}
-            {!shouldDisableAddMenu && !hideAddButton && (
+            {/* 🆕 Botón Cambiar Formulario - solo para formularios */}
+            {elementType === 'form' && (
+              <>
+                <button
+                  onClick={() => {
+                    console.log('🔄 Cambiando formulario:', elementId);
+                    replaceForm(elementId);
+                  }}
+                  className={`flex items-center gap-1 px-3 py-1.5 rounded transition-colors text-sm ${
+                    isFormReplaced(elementId)
+                      ? 'bg-orange-500 text-white hover:bg-orange-600'
+                      : 'bg-purple-500 text-white hover:bg-purple-600'
+                  }`}
+                  title={isFormReplaced(elementId) ? 'Volver al formulario original' : 'Cambiar a formulario genérico'}
+                >
+                  <RefreshCw size={14} />
+                  <span>{isFormReplaced(elementId) ? 'Restaurar Original' : 'Cambiar Formulario'}</span>
+                </button>
+
+                {/* Separador */}
+                <div className="w-px h-6 bg-gray-300"></div>
+              </>
+            )}
+
+            {/* Botón Agregar Widget - solo mostrar si NO está deshabilitado Y NO es formulario */}
+            {elementType !== 'form' && !shouldDisableAddMenu && !hideAddButton && (
               <>
                 <div className="relative" ref={menuRef}>
                   <button

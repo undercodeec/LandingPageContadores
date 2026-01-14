@@ -1,7 +1,8 @@
 import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { ColumnLayout } from '../components/editor/ColumnLayoutSelector';
-import { saveSiteContent, generateBuild } from '../services/siteService';
-import { supabase } from '../lib/supabase/client';
+import { account } from '../lib/appwrite';
+import { saveSiteContent, generateBuild, processAndUploadImages } from '../services/siteService';
+
 
 interface TextChange {
   id: string;
@@ -91,13 +92,20 @@ export interface ContactInfo {
   color?: string;
 }
 
-// 🆕 Interface para items dinámicos de listas editables
-export interface DynamicListItem {
+// 🆕 Interface para opciones de select editables
+export interface SelectOption {
+  value: string;
+  label: string;
+}
+
+// 🆕 Interface para campos de formulario dinámicos
+export interface FormField {
   id: string;
-  icon?: string;
-  title: string;
-  description: string;
-  imageUrl?: string;
+  type: 'text' | 'email' | 'tel' | 'textarea' | 'number';
+  label: string;
+  placeholder: string;
+  required: boolean;
+  name: string;
 }
 
 interface TemplateChanges {
@@ -107,6 +115,7 @@ interface TemplateChanges {
   videos: Record<string, { url: string; file?: File }>; // 🆕 Nuevo: videos editables
   colors: Record<string, string>;
   textStyles: Record<string, TextStyle>;
+  borderRadius: Record<string, string>; // 🆕 Nuevo: border radius editables
   buttonActions: Record<string, ButtonAction>;
   widgets: Widget[];
   sections: CustomSection[];
@@ -124,6 +133,9 @@ interface TemplateChanges {
   contactInfo: ContactInfo[]; // Nuevo: información de contacto personalizada
   dynamicListItems: Record<string, DynamicListItem[]>; // 🆕 Nuevo: items dinámicos de listas editables
   iconChanges: Record<string, string>; // 🆕 Nuevo: cambios de iconos (elementId -> iconName)
+  selectOptions: Record<string, SelectOption[]>; // 🆕 Nuevo: opciones de selects editables
+  replacedForms: Record<string, boolean>; // 🆕 Nuevo: formularios reemplazados (formId -> true si está reemplazado)
+  formFields: Record<string, FormField[]>; // 🆕 Nuevo: campos de formulario dinámicos (formId -> campos)
   changeTimestamp: number; // Timestamp del último cambio para forzar detección de cambios nuevos
 }
 
@@ -160,6 +172,8 @@ interface TemplateEditorContextType {
   updateContactInfo: (contacts: ContactInfo[]) => void; // Nueva
   updateDynamicListItems: (sectionId: string, items: DynamicListItem[]) => void; // 🆕 Nueva función para actualizar items dinámicos de listas
   updateIcon: (elementId: string, iconName: string) => void; // 🆕 Nueva función para actualizar iconos
+  updateSelectOptions: (elementId: string, options: SelectOption[]) => void; // 🆕 Nueva función para actualizar opciones de selects
+  replaceForm: (formId: string) => void; // 🆕 Nueva función para marcar formularios como reemplazados
   saveChanges: () => void;
   resetChanges: () => void;
   resetKey: number; // Nuevo: key para forzar re-render de componentes
@@ -168,6 +182,8 @@ interface TemplateEditorContextType {
   getImageSize: (id: string, defaultSize?: ImageSize) => ImageSize | undefined;
   getVideoUrl: (id: string, defaultUrl: string) => string; // 🆕 Nueva: obtener URL de video
   getColor: (id: string, defaultColor: string) => string;
+  getBorderRadius: (id: string, defaultRadius: string) => string; // 🆕 Nueva: obtener border radius
+  updateBorderRadius: (id: string, radius: string) => void; // 🆕 Nueva: actualizar border radius
   getTextStyle: (id: string, defaultStyle?: TextStyle) => TextStyle | undefined;
   getButtonAction: (id: string) => ButtonAction | undefined;
   templateType: string;
@@ -181,35 +197,41 @@ interface TemplateEditorContextType {
   getServiceImageSize: (serviceId: string, defaultSize?: ImageSize) => ImageSize | undefined; // Nueva: obtener tamaño de imagen de servicio
   getDynamicListItems: (sectionId: string) => DynamicListItem[]; // 🆕 Nueva función para obtener items dinámicos de listas
   getIcon: (elementId: string) => string; // 🆕 Nueva función para obtener iconos
+  getSelectOptions: (elementId: string, defaultOptions: SelectOption[]) => SelectOption[]; // 🆕 Nueva función para obtener opciones de selects
+  isFormReplaced: (formId: string) => boolean; // 🆕 Nueva función para verificar si un formulario está reemplazado
+  getFormFields: (formId: string) => FormField[]; // 🆕 Nueva función para obtener campos de formulario
+  addFormField: (formId: string, field: Omit<FormField, 'id'>) => void; // 🆕 Nueva función para agregar campo de formulario
+  removeFormField: (formId: string, fieldId: string) => void; // 🆕 Nueva función para eliminar campo de formulario
+  updateFormField: (formId: string, fieldId: string, updates: Partial<FormField>) => void; //  Nueva función para actualizar campo de formulario
 }
 
 const TemplateEditorContext = createContext<TemplateEditorContextType | undefined>(undefined);
 
 export function TemplateEditorProvider({ children }: { children: ReactNode }) {
   const [editMode, setEditMode] = useState(false);
-
+  
   // Cargar tipo y nombre de plantilla desde sessionStorage al iniciar
   const loadTemplateInfo = () => {
     const savedType = sessionStorage.getItem('currentTemplateType') || sessionStorage.getItem('previewTemplateType') || '';
     const savedName = sessionStorage.getItem('currentTemplateName') || sessionStorage.getItem('previewTemplateName') || '';
     return { type: savedType, name: savedName };
   };
-
+  
   const initialTemplateInfo = loadTemplateInfo();
   const [templateType, setTemplateType] = useState<string>(initialTemplateInfo.type);
   const [templateName, setTemplateName] = useState<string>(initialTemplateInfo.name);
-
+  
   // Cargar cambios desde localStorage al iniciar
   const loadFromLocalStorage = (): TemplateChanges => {
     try {
       // Primero intentar cargar desde sessionStorage (para preview)
       let saved = sessionStorage.getItem('templateChanges');
-
+      
       // Si no hay en sessionStorage, cargar desde localStorage (persistente)
       if (!saved) {
         saved = localStorage.getItem('template-changes');
       }
-
+      
       if (saved) {
         const parsed = JSON.parse(saved);
         return {
@@ -219,6 +241,7 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
           videos: parsed.videos || {}, // 🆕 Nuevo: videos editables
           colors: parsed.colors || {},
           textStyles: parsed.textStyles || {},
+          borderRadius: parsed.borderRadius || {}, // 🆕 Nuevo: border radius editables
           buttonActions: parsed.buttonActions || {},
           widgets: parsed.widgets || [],
           sections: parsed.sections || [],
@@ -236,13 +259,16 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
           contactInfo: parsed.contactInfo || [],
           dynamicListItems: parsed.dynamicListItems || {}, // 🆕 Nuevo: items dinámicos de listas editables
           iconChanges: parsed.iconChanges || {}, // 🆕 Nuevo: cambios de iconos
+          selectOptions: parsed.selectOptions || {}, // 🆕 Nuevo: opciones de selects editables
+          replacedForms: parsed.replacedForms || {}, // 🆕 Nuevo: formularios reemplazados
+          formFields: parsed.formFields || {}, // 🆕 Nuevo: campos de formulario dinámicos
           changeTimestamp: parsed.changeTimestamp || Date.now()
         };
       }
     } catch (error) {
       console.error('Error loading from localStorage:', error);
     }
-
+    
     return {
       texts: {},
       images: {},
@@ -250,6 +276,7 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
       videos: {}, // 🆕 Nuevo: videos editables
       colors: {},
       textStyles: {},
+      borderRadius: {}, // 🆕 Nuevo: border radius editables
       buttonActions: {},
       widgets: [],
       sections: [],
@@ -267,6 +294,9 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
       contactInfo: [],
       dynamicListItems: {}, // 🆕 Nuevo: items dinámicos de listas editables
       iconChanges: {}, // 🆕 Nuevo: cambios de iconos
+      selectOptions: {}, // 🆕 Nuevo: opciones de selects editables
+      replacedForms: {}, // 🆕 Nuevo: formularios reemplazados
+      formFields: {}, // 🆕 Nuevo: campos de formulario dinámicos
       changeTimestamp: Date.now()
     };
   };
@@ -374,9 +404,9 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
       ...widget,
       id: `widget-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
     };
-
+    
     console.log('✨ Agregando widget:', newWidget);
-
+    
     setChanges(prev => {
       const updated = {
         ...prev,
@@ -410,7 +440,7 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
       ...section,
       id: `section-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
     };
-
+    
     setChanges(prev => ({
       ...prev,
       sections: [...prev.sections, newSection],
@@ -459,10 +489,10 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
   const updateSectionOrder = (newOrder: string[]) => {
     setChanges(prev => {
       const newCount = prev.sectionReorderCount + 1;
-      console.log(`🔄 Reordenamiento de Secciones #${newCount}:`, {
-        newOrder,
+      console.log(`🔄 Reordenamiento de Secciones #${newCount}:`, { 
+        newOrder, 
         totalReorderings: newCount,
-        timestamp: Date.now()
+        timestamp: Date.now() 
       });
       return {
         ...prev,
@@ -476,10 +506,10 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
   const updateServicesOrder = (newOrder: string[]) => {
     setChanges(prev => {
       const newCount = prev.servicesReorderCount + 1;
-      console.log(`🔄 Reordenamiento de Servicios #${newCount}:`, {
-        newOrder,
+      console.log(`🔄 Reordenamiento de Servicios #${newCount}:`, { 
+        newOrder, 
         totalReorderings: newCount,
-        timestamp: Date.now()
+        timestamp: Date.now() 
       });
       return {
         ...prev,
@@ -495,7 +525,7 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
       ...service,
       id: `service-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
     };
-
+    
     setChanges(prev => ({
       ...prev,
       customServices: [...prev.customServices, newService],
@@ -547,7 +577,7 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
       const currentValue = prev.layoutSwaps[sectionId] || false;
       const newValue = !currentValue;
       console.log('  Estado anterior:', currentValue, '→ Nuevo estado:', newValue);
-
+      
       // Si el nuevo valor es false, eliminarlo del objeto en vez de guardarlo
       // Esto evita acumular keys con valor false
       if (!newValue) {
@@ -558,7 +588,7 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
           changeTimestamp: Date.now()
         };
       }
-
+      
       // Si el nuevo valor es true, agregarlo
       return {
         ...prev,
@@ -631,37 +661,67 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
     }));
   };
 
+  const updateSelectOptions = (elementId: string, options: SelectOption[]) => {
+    setChanges(prev => ({
+      ...prev,
+      selectOptions: {
+        ...prev.selectOptions,
+        [elementId]: options
+      },
+      changeTimestamp: Date.now()
+    }));
+  };
+
+  const replaceForm = (formId: string) => {
+    setChanges(prev => {
+      const currentState = prev.replacedForms[formId] || false;
+      return {
+        ...prev,
+        replacedForms: {
+          ...prev.replacedForms,
+          [formId]: !currentState // Toggle: si es true, pasa a false; si es false, pasa a true
+        },
+        changeTimestamp: Date.now()
+      };
+    });
+  };
+
   const saveChanges = async () => {
-    // Obtener sesión actual de Supabase para obtener el userId
-    const { data: { session } } = await supabase.auth.getSession();
-    const userId = session?.user?.id;
-
-    // Caso especial: Usuario Demo
-    const demoUserData = localStorage.getItem('demo_user');
-    let demoUser = null;
-
-    if (demoUserData) {
-      try {
-        const parsed = JSON.parse(demoUserData);
-        demoUser = parsed.user;
-        // Si hay usuario demo, usamos su ID
-        if (demoUser && !userId) {
-          console.log('👤 Usando usuario demo:', demoUser.id);
-        }
-      } catch (e) {
-        console.error('Error parsing demo user', e);
-      }
+    // Obtener usuario actual de Appwrite para obtener el userId
+    let userId: string | undefined;
+    try {
+      const user = await account.get();
+      userId = user.$id;
+    } catch {
+      userId = undefined;
     }
 
-    const finalUserId = userId || demoUser?.id;
-
-    if (!finalUserId) {
+    if (!userId) {
       alert('⚠️ Debes iniciar sesión para guardar cambios');
       return;
     }
 
-    console.log('💾 GUARDANDO CAMBIOS EN BASE DE DATOS...');
-
+    const finalUserId = userId;
+    
+    console.log('💾 GUARDANDO CAMBIOS - Datos para enviar al backend:', {
+      changes,
+      totalChanges: Object.keys(changes.texts).length + 
+                    Object.keys(changes.images).length + 
+                    Object.keys(changes.imageSizes).length +
+                    Object.keys(changes.videos).length +
+                    Object.keys(changes.colors).length +
+                    Object.keys(changes.textStyles).length +
+                    Object.keys(changes.buttonActions).length +
+                    changes.widgets.length +
+                    changes.sections.length +
+                    changes.customServices.length +
+                    Object.keys(changes.serviceImages).length +
+                    Object.keys(changes.serviceImageSizes).length +
+                    changes.deletedSections.length +
+                    changes.deletedElements.length +
+                    (changes.sectionOrder.length > 0 ? 1 : 0)
+    });
+    
     // Obtener siteId existente si hay uno
     const existingSiteId = sessionStorage.getItem('currentSiteId') || undefined;
 
@@ -669,67 +729,31 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
     const siteName = 'Mi Sitio';
 
     // Obtener tipo de plantilla desde sessionStorage
-    const templateName = sessionStorage.getItem('currentTemplateType') || 'modern-minimalist';
+    const currentTemplateName = sessionStorage.getItem('currentTemplateType') || 'modern-minimalist';
+    console.log('🏷️ Template type para guardar:', currentTemplateName);
 
     try {
-      let result;
+      // 📤 PASO 1: Procesar y subir imágenes blob al storage
+      console.log('📤 Procesando imágenes antes de guardar...');
+      const processedChanges = await processAndUploadImages(changes, finalUserId);
+      console.log('✅ Imágenes procesadas');
 
-      // ✅ Si es usuario demo, simular guardado exitoso sin ir al backend
-      if (demoUser) {
-        console.log('⚡ MODO DEMO: Simulando guardado en servidor...');
-        await new Promise(resolve => setTimeout(resolve, 800)); // Simular delay de red
-
-        result = {
-          success: true,
-          data: {
-            id: existingSiteId || `demo-site-${Date.now()}`,
-            user_id: demoUser.id,
-            name: siteName,
-            template_id: templateName,
-            status: 'draft',
-            content: changes,
-            build_url: null,
-            build_generated_at: null,
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
-          } as any
-        };
-      } else {
-        // Usuario real: ir al backend
-        result = await saveSiteContent(
-          finalUserId,
-          templateName,
-          siteName,
-          changes,
-          existingSiteId
-        );
-      }
+      // 💾 PASO 2: Llamar al backend para guardar con las URLs actualizadas
+      const result = await saveSiteContent(
+        finalUserId,
+        currentTemplateName,
+        siteName,
+        processedChanges, // Usar los cambios con URLs de storage
+        existingSiteId
+      );
 
       if (result.success && result.data) {
         // ✅ Guardar el siteId en sessionStorage para uso posterior (checkout)
-        sessionStorage.setItem('currentSiteId', result.data.id);
-        console.log('✅ Sitio guardado con ID:', result.data.id);
+        sessionStorage.setItem('currentSiteId', result.data.$id);
+        console.log('✅ Sitio guardado con ID:', result.data.$id);
 
-        // 🔄 AUTO-REBUILD: Si el sitio ya fue pagado, regenerar build automáticamente
-        const site = result.data;
-        const isPaid = site.payment_status === 'paid' ||
-          site.status === 'published' ||
-          site.status === 'build_ready';
-
-        if (isPaid) {
-          console.log('🔄 Sitio ya pagado, regenerando build automáticamente...');
-          const buildResult = await generateBuild(site.id);
-
-          if (buildResult.success) {
-            console.log('✅ Build regenerado exitosamente:', buildResult.data?.build_url);
-            alert('✅ Cambios guardados y build actualizado automáticamente');
-          } else {
-            console.error('❌ Error regenerando build:', buildResult.error);
-            alert('✅ Cambios guardados, pero hubo un error actualizando el build');
-          }
-        } else {
-          alert('✅ Cambios guardados correctamente');
-        }
+        // Solo mostrar confirmación - el build se genera desde checkout
+        alert('✅ Cambios guardados correctamente');
       } else {
         console.error('❌ Error guardando sitio:', result.error);
         alert(`❌ Error guardando: ${result.error}`);
@@ -744,7 +768,7 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
 
   const resetChanges = () => {
     console.log('🔄 RESETEANDO TODOS LOS CAMBIOS...');
-
+    
     // Resetear el estado a valores iniciales
     setChanges({
       texts: {},
@@ -753,6 +777,7 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
       videos: {}, // 🆕 Nuevo: videos editables
       colors: {},
       textStyles: {},
+      borderRadius: {}, // 🆕 Nuevo: border radius editables
       buttonActions: {},
       widgets: [],
       sections: [],
@@ -770,16 +795,19 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
       contactInfo: [],
       dynamicListItems: {}, // 🆕 Nuevo: items dinámicos de listas editables
       iconChanges: {}, // 🆕 Nuevo: cambios de iconos
+      selectOptions: {}, // 🆕 Nuevo: opciones de selects editables
+      replacedForms: {}, // 🆕 Nuevo: formularios reemplazados
+      formFields: {}, // 🆕 Nuevo: campos de formulario dinámicos
       changeTimestamp: Date.now()
     });
-
+    
     // Limpiar AMBOS storages
     localStorage.removeItem('template-changes');
     sessionStorage.removeItem('templateChanges');
-
+    
     // Incrementar resetKey para forzar re-render de todos los componentes
     setResetKey(prev => prev + 1);
-
+    
     console.log('✅ Cambios reseteados completamente');
   };
 
@@ -801,6 +829,21 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
 
   const getColor = (id: string, defaultColor: string): string => {
     return changes.colors[id] || defaultColor;
+  };
+
+  const getBorderRadius = (id: string, defaultRadius: string): string => {
+    return changes.borderRadius[id] || defaultRadius;
+  };
+
+  const updateBorderRadius = (id: string, radius: string) => {
+    setChanges(prev => ({
+      ...prev,
+      borderRadius: {
+        ...prev.borderRadius,
+        [id]: radius
+      },
+      changeTimestamp: Date.now()
+    }));
   };
 
   const getTextStyle = (id: string, defaultStyle?: TextStyle): TextStyle | undefined => {
@@ -843,8 +886,58 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
     return changes.iconChanges[elementId] || '';
   };
 
+  const getSelectOptions = (elementId: string, defaultOptions: SelectOption[]): SelectOption[] => {
+    return changes.selectOptions[elementId] || defaultOptions;
+  };
+
+  const isFormReplaced = (formId: string): boolean => {
+    return changes.replacedForms[formId] || false;
+  };
+
+  const getFormFields = (formId: string): FormField[] => {
+    return changes.formFields[formId] || [];
+  };
+
+  const addFormField = (formId: string, field: Omit<FormField, 'id'>) => {
+    const newField: FormField = {
+      ...field,
+      id: `field-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+    };
+    
+    setChanges(prev => ({
+      ...prev,
+      formFields: {
+        ...prev.formFields,
+        [formId]: [...(prev.formFields[formId] || []), newField]
+      },
+      changeTimestamp: Date.now()
+    }));
+  };
+
+  const removeFormField = (formId: string, fieldId: string) => {
+    setChanges(prev => ({
+      ...prev,
+      formFields: {
+        ...prev.formFields,
+        [formId]: prev.formFields[formId]?.filter(f => f.id !== fieldId) || []
+      },
+      changeTimestamp: Date.now()
+    }));
+  };
+
+  const updateFormField = (formId: string, fieldId: string, updates: Partial<FormField>) => {
+    setChanges(prev => ({
+      ...prev,
+      formFields: {
+        ...prev.formFields,
+        [formId]: prev.formFields[formId]?.map(f => f.id === fieldId ? { ...f, ...updates } : f) || []
+      },
+      changeTimestamp: Date.now()
+    }));
+  };
+
   return (
-    <TemplateEditorContext.Provider
+    <TemplateEditorContext.Provider 
       value={{
         editMode,
         toggleEditMode,
@@ -878,6 +971,8 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
         updateContactInfo,
         updateDynamicListItems,
         updateIcon,
+        updateSelectOptions,
+        replaceForm,
         saveChanges,
         resetChanges,
         resetKey,
@@ -886,6 +981,8 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
         getImageSize,
         getVideoUrl, // 🆕 Nueva: obtener URL de video
         getColor,
+        getBorderRadius,
+        updateBorderRadius,
         getTextStyle,
         getButtonAction,
         templateType,
@@ -898,7 +995,13 @@ export function TemplateEditorProvider({ children }: { children: ReactNode }) {
         getServiceImageUrl,
         getServiceImageSize,
         getDynamicListItems,
-        getIcon
+        getIcon,
+        getSelectOptions,
+        isFormReplaced,
+        getFormFields,
+        addFormField,
+        removeFormField,
+        updateFormField
       }}
     >
       {children}
@@ -911,5 +1014,127 @@ export function useTemplateEditor() {
   if (context === undefined) {
     throw new Error('useTemplateEditor must be used within a TemplateEditorProvider');
   }
+  return context;
+}
+
+// Hook seguro que no lanza error si no hay contexto (para componentes preview)
+export function useSafeTemplateEditor() {
+  const context = useContext(TemplateEditorContext);
+  
+  // Si no hay contexto, retornar valores por defecto seguros
+  if (context === undefined) {
+    return {
+      editMode: false,
+      toggleEditMode: () => {},
+      editorState: {} as Record<string, string>,
+      updateContent: () => {},
+      updateText: () => {},
+      getContent: (id: string, defaultValue: string) => defaultValue,
+      getTextContent: (id: string, defaultContent: string) => defaultContent,
+      getTextStyle: () => undefined,
+      updateTextStyle: () => {},
+      getColor: (id: string, defaultValue: string) => defaultValue,
+      updateColor: () => {},
+      getBorderRadius: (id: string, defaultValue: string) => defaultValue,
+      updateBorderRadius: () => {},
+      getImageUrl: (id: string, defaultValue: string) => defaultValue,
+      updateImage: () => {},
+      updateImageUrl: () => {},
+      getImageSize: () => undefined,
+      updateImageSize: () => {},
+      getButtonAction: () => undefined,
+      updateButtonAction: () => {},
+      sectionOrder: [],
+      updateSectionOrder: () => {},
+      getFormFields: () => [],
+      addFormField: () => {},
+      removeFormField: () => {},
+      updateFormField: () => {},
+      updateFormFieldLabel: () => {},
+      replaceFormComponent: () => {},
+      replaceForm: () => {},
+      isFormReplaced: () => false,
+      widgets: [],
+      addWidget: () => {},
+      updateWidget: () => {},
+      removeWidget: () => {},
+      updateWidgetData: () => {},
+      getWidgetsAfter: () => [],
+      getSelectOptions: () => [],
+      updateSelectOptions: () => {},
+      getVideoUrl: (id: string, defaultValue: string) => defaultValue,
+      updateVideo: () => {},
+      updateVideoUrl: () => {},
+      moveWidget: () => {},
+      deleteElement: () => {},
+      isElementDeleted: () => false,
+      isSectionDeleted: () => false,
+      getSocialNetworks: () => [],
+      updateSocialNetworks: () => {},
+      getContactInfo: () => [],
+      updateContactInfo: () => {},
+      getDynamicListItems: () => [],
+      updateDynamicListItems: () => {},
+      getIcon: () => '',
+      updateIcon: () => {},
+      getLayoutSwap: () => false,
+      getSectionLayoutSwap: () => false,
+      toggleLayoutSwap: () => {},
+      swapSectionLayout: () => {},
+      getServiceImageUrl: () => '',
+      updateServiceImage: () => {},
+      updateServiceImageUrl: () => {},
+      getServiceImageSize: () => undefined,
+      updateServiceImageSize: () => {},
+      addSection: () => {},
+      updateSection: () => {},
+      updateSectionContent: () => {},
+      removeSection: () => {},
+      reorderSections: () => {},
+      updateServicesOrder: () => {},
+      addCustomService: () => {},
+      updateCustomService: () => {},
+      removeCustomService: () => {},
+      templateType: '',
+      templateName: '',
+      setTemplateInfo: () => {},
+      changes: {
+        texts: {},
+        images: {},
+        imageSizes: {},
+        videos: {},
+        colors: {},
+        textStyles: {},
+        borderRadius: {},
+        buttonActions: {},
+        sectionOrder: [],
+        formFields: {},
+        replacedForms: {},
+        selectOptions: {},
+        deletedSections: [],
+        deletedElements: [],
+        socialNetworks: [],
+        contactInfo: [],
+        dynamicListItems: {},
+        iconChanges: {},
+        layoutSwaps: {},
+        serviceImages: {},
+        serviceImageSizes: {},
+        widgets: [],
+        sections: [],
+        customServices: [],
+        servicesOrder: [],
+        sectionReorderCount: 0,
+        servicesReorderCount: 0,
+        changeTimestamp: Date.now()
+      },
+      saveChanges: () => {},
+      resetChanges: () => {},
+      resetKey: 0,
+      exportState: () => ({}),
+      importState: () => {}
+    };
+  }
+  
   return context;
 }

@@ -1,13 +1,14 @@
-/// <reference types="vite/client" />
-import { supabase } from '../lib/supabase/client';
+import { account, databases, storage, DATABASE_ID, COLLECTIONS, BUCKETS } from '../lib/appwrite';
+import { ID, Query } from 'appwrite';
 
 // Interfaz para el sitio según el esquema de la base de datos
 export interface Site {
-  id: string;
+  $id: string;
   user_id: string;
   name: string;
   template_id: string | null;
   status: 'draft' | 'build_ready' | 'deploying' | 'published' | 'archived';
+  payment_status?: 'pending' | 'paid' | 'failed' | 'refunded';
   content: {
     templateName?: string;
     changes?: any;
@@ -15,7 +16,6 @@ export interface Site {
   };
   build_url: string | null;
   build_generated_at: string | null;
-  payment_status?: 'pending' | 'paid' | 'failed' | 'refunded';
   domain?: string | null;
   custom_domain?: string | null;
   updated_at: string;
@@ -31,24 +31,102 @@ interface ApiResponse<T> {
 }
 
 /**
+ * Sube un archivo multimedia al storage de Appwrite
+ * @param file - Archivo a subir
+ * @param userId - ID del usuario propietario
+ * @returns URL pública del archivo subido
+ */
+
+// Tipos MIME soportados
+const SUPPORTED_MIME_TYPES = [
+  'image/jpeg',
+  'image/png', 
+  'image/gif',
+  'image/webp',
+  'image/jpg'
+];
+
+export async function uploadMedia(file: File, userId: string): Promise<string> {
+  // Validar tipo de archivo
+  if (!SUPPORTED_MIME_TYPES.includes(file.type)) {
+    console.warn(`⚠️ Tipo de archivo no soportado: ${file.type} (${file.name}). Se omitirá.`);
+    throw new Error(`Tipo de archivo no soportado: ${file.type}. Solo se permiten: JPEG, PNG, GIF, WebP`);
+  }
+
+  console.log('📤 Subiendo imagen al storage...');
+
+  try {
+    // Subir archivo a Appwrite Storage
+    const result = await storage.createFile(
+      BUCKETS.USER_MEDIA,
+      ID.unique(),
+      file
+    );
+
+    // Obtener URL de visualización
+    const fileUrl = storage.getFileView(BUCKETS.USER_MEDIA, result.$id);
+
+    console.log('✅ Imagen subida exitosamente:', fileUrl);
+    return fileUrl.toString();
+  } catch (error: any) {
+    console.error('❌ Error subiendo imagen:', error);
+    throw new Error(`Error al subir imagen: ${error.message}`);
+  }
+}
+
+/**
+ * Procesa el objeto changes y sube las imágenes blob al storage
+ * Reemplaza las URLs blob con URLs públicas del storage
+ */
+export async function processAndUploadImages(
+  changes: any, 
+  userId: string
+): Promise<any> {
+  const processedChanges = { ...changes };
+  const images = processedChanges.images || {};
+
+  for (const [id, imageData] of Object.entries(images)) {
+    const img = imageData as { url: string; file?: File };
+    
+    // Si es una URL blob y tiene el archivo original
+    if (img.url && img.url.startsWith('blob:') && img.file) {
+      try {
+        console.log(`🔄 Procesando imagen ${id}...`);
+        const publicUrl = await uploadMedia(img.file, userId);
+        processedChanges.images[id] = { url: publicUrl };
+      } catch (error) {
+        console.error(`❌ Error procesando imagen ${id}:`, error);
+      }
+    } else if (img.file) {
+      try {
+        const publicUrl = await uploadMedia(img.file, userId);
+        processedChanges.images[id] = { url: publicUrl };
+      } catch (error) {
+        console.error(`❌ Error procesando imagen ${id}:`, error);
+      }
+    }
+  }
+
+  return processedChanges;
+}
+
+/**
  * Obtiene todos los sitios de un usuario
  */
 export async function getUserSites(userId: string): Promise<ApiResponse<Site[]>> {
   try {
-    const { data, error } = await supabase
-      .from('sites')
-      .select('*')
-      .eq('user_id', userId)
-      .order('updated_at', { ascending: false });
+    const response = await databases.listDocuments(
+      DATABASE_ID,
+      COLLECTIONS.LANDING_PAGES,
+      [
+        Query.equal('user_id', userId),
+        Query.orderDesc('updated_at')
+      ]
+    );
 
-    if (error) {
-      console.error('Error fetching sites:', error);
-      return { success: false, error: error.message };
-    }
-
-    return { success: true, sites: data || [] };
+    return { success: true, sites: response.documents as unknown as Site[] };
   } catch (error: any) {
-    console.error('Error in getUserSites:', error);
+    console.error('Error fetching sites:', error);
     return { success: false, error: error.message || 'Error al cargar sitios' };
   }
 }
@@ -67,11 +145,11 @@ export async function saveSiteContent(
   try {
     const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
-    // Obtener token de sesión actual
-    const { data: { session } } = await supabase.auth.getSession();
-    const token = session?.access_token;
+    // Obtener token de sesión de Appwrite
+    const session = await account.getSession('current');
+    const jwt = await account.createJWT();
 
-    if (!token) {
+    if (!jwt) {
       return { success: false, error: 'No hay sesión activa' };
     }
 
@@ -81,11 +159,11 @@ export async function saveSiteContent(
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
+        'Authorization': `Bearer ${jwt.jwt}`
       },
       body: JSON.stringify({
         siteId,
-        templateId: content.templateName || templateName || 'modern-minimalist', // Asegurar templateId
+        templateId: content.templateName || templateName || 'modern-minimalist',
         name: siteName,
         content: { ...content, templateName }
       })
@@ -98,7 +176,6 @@ export async function saveSiteContent(
       return {
         success: false,
         error: result.error || 'Error al guardar en el servidor',
-        // Propagar detalles de validación si existen (útil para Zod errors)
         data: result.details
       };
     }
@@ -117,32 +194,32 @@ export async function saveSiteContent(
  */
 export async function getSiteContent(siteId: string): Promise<ApiResponse<Site>> {
   try {
-    const { data, error } = await supabase
-      .from('sites')
-      .select('*')
-      .eq('id', siteId)
-      .single();
+    const data = await databases.getDocument(
+      DATABASE_ID,
+      COLLECTIONS.LANDING_PAGES,
+      siteId
+    );
 
-    if (error) {
-      console.error('Error fetching site content:', error);
-      return { success: false, error: error.message };
-    }
-
-    return { success: true, data };
+    return { success: true, data: data as unknown as Site };
   } catch (error: any) {
-    console.error('Error in getSiteContent:', error);
+    console.error('Error fetching site content:', error);
     return { success: false, error: error.message || 'Error al cargar contenido del sitio' };
   }
 }
 
 /**
  * Genera el build HTML estático del sitio
- * Llama al backend para generar HTML + CSS + ZIP
  */
-export async function generateBuild(siteId: string): Promise<ApiResponse<{ build_url: string; files?: any }>> {
+export async function generateBuild(siteId: string): Promise<ApiResponse<{ build_url: string }>> {
   try {
-    // URL del backend (usar variable de entorno o localhost en desarrollo)
     const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+
+    // Obtener JWT de Appwrite
+    const jwt = await account.createJWT();
+
+    if (!jwt) {
+      return { success: false, error: 'No hay sesión activa para generar build' };
+    }
 
     console.log('🏗️ Generando build para sitio:', siteId);
 
@@ -150,37 +227,38 @@ export async function generateBuild(siteId: string): Promise<ApiResponse<{ build
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-      },
+        'Authorization': `Bearer ${jwt.jwt}`
+      }
     });
 
     const result = await response.json();
 
     if (!response.ok) {
       console.error('❌ Error generando build:', result);
-      return { success: false, error: result.error || 'Error al generar build' };
+      return {
+        success: false,
+        error: result.error || 'Error al generar build en el servidor'
+      };
     }
 
-    console.log('✅ Build generado:', result.buildUrl);
-    return {
-      success: true,
-      data: {
-        build_url: result.buildUrl,
-        files: result.files,
-      }
+    console.log('✅ Build generado exitosamente:', result);
+    return { 
+      success: true, 
+      data: { 
+        build_url: result.build_url || result.data?.build_url 
+      } 
     };
   } catch (error: any) {
     console.error('Error in generateBuild:', error);
-    return { success: false, error: error.message || 'Error al generar build' };
+    return { success: false, error: error.message || 'Error de conexión al generar build' };
   }
 }
 
 /**
  * Obtiene la URL de descarga del ZIP del sitio
- * Apunta al endpoint del backend que genera el ZIP
  */
 export function getDownloadZipUrl(siteId: string): string {
-  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
-  return `${API_URL}/api/sites/${siteId}/download-zip`;
+  return `/api/sites/${siteId}/download`;
 }
 
 /**
@@ -188,19 +266,15 @@ export function getDownloadZipUrl(siteId: string): string {
  */
 export async function deleteSite(siteId: string): Promise<ApiResponse<void>> {
   try {
-    const { error } = await supabase
-      .from('sites')
-      .delete()
-      .eq('id', siteId);
-
-    if (error) {
-      console.error('Error deleting site:', error);
-      return { success: false, error: error.message };
-    }
+    await databases.deleteDocument(
+      DATABASE_ID,
+      COLLECTIONS.LANDING_PAGES,
+      siteId
+    );
 
     return { success: true };
   } catch (error: any) {
-    console.error('Error in deleteSite:', error);
+    console.error('Error deleting site:', error);
     return { success: false, error: error.message || 'Error al eliminar sitio' };
   }
 }
@@ -211,41 +285,35 @@ export async function deleteSite(siteId: string): Promise<ApiResponse<void>> {
 export async function duplicateSite(siteId: string, userId: string): Promise<ApiResponse<Site>> {
   try {
     // Obtener el sitio original
-    const { data: originalSite, error: fetchError } = await supabase
-      .from('sites')
-      .select('*')
-      .eq('id', siteId)
-      .single() as { data: any, error: any };
+    const originalSite = await databases.getDocument(
+      DATABASE_ID,
+      COLLECTIONS.LANDING_PAGES,
+      siteId
+    ) as unknown as Site;
 
-    if (fetchError || !originalSite) {
+    if (!originalSite) {
       return { success: false, error: 'Sitio no encontrado' };
     }
 
     // Crear copia
-    const newSite = {
-      user_id: userId,
-      name: `${originalSite.name} (Copia)`,
-      template_id: originalSite.template_id,
-      status: 'draft' as const,
-      content: originalSite.content,
-      domain: null,
-      custom_domain: null,
-      build_url: null,
-      build_generated_at: null,
-    };
+    const newSite = await databases.createDocument(
+      DATABASE_ID,
+      COLLECTIONS.LANDING_PAGES,
+      ID.unique(),
+      {
+        user_id: userId,
+        name: `${originalSite.name} (Copia)`,
+        template_id: originalSite.template_id,
+        status: 'draft',
+        content: originalSite.content,
+        domain: null,
+        custom_domain: null,
+        build_url: null,
+        build_generated_at: null,
+      }
+    );
 
-    const { data, error } = await supabase
-      .from('sites')
-      .insert([newSite] as any)
-      .select()
-      .single();
-
-    if (error) {
-      console.error('Error duplicating site:', error);
-      return { success: false, error: error.message };
-    }
-
-    return { success: true, data };
+    return { success: true, data: newSite as unknown as Site };
   } catch (error: any) {
     console.error('Error in duplicateSite:', error);
     return { success: false, error: error.message || 'Error al duplicar sitio' };
@@ -256,25 +324,20 @@ export async function duplicateSite(siteId: string, userId: string): Promise<Api
  * Actualiza el estado de un sitio
  */
 export async function updateSiteStatus(
-  siteId: string,
+  siteId: string, 
   status: Site['status']
 ): Promise<ApiResponse<Site>> {
   try {
-    const { data, error } = await supabase
-      .from('sites')
-      .update({ status } as unknown as never)
-      .eq('id', siteId)
-      .select()
-      .single();
+    const data = await databases.updateDocument(
+      DATABASE_ID,
+      COLLECTIONS.LANDING_PAGES,
+      siteId,
+      { status }
+    );
 
-    if (error) {
-      console.error('Error updating site status:', error);
-      return { success: false, error: error.message };
-    }
-
-    return { success: true, data };
+    return { success: true, data: data as unknown as Site };
   } catch (error: any) {
-    console.error('Error in updateSiteStatus:', error);
+    console.error('Error updating site status:', error);
     return { success: false, error: error.message || 'Error al actualizar estado' };
   }
 }

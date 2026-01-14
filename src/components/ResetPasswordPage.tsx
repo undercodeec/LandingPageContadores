@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Lock, Eye, EyeOff, CheckCircle, AlertCircle } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { updatePassword } from '../lib/supabase/auth';
+import { updatePassword } from '../lib/appwrite/auth';
 import { toast } from 'sonner';
 
 export function ResetPasswordPage() {

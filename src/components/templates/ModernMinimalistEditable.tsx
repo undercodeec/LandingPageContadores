@@ -1225,7 +1225,7 @@ export function ModernMinimalistEditable() {
                 
                 <EditableElementWrapper elementId="mm-services-subtitle" elementType="text">
                   <p className="text-gray-600 max-w-3xl mx-auto">
-                    <EditableText id="mm-services-subtitle" defaultContent="Ofrecemos servicios integrales adaptados a cada etapa de tu negocio" />
+                    <EditableText id="mm-services-subtitle" defaultContent="Ofrecemos servicios integrales adaptados a cada etapa de tu negocio" tag="span" />
                   </p>
                 </EditableElementWrapper>
                 <WidgetRenderer afterElementId="mm-services-subtitle" />
@@ -1360,6 +1360,7 @@ export function ModernMinimalistEditable() {
                                 <EditableText 
                                   id={`mm-service-desc-${isFixed ? solution.id : serviceId}`} 
                                   defaultContent={solution.description}
+                                  tag="span"
                                 />
                               </p>
                             </EditableElementWrapper>
@@ -1419,12 +1420,12 @@ export function ModernMinimalistEditable() {
                   <WidgetRenderer afterElementId="mm-pricing-title-wrapper" />
                 </h2>
               </EditableColor>
-              <p className="text-gray-600 max-w-2xl mx-auto">
-                <EditableElementWrapper elementId="mm-pricing-subtitle-wrapper" elementType="text">
-                  <EditableText id="mm-pricing-subtitle" defaultContent="Elige el plan que mejor se adapte a las necesidades de tu negocio" />
-                </EditableElementWrapper>
-                <WidgetRenderer afterElementId="mm-pricing-subtitle-wrapper" />
-              </p>
+              <EditableElementWrapper elementId="mm-pricing-subtitle-wrapper" elementType="text">
+                <p className="text-gray-600 max-w-2xl mx-auto">
+                  <EditableText id="mm-pricing-subtitle" defaultContent="Elige el plan que mejor se adapte a las necesidades de tu negocio" tag="span" />
+                </p>
+              </EditableElementWrapper>
+              <WidgetRenderer afterElementId="mm-pricing-subtitle-wrapper" />
             </div>
             <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
               {/* Plan 1 */}
@@ -1460,11 +1461,11 @@ export function ModernMinimalistEditable() {
                     </EditableElementWrapper>
                   </h3>
                   <WidgetRenderer afterElementId="mm-plan1-name-wrapper" />
-                  <p className="text-gray-600 text-sm">
-                    <EditableElementWrapper elementId="mm-plan1-tagline-wrapper" elementType="text">
-                      <EditableText id="mm-plan1-tagline" defaultContent="Auditorías independientes" />
-                    </EditableElementWrapper>
-                  </p>
+                  <EditableElementWrapper elementId="mm-plan1-tagline-wrapper" elementType="text">
+                    <p className="text-gray-600 text-sm">
+                      <EditableText id="mm-plan1-tagline" defaultContent="Auditorías independientes" tag="span" />
+                    </p>
+                  </EditableElementWrapper>
                   <WidgetRenderer afterElementId="mm-plan1-tagline-wrapper" />
                 </div>
                 <div className="text-center mb-6">
@@ -1595,11 +1596,11 @@ export function ModernMinimalistEditable() {
                     </EditableElementWrapper>
                   </h3>
                   <WidgetRenderer afterElementId="mm-plan2-name-wrapper" />
-                  <p className="text-white/90 text-sm">
-                    <EditableElementWrapper elementId="mm-plan2-tagline-wrapper" elementType="text">
-                      <EditableText id="mm-plan2-tagline" defaultContent="Gestión contable completa" />
-                    </EditableElementWrapper>
-                  </p>
+                  <EditableElementWrapper elementId="mm-plan2-tagline-wrapper" elementType="text">
+                    <p className="text-white/90 text-sm">
+                      <EditableText id="mm-plan2-tagline" defaultContent="Gestión contable completa" tag="span" />
+                    </p>
+                  </EditableElementWrapper>
                   <WidgetRenderer afterElementId="mm-plan2-tagline-wrapper" />
                 </div>
                 <div className="text-center mb-6">
@@ -1713,11 +1714,11 @@ export function ModernMinimalistEditable() {
                     </EditableElementWrapper>
                   </h3>
                   <WidgetRenderer afterElementId="mm-plan3-name-wrapper" />
-                  <p className="text-gray-600 text-sm">
-                    <EditableElementWrapper elementId="mm-plan3-tagline-wrapper" elementType="text">
-                      <EditableText id="mm-plan3-tagline" defaultContent="Para emprendedores" />
-                    </EditableElementWrapper>
-                  </p>
+                  <EditableElementWrapper elementId="mm-plan3-tagline-wrapper" elementType="text">
+                    <p className="text-gray-600 text-sm">
+                      <EditableText id="mm-plan3-tagline" defaultContent="Para emprendedores" tag="span" />
+                    </p>
+                  </EditableElementWrapper>
                   <WidgetRenderer afterElementId="mm-plan3-tagline-wrapper" />
                 </div>
                 <div className="text-center mb-6">
@@ -1814,7 +1815,7 @@ export function ModernMinimalistEditable() {
                 
                 <EditableElementWrapper elementId="mm-team-subtitle-wrapper" elementType="text">
                   <p className="text-white/80 max-w-2xl mx-auto">
-                    <EditableText id="mm-team-subtitle" defaultContent="Profesionales certificados comprometidos con tu éxito financiero" />
+                    <EditableText id="mm-team-subtitle" defaultContent="Profesionales certificados comprometidos con tu éxito financiero" tag="span" />
                   </p>
                 </EditableElementWrapper>
                 <WidgetRenderer afterElementId="mm-team-subtitle-wrapper" />
@@ -1878,7 +1879,7 @@ export function ModernMinimalistEditable() {
                 
                 <EditableElementWrapper elementId="mm-testimonials-subtitle-wrapper" elementType="text">
                   <p className="text-gray-600 max-w-2xl mx-auto">
-                    <EditableText id="mm-testimonials-subtitle" defaultContent="Testimonios reales de empresas que confiaron en nosotros" />
+                    <EditableText id="mm-testimonials-subtitle" defaultContent="Testimonios reales de empresas que confiaron en nosotros" tag="span" />
                   </p>
                 </EditableElementWrapper>
                 <WidgetRenderer afterElementId="mm-testimonials-subtitle-wrapper" />
@@ -1934,7 +1935,7 @@ export function ModernMinimalistEditable() {
               
               <EditableElementWrapper elementId="mm-contactinfo-subtitle-wrapper" elementType="text">
                 <p className="text-gray-600 max-w-2xl mx-auto">
-                  <EditableText id="mm-contactinfo-subtitle" defaultContent="Visítanos en nuestra oficina o contáctanos por los medios de tu preferencia" />
+                  <EditableText id="mm-contactinfo-subtitle" defaultContent="Visítanos en nuestra oficina o contáctanos por los medios de tu preferencia" tag="span" />
                 </p>
               </EditableElementWrapper>
               <WidgetRenderer afterElementId="mm-contactinfo-subtitle-wrapper" />
@@ -2253,7 +2254,7 @@ export function ModernMinimalistEditable() {
               
               <EditableElementWrapper elementId="mm-contactcta-subtitle" elementType="text">
                 <p className="text-xl mb-8 text-white/90 max-w-2xl mx-auto">
-                  <EditableText id="mm-contactcta-subtitle" defaultContent="Agenda una consultoría gratuita y descubre cómo podemos ayudarte" />
+                  <EditableText id="mm-contactcta-subtitle" defaultContent="Agenda una consultoría gratuita y descubre cómo podemos ayudarte" tag="span" />
                 </p>
               </EditableElementWrapper>
               <WidgetRenderer afterElementId="mm-contactcta-subtitle" />

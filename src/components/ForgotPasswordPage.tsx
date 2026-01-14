@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Mail, ArrowLeft, CheckCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { resetPassword } from '../lib/supabase/auth';
+import { resetPassword } from '../lib/appwrite/auth';
 import { toast } from 'sonner';
 
 export function ForgotPasswordPage() {

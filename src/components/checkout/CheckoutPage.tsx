@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useChatWidget } from '../../contexts/ChatWidgetContext';
@@ -6,6 +6,7 @@ import { mockPayment } from '../../services/paymentService';
 import { CreatePaymentIntent } from '../../config/payment-gateways';
 import { BankAccountsUpload } from '../BankAccountsUpload';
 import { generateBuild, getDownloadZipUrl } from '../../services/siteService';
+import { usePagoPlux } from '../../hooks/usePagoPlux';
 import {
   CreditCard,
   Lock,
@@ -76,6 +77,7 @@ const PLANS = {
 };
 
 type PaymentMethod = 'card' | 'payphone' | 'pagoplux' | 'transfer';
+type PagoPluxPaymentType = 'button' | 'qr';
 
 export function CheckoutPage() {
   const navigate = useNavigate();
@@ -89,8 +91,8 @@ export function CheckoutPage() {
   
   // PagoPlux specific states
   const [showQRModal, setShowQRModal] = useState(false);
-  const [qrImageData, setQrImageData] = useState<string>('');
-  const [isGeneratingQR, setIsGeneratingQR] = useState(false);
+  const [pagopluxPaymentType, setPagopluxPaymentType] = useState<PagoPluxPaymentType>('button');
+  const [pagopluxButtonInitialized, setPagopluxButtonInitialized] = useState(false);
   
   // Billing Information
   const [billingInfo, setBillingInfo] = useState({
@@ -116,6 +118,39 @@ export function CheckoutPage() {
   const selectedPlan = planParam && PLANS[planParam as keyof typeof PLANS] 
     ? PLANS[planParam as keyof typeof PLANS] 
     : null;
+
+  // PagoPlux Hook Integration
+  const handlePagoPluxSuccess = useCallback((response: any) => {
+    console.log('✅ PagoPlux payment success:', response);
+    setPaymentSuccess(true);
+    navigate(`/payment-success?plan=${selectedPlan?.id || planParam}&transactionId=${response.detail?.idTransaccion || ''}`);
+  }, [navigate, selectedPlan, planParam]);
+
+  const handlePagoPluxError = useCallback((error: Error) => {
+    console.error('❌ PagoPlux payment error:', error);
+    alert(`Error en el pago: ${error.message}`);
+  }, []);
+
+  const {
+    isLoading: isPagoPluxLoading,
+    isButtonReady,
+    qrData,
+    paymentStatus,
+    initPayboxButton,
+    generateQR,
+    reset: resetPagoPlux,
+  } = usePagoPlux({
+    amount: selectedPlan?.price || 0,
+    description: selectedPlan?.name || 'Compra LandingPage.ec',
+    customerName: billingInfo.fullName,
+    customerEmail: billingInfo.email,
+    customerPhone: billingInfo.phone,
+    customerId: billingInfo.identificationNumber,
+    businessName: 'LandingPage.ec',
+    onSuccess: handlePagoPluxSuccess,
+    onError: handlePagoPluxError,
+    environment: 'sandbox', // Cambiar a 'production' cuando esté listo
+  });
 
   useEffect(() => {
     if (!selectedPlan) {
@@ -545,37 +580,171 @@ export function CheckoutPage() {
                 </div>
               )}
 
-              {/* 🔴 PAGOPLUX BUTTON CONTAINER - Required by PagoPlux Documentation */}
+              {/* 🔴 PAGOPLUX SECTION - Button + QR Options */}
               {selectedPaymentMethod === 'pagoplux' && (
                 <div className="mt-6">
                   <div className="bg-gradient-to-r from-purple-50 to-blue-50 border-2 border-purple-200 rounded-lg p-6">
+                    {/* Header */}
                     <div className="flex items-center gap-3 mb-4">
                       <div className="w-10 h-10 bg-purple-600 rounded-full flex items-center justify-center">
                         <CreditCard className="w-5 h-5 text-white" />
                       </div>
                       <div>
-                        <h3 className="font-bold text-gray-900">Botón de Pago PagoPlux</h3>
-                        <p className="text-sm text-gray-600">El botón se cargará aquí automáticamente</p>
+                        <h3 className="font-bold text-gray-900">Pagar con PagoPlux</h3>
+                        <p className="text-sm text-gray-600">Elige tu método de pago preferido</p>
                       </div>
                     </div>
                     
-                    {/* 🔴 OBLIGATORIO: Contenedor donde PagoPlux inyecta su botón */}
-                    <div id="ButtonPaybox" className="min-h-[60px] flex items-center justify-center bg-white rounded-lg border-2 border-dashed border-purple-300 p-4">
-                      {isGeneratingQR ? (
-                        <div className="flex items-center gap-2 text-purple-600">
-                          <Loader2 className="w-5 h-5 animate-spin" />
-                          <span className="text-sm font-medium">Inicializando PagoPlux...</span>
-                        </div>
-                      ) : (
-                        <p className="text-sm text-gray-500">El botón de pago aparecerá aquí</p>
-                      )}
+                    {/* Payment Type Toggle */}
+                    <div className="flex gap-2 mb-4">
+                      <button
+                        type="button"
+                        onClick={() => setPagopluxPaymentType('button')}
+                        className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-lg font-medium transition-all ${
+                          pagopluxPaymentType === 'button'
+                            ? 'bg-purple-600 text-white shadow-lg'
+                            : 'bg-white text-gray-700 border-2 border-gray-200 hover:border-purple-300'
+                        }`}
+                      >
+                        <CreditCard className="w-4 h-4" />
+                        Tarjeta
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPagopluxPaymentType('qr')}
+                        className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-lg font-medium transition-all ${
+                          pagopluxPaymentType === 'qr'
+                            ? 'bg-purple-600 text-white shadow-lg'
+                            : 'bg-white text-gray-700 border-2 border-gray-200 hover:border-purple-300'
+                        }`}
+                      >
+                        <QrCode className="w-4 h-4" />
+                        Código QR
+                      </button>
                     </div>
 
+                    {/* Button Payment Option */}
+                    {pagopluxPaymentType === 'button' && (
+                      <div className="space-y-4">
+                        {/* Paybox Button Container */}
+                        <div 
+                          id="ButtonPaybox" 
+                          className="min-h-[60px] flex items-center justify-center bg-white rounded-lg border-2 border-dashed border-purple-300 p-4"
+                        >
+                          {isPagoPluxLoading ? (
+                            <div className="flex items-center gap-2 text-purple-600">
+                              <Loader2 className="w-5 h-5 animate-spin" />
+                              <span className="text-sm font-medium">Inicializando PagoPlux...</span>
+                            </div>
+                          ) : isButtonReady ? (
+                            <p className="text-sm text-green-600 font-medium">✓ Botón de pago cargado</p>
+                          ) : (
+                            <p className="text-sm text-gray-500">El botón de pago aparecerá aquí</p>
+                          )}
+                        </div>
+                        
+                        {/* Initialize Button */}
+                        {!isButtonReady && !isPagoPluxLoading && (
+                          <button
+                            type="button"
+                            onClick={() => initPayboxButton('ButtonPaybox')}
+                            disabled={!billingInfo.fullName || !billingInfo.email}
+                            className="w-full py-3 px-4 bg-purple-600 text-white rounded-lg font-semibold hover:bg-purple-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                          >
+                            <CreditCard className="w-4 h-4" />
+                            Cargar Botón de Pago
+                          </button>
+                        )}
+                        
+                        {(!billingInfo.fullName || !billingInfo.email) && (
+                          <p className="text-xs text-amber-600 text-center">
+                            ⚠️ Completa tu nombre y email arriba para activar el pago
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {/* QR Payment Option */}
+                    {pagopluxPaymentType === 'qr' && (
+                      <div className="space-y-4">
+                        {qrData?.qrImage ? (
+                          <div className="bg-white rounded-xl p-6 border-2 border-purple-200 flex flex-col items-center">
+                            <img 
+                              src={qrData.qrImage} 
+                              alt="Código QR de pago" 
+                              className="w-48 h-48 object-contain mb-4"
+                            />
+                            <p className="text-sm text-gray-600 text-center mb-2">
+                              Escanea este código con la app de tu banco
+                            </p>
+                            <div className="bg-purple-100 rounded-lg px-4 py-2">
+                              <span className="text-lg font-bold text-purple-700">
+                                ${total.toFixed(2)} USD
+                              </span>
+                            </div>
+                            {paymentStatus === 'pending' && (
+                              <div className="mt-4 flex items-center gap-2 text-amber-600">
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                                <span className="text-sm">Esperando confirmación de pago...</span>
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="bg-white rounded-xl p-6 border-2 border-dashed border-purple-300 flex flex-col items-center">
+                            <QrCode className="w-16 h-16 text-purple-300 mb-4" />
+                            <p className="text-sm text-gray-500 text-center mb-4">
+                              Genera un código QR para pagar desde tu app bancaria
+                            </p>
+                            <button
+                              type="button"
+                              onClick={generateQR}
+                              disabled={isPagoPluxLoading || !billingInfo.fullName || !billingInfo.email || !billingInfo.identificationNumber}
+                              className="py-3 px-6 bg-purple-600 text-white rounded-lg font-semibold hover:bg-purple-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                            >
+                              {isPagoPluxLoading ? (
+                                <>
+                                  <Loader2 className="w-4 h-4 animate-spin" />
+                                  Generando QR...
+                                </>
+                              ) : (
+                                <>
+                                  <QrCode className="w-4 h-4" />
+                                  Generar Código QR
+                                </>
+                              )}
+                            </button>
+                            {(!billingInfo.fullName || !billingInfo.email || !billingInfo.identificationNumber) && (
+                              <p className="text-xs text-amber-600 text-center mt-3">
+                                ⚠️ Completa nombre, email y cédula para generar el QR
+                              </p>
+                            )}
+                          </div>
+                        )}
+                        
+                        {qrData?.linkPago && (
+                          <div className="bg-blue-50 rounded-lg p-3 border border-blue-200">
+                            <p className="text-xs text-blue-700 text-center">
+                              También puedes{' '}
+                              <a 
+                                href={qrData.linkPago} 
+                                target="_blank" 
+                                rel="noopener noreferrer"
+                                className="underline font-semibold hover:text-blue-900"
+                              >
+                                abrir el link de pago
+                              </a>
+                              {' '}directamente
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Info Note */}
                     <div className="mt-4 flex items-start gap-2 bg-white rounded-lg p-3">
                       <AlertCircle className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
                       <p className="text-xs text-gray-600">
-                        <strong>Nota:</strong> El botón se generará automáticamente cuando el script de PagoPlux esté conectado. 
-                        También puedes optar por pago con QR si prefieres.
+                        <strong>Ambiente:</strong> Sandbox (pruebas). Los pagos no son reales hasta configurar producción.
                       </p>
                     </div>
                   </div>
@@ -734,18 +903,18 @@ export function CheckoutPage() {
 
             {/* Modal Body */}
             <div className="p-8">
-              {isGeneratingQR ? (
+              {isPagoPluxLoading ? (
                 <div className="flex flex-col items-center justify-center py-12">
                   <Loader2 className="w-16 h-16 text-purple-600 animate-spin mb-4" />
                   <p className="text-gray-600 font-medium">Generando código QR...</p>
                   <p className="text-sm text-gray-500 mt-2">Esto tomará solo unos segundos</p>
                 </div>
-              ) : qrImageData ? (
+              ) : qrData?.qrImage ? (
                 <div className="space-y-6">
                   {/* QR Code Display */}
                   <div className="bg-gradient-to-br from-purple-50 to-blue-50 rounded-xl p-6 flex items-center justify-center border-2 border-purple-200">
                     <img
-                      src={qrImageData}
+                      src={qrData.qrImage}
                       alt="Código QR de pago"
                       className="w-64 h-64 object-contain"
                     />
@@ -805,7 +974,7 @@ export function CheckoutPage() {
             </div>
 
             {/* Modal Footer */}
-            {qrImageData && !isGeneratingQR && (
+            {qrData?.qrImage && !isPagoPluxLoading && (
               <div className="bg-gray-50 p-4 border-t border-gray-200">
                 <button
                   onClick={() => setShowQRModal(false)}
