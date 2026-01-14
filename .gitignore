@@ -108,3 +108,17 @@ package-lock.json
 
 # Backend env
 backend/.env
+backend/.env.*
+backend/node_modules/
+
+# ----------------------------------------
+# Security - Sensitive files
+# ----------------------------------------
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+secrets/
+credentials/
+*.secret
