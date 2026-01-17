@@ -3,12 +3,17 @@
  * 
  * Este módulo convierte las plantillas editadas (sites.content)
  * en archivos HTML estáticos listos para desplegar.
+ * 
+ * Para professional-classic: Usa React SSR para renderizado idéntico al editor
  */
 
 import React, { ComponentType } from 'react';
 import ReactDOMServer from 'react-dom/server';
 
-// Importar plantillas estáticas
+// Importar SSR Renderer para professional-classic (nuevo método)
+import { renderTemplateSSR } from './ssrRenderer.js';
+
+// Importar plantillas estáticas (legacy - para otras plantillas)
 import { ModernMinimalistStatic } from './templates/ModernMinimalistStatic.js';
 import { CorporateEliteStatic } from './templates/CorporateEliteStatic.js';
 import { ExecutiveProStatic } from './templates/ExecutiveProStatic.js';
@@ -70,20 +75,46 @@ export async function generateStaticHTML(site: Site): Promise<{ html: string; cs
   // 2. Si no existe, usar template_id (método legacy)
   const templateName = (content as any)?.templateName || template_id;
 
-  // Obtener componente de plantilla
+  console.log(`🎨 Renderizando plantilla: ${templateName}`);
+  console.log('📦 Content recibido:', JSON.stringify({
+    templateName: (content as any)?.templateName,
+    textsCount: Object.keys((content as any)?.texts || {}).length,
+    imagesCount: Object.keys((content as any)?.images || {}).length,
+    serviceImagesCount: Object.keys((content as any)?.serviceImages || {}).length,
+    customServicesCount: ((content as any)?.customServices || []).length,
+    socialNetworksCount: ((content as any)?.socialNetworks || []).length,
+  }, null, 2));
+
+  // ✅ NUEVO: Usar React SSR para professional-classic (renderizado idéntico al editor)
+  if (templateName === 'professional-classic') {
+    console.log('🚀 Usando React SSR para professional-classic');
+    
+    const fullHtml = renderTemplateSSR({
+      content: content || {},
+      siteName: name || 'Mi Sitio'
+    });
+    
+    // Obtener CSS
+    const css = getTailwindCSS();
+    
+    return {
+      html: fullHtml,
+      css,
+    };
+  }
+
+  // Para otras plantillas: usar método legacy (static templates)
   const TemplateComponent = TEMPLATES[templateName];
 
   if (!TemplateComponent) {
-    throw new Error(`Template not found: ${templateName}. Available: ${Object.keys(TEMPLATES).join(', ')}`);
+    throw new Error(`Template not found: ${templateName}. Available: ${Object.keys(TEMPLATES).join(', ')}. Use 'professional-classic' para SSR.`);
   }
 
-  // Renderizar a HTML estático
+  // Renderizar a HTML estático (método legacy)
   let bodyHtml = '';
 
-  // Las plantillas retornan strings HTML directamente
-  // NO usar ReactDOMServer.renderToStaticMarkup porque escapa el HTML como texto
   try {
-    console.log(`🎨 Renderizando plantilla: ${templateName}`);
+    console.log(`📄 Usando plantilla estática legacy: ${templateName}`);
     
     // 🔍 DEBUG: Mostrar contenido que se está pasando a la plantilla
     console.log('📦 Content recibido:', JSON.stringify({

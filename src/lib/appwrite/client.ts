@@ -10,7 +10,7 @@ const projectId =
   '6965ad1f002dda3bbcd2';
 
 // IDs de la base de datos y colecciones
-export const DATABASE_ID = '6966bdcb000665fab3be';
+export const DATABASE_ID = 'landing-pages';
 
 export const COLLECTIONS = {
   PROFILES: 'profiles',

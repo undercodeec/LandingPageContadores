@@ -1,17 +1,35 @@
-import { useState } from 'react';
-import { Eye, EyeOff, Mail, Lock, ArrowLeft, Loader2, LogIn, Zap } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Eye, EyeOff, Mail, Lock, ArrowLeft, Loader2, LogIn, Zap, CheckCircle } from 'lucide-react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { toast } from 'sonner';
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { login, loginDemo } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  
+  // Estado para mostrar mensaje de verificación después del registro
+  const [verificationMessage, setVerificationMessage] = useState<string | null>(null);
+  
+  // Capturar el mensaje de registro exitoso
+  useEffect(() => {
+    const state = location.state as { registrationSuccess?: boolean; message?: string; email?: string } | null;
+    if (state?.registrationSuccess && state?.message) {
+      setVerificationMessage(state.message);
+      // Pre-llenar el email si viene del registro
+      if (state.email) {
+        setEmail(state.email);
+      }
+      // Limpiar el state para que no aparezca al recargar
+      window.history.replaceState({}, document.title);
+    }
+  }, [location.state]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -93,6 +111,32 @@ export function LoginPage() {
 
         {/* Login Card */}
         <div className="bg-white rounded-2xl shadow-xl p-8 border border-gray-200">
+          {/* Banner de verificación de email */}
+          {verificationMessage && (
+            <div className="mb-6 p-4 bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-xl">
+              <div className="flex items-start gap-3">
+                <div className="flex-shrink-0">
+                  <CheckCircle className="w-6 h-6 text-green-500" />
+                </div>
+                <div className="flex-1">
+                  <p className="text-green-800 font-medium text-sm">
+                    {verificationMessage}
+                  </p>
+                  <p className="text-green-600 text-xs mt-1">
+                    📧 Revisa tu bandeja de entrada y spam. Después de verificar, podrás iniciar sesión.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setVerificationMessage(null)}
+                  className="flex-shrink-0 text-green-400 hover:text-green-600 transition-colors"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+          )}
+          
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">

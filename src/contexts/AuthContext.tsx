@@ -82,14 +82,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             return;
           }
           
-          // Obtener perfil del usuario
-          const profileDocs = await databases.listDocuments(
+          // Obtener perfil del usuario (el ID del documento es igual al userId)
+          const profileData = await databases.getDocument(
             DATABASE_ID,
             COLLECTIONS.PROFILES,
-            [Query.equal('user_id', currentUser.$id)]
-          );
-          
-          const profileData = profileDocs.documents[0] as unknown as Profile;
+            currentUser.$id
+          ) as unknown as Profile;
           
           if (!profileData) {
             console.error('Error loading profile: no profile found');

@@ -73,7 +73,7 @@ export function RegisterPage() {
     setError('');
 
     try {
-      // Registrar usuario con Supabase
+      // Registrar usuario con Appwrite (auto-login incluido)
       await register({
         email: formData.email,
         password: formData.password,
@@ -82,18 +82,14 @@ export function RegisterPage() {
       
       toast.success('¡Cuenta creada exitosamente!');
       
-      // Si viene de una redirección al editor, redirigir allí
-      if (locationState?.from && locationState?.templateType && locationState?.templateName) {
-        navigate(locationState.from, {
-          state: {
-            templateType: locationState.templateType,
-            templateName: locationState.templateName
-          }
-        });
-      } else {
-        // Si no, ir a la home
-        navigate('/');
-      }
+      // Redirigir al login con mensaje de verificación de email
+      navigate('/login', {
+        state: {
+          registrationSuccess: true,
+          message: '¡Cuenta creada exitosamente! Por favor verifica tu email para activar tu cuenta.',
+          email: formData.email
+        }
+      });
     } catch (error: any) {
       const errorMessage = error.message || 'Error al crear la cuenta';
       setError(errorMessage);

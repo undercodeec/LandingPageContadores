@@ -22,6 +22,8 @@ export {
   updatePassword,
   updateEmail,
   onAuthStateChange,
+  verifyEmail,
+  resendVerificationEmail,
   type LoginCredentials,
   type RegisterData,
   type ResetPasswordData,

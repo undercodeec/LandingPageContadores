@@ -11,7 +11,7 @@
 import archiver from 'archiver';
 import { generateStaticHTML } from './renderer/index.js';
 import { Express, Request, Response } from 'express';
-import { Databases, Storage, ID, Query } from 'node-appwrite';
+import { Databases, Storage, ID, Query, InputFile } from 'node-appwrite';
 import { requireAuth, DATABASE_ID, COLLECTIONS, BUCKETS } from './middleware/auth.js';
 import { SaveContentSchema } from './validations/schemas.js';
 
@@ -89,43 +89,100 @@ export function registerBuildEndpoints(app: Express, adminDatabases: Databases, 
           console.warn(`⚠️ Error buscando template: ${templateId}`);
           finalTemplateId = null;
         }
+
+        // Si no se encontró el template específico, buscar CUALQUIER template para evitar error de validación
+        if (!finalTemplateId) {
+             console.log('⚠️ Template específico no encontrado, buscando fallback...');
+             try {
+                 const fallbackTemplates = await adminDatabases.listDocuments(
+                    DATABASE_ID, 
+                    COLLECTIONS.TEMPLATES, 
+                    [Query.limit(1)]
+                 );
+                 if (fallbackTemplates.documents.length > 0) {
+                     finalTemplateId = fallbackTemplates.documents[0].$id;
+                     console.log(`✅ Usando template fallback: ${fallbackTemplates.documents[0].name}`);
+                 }
+             } catch (e) {
+                 console.error('❌ Error fatal: No se pudo asignar ningún template.');
+             }
+        }
       }
 
+      // Generar slug desde el nombre
+      const slug = name
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '') // Remover acentos
+        .replace(/[^a-z0-9]+/g, '-')    // Reemplazar caracteres especiales con -
+        .replace(/^-+|-+$/g, '')        // Remover - del inicio y fin
+        .substring(0, 100);             // Limitar longitud
+
       // Preparar datos para insertar/actualizar
+      // Schema: title, slug, description, content, template, status, custom_domain, 
+      //         analytics_enabled, favicon_url, og_image_url, seo_title, seo_description, 
+      //         seo_keywords, owner (relationship to profiles)
       const siteData = {
-        user_id: userId,
-        template_id: finalTemplateId || null,
-        name: name,
+        title: name,
+        slug: slug,
+        description: '', // Optional
         content: JSON.stringify(content), // JSON string for Appwrite
+        template: finalTemplateId, // UUID from templates collection (Resolved from slug)
         status: 'draft',
-        payment_status: 'paid', // DEV MODE: Auto-pagado para desarrollo
-        updated_at: new Date().toISOString(),
+        analytics_enabled: true,
+        seo_keywords: [], // Empty array for now
+        owner: userId, // Relationship to profiles collection
       };
 
       let data;
 
       if (siteId) {
         // Actualizar sitio existente
-        data = await databases.updateDocument(
-          DATABASE_ID,
-          COLLECTIONS.LANDING_PAGES,
-          siteId,
-          siteData
-        );
+        // Actualizar sitio existente CON MANEJO DE ERROR 404 (Resurrección)
+        try {
+            data = await databases.updateDocument(
+              DATABASE_ID,
+              COLLECTIONS.LANDING_PAGES,
+              siteId,
+              siteData
+            );
+        } catch (error: any) {
+            // Si el documento no existe (fue borrado pero el front tiene el ID), lo recreamos
+            if (error.code === 404) {
+                console.warn(`⚠️ Sitio ${siteId} no encontrado (404). Intentando recrearlo...`);
+                try {
+                    data = await databases.createDocument(
+                        DATABASE_ID,
+                        COLLECTIONS.LANDING_PAGES,
+                        siteId, // Forzamos el mismo ID para mantener consistencia con el front
+                        siteData
+                    );
+                    console.log(`✨ Sitio resucitado exitosamente: ${siteId}`);
+                } catch (createError: any) {
+                     // Si falla la recreación con el mismo ID, intentamos con ID nuevo como último recurso
+                     console.warn(`⚠️ No se pudo recrear con el mismo ID. Creando nuevo ID...`);
+                     data = await databases.createDocument(
+                        DATABASE_ID,
+                        COLLECTIONS.LANDING_PAGES,
+                        ID.unique(),
+                        siteData
+                    );
+                }
+            } else {
+                throw error; // Si no es 404, relanzar el error original
+            }
+        }
       } else {
-        // Crear nuevo sitio
+        // Crear nuevo sitio (Appwrite maneja $createdAt automáticamente)
         data = await databases.createDocument(
           DATABASE_ID,
           COLLECTIONS.LANDING_PAGES,
           ID.unique(),
-          {
-            ...siteData,
-            created_at: new Date().toISOString(),
-          }
+          siteData
         );
       }
 
-      console.log(`💾 Sitio guardado: ${data.$id} - ${data.name}`);
+      console.log(`💾 Sitio guardado [V2]: ${data.$id} - ${data.title}`);
 
       res.json({
         success: true,
@@ -216,7 +273,7 @@ export function registerBuildEndpoints(app: Express, adminDatabases: Databases, 
       }
 
       // 3. Generar HTML y CSS
-      console.log(`📄 Generando HTML para plantilla: ${site.template_id}`);
+      console.log(`📄 Generando HTML para plantilla: ${site.template || 'basic'} [SITE_BUILD_V2]`);
       const siteForRender = { ...site, content: siteContent };
       const { html, css } = await generateStaticHTML(siteForRender);
 
@@ -226,43 +283,47 @@ export function registerBuildEndpoints(app: Express, adminDatabases: Databases, 
         'styles.css': css,
       });
 
-      // 5. Subir a Appwrite Storage (opcional - puede fallar si el bucket no existe)
+      // 5. Subir a Appwrite Storage
       let buildUrl = null;
       try {
-        const buildFileName = `${site.user_id}_${siteId}_${Date.now()}.zip`;
+        const buildFileName = `${(site.title || 'sitio').replace(/[^a-z0-9]/gi, '_').toLowerCase()}_build.zip`;
+        console.log(`📦 Subiendo build a storage bucket: ${BUCKETS.SITE_BUILDS}`);
         
-        // En node-appwrite, createFile espera un File, Blob o path
-        // Para Node.js, podemos usar el fs temporal o simplemente omitir este paso
-        // ya que el ZIP ya se genera y está disponible para descarga directa
-        console.log(`📦 Build ZIP generado: ${zipBuffer.length} bytes`);
+        const uploadedFile = await adminStorage.createFile(
+          BUCKETS.SITE_BUILDS,
+          ID.unique(),
+          InputFile.fromBuffer(zipBuffer, buildFileName)
+        );
         
-        // Por ahora, solo logueamos que el build está listo
-        // La descarga se hace vía /api/sites/:siteId/download-zip
-        buildUrl = `/api/sites/${siteId}/download-zip`;
-        console.log(`☁️ Build disponible en: ${buildUrl}`);
+        // Obtener URL del archivo en el storage
+        // Nota: usamos getFileView para que sea accesible públicamente si el bucket tiene permisos
+        buildUrl = `${process.env.APPWRITE_ENDPOINT}/storage/buckets/${BUCKETS.SITE_BUILDS}/files/${uploadedFile.$id}/view?project=${process.env.APPWRITE_PROJECT_ID}`;
+        console.log(`☁️ Build subido exitosamente: ${buildUrl}`);
       } catch (storageErr: any) {
-        console.warn('⚠️ No se pudo procesar Storage:', storageErr.message);
+        console.warn('⚠️ No se pudo subir a Storage:', storageErr.message);
+        // Fallback a URL local si el storage falla
+        buildUrl = `/api/sites/${siteId}/download-zip`;
       }
 
       // 6. Actualizar sitio con info del build
+      // NOTA: build_url y build_generated_at NO existen en el schema actual de Appwrite del usuario,
+      // por lo que solo actualizamos el status.
       await adminDatabases.updateDocument(
         DATABASE_ID,
         COLLECTIONS.LANDING_PAGES,
         siteId,
         {
-          build_url: buildUrl,
-          build_generated_at: new Date().toISOString(),
           status: buildUrl ? 'build_ready' : 'draft',
         }
       );
 
-      console.log(`✅ Build generado exitosamente para: ${site.name}`);
+      console.log(`✅ Build generado exitosamente [V2] para: ${site.title}`);
 
       res.json({
         success: true,
         message: 'Build generado exitosamente',
         siteId: siteId,
-        siteName: site.name,
+        siteName: site.title,
         buildUrl: buildUrl,
         files: {
           html: html.length + ' caracteres',
@@ -326,7 +387,7 @@ export function registerBuildEndpoints(app: Express, adminDatabases: Databases, 
       const { html, css } = await generateStaticHTML(siteForRender);
 
       // 4. Configurar respuesta como archivo ZIP
-      const sanitizedName = (site.name || 'sitio')
+      const sanitizedName = (site.title || 'sitio')
         .toLowerCase()
         .replace(/[^a-z0-9]/g, '-')
         .replace(/-+/g, '-')
@@ -349,7 +410,7 @@ export function registerBuildEndpoints(app: Express, adminDatabases: Databases, 
       archive.append(css, { name: 'styles.css' });
 
       // Agregar un README con instrucciones
-      const readme = `# ${site.name || 'Mi Sitio'}
+      const readme = `# ${site.title || 'Mi Sitio'}
 
 ## Archivos Incluidos
 - index.html - Página principal
@@ -367,7 +428,7 @@ Fecha de generación: ${new Date().toISOString()}
 
       await archive.finalize();
 
-      console.log(`✅ ZIP enviado para: ${site.name}`);
+      console.log(`✅ ZIP enviado para: ${site.title}`);
 
     } catch (err: any) {
       console.error('❌ Error creando ZIP:', err);

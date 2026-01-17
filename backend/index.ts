@@ -58,6 +58,8 @@ app.post('/api/auth/register', async (req, res) => {
 
     // Crear usuario usando Appwrite Users API
     const userId = ID.unique();
+    console.log(`📝 Creando usuario con ID: ${userId}`);
+    
     const user = await adminUsers.create(
       userId,
       email,
@@ -65,13 +67,18 @@ app.post('/api/auth/register', async (req, res) => {
       password,
       fullName
     );
+    
+    console.log(`✅ Usuario Auth creado con ID: ${user.$id}`);
 
-    // Crear perfil en la base de datos
-    // Nota: $id se establece como el userId, $createdAt y $updatedAt son automáticos
-    await adminDatabases.createDocument(
+    // Crear perfil en la base de datos usando el ID real del usuario
+    const actualUserId = user.$id;
+    console.log(`📝 Creando perfil con Document ID: ${actualUserId}`);
+    
+    // El Document ID es el mismo que el User ID, no necesitamos un campo user_id separado
+    const profileDoc = await adminDatabases.createDocument(
       DATABASE_ID,
       COLLECTIONS.PROFILES,
-      userId, // Usando el mismo ID del usuario como ID del documento
+      actualUserId, // Document ID = User ID
       {
         full_name: fullName,
         business_name: businessName || '',
@@ -80,8 +87,9 @@ app.post('/api/auth/register', async (req, res) => {
         phone: '',
       }
     );
-
-    console.log(`✅ Usuario creado: ${email}`);
+    
+    console.log(`✅ Perfil creado con Document ID: ${profileDoc.$id}`);
+    console.log(`✅ Usuario completamente registrado: ${email}`);
 
     res.json({
       success: true,

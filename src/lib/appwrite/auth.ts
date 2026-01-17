@@ -50,8 +50,12 @@ export async function signUp(data: RegisterData) {
       throw new Error(result.error || 'Error al registrar usuario');
     }
 
-    // Login automático con las credenciales
+    // Login automático después del registro
     const session = await account.createEmailPasswordSession(data.email, data.password);
+
+    // TODO: Implementar verificación de email cuando esté configurado SMTP
+    // const verificationUrl = `${window.location.origin}/verify-email`;
+    // await account.createVerification(verificationUrl);
 
     return {
       success: true,
@@ -69,23 +73,37 @@ export async function signUp(data: RegisterData) {
 // Inicio de sesión
 export async function signIn(credentials: LoginCredentials) {
   try {
+    // Primero intentar eliminar cualquier sesión activa para evitar el error "session is active"
+    try {
+      await account.deleteSession('current');
+    } catch {
+      // Ignorar si no hay sesión activa
+    }
+
     // Crear sesión con email y password
     await account.createEmailPasswordSession(credentials.email, credentials.password);
     
     // Obtener usuario actual
     const user = await account.get();
 
-    // Obtener perfil del usuario
+    // TODO: Habilitar verificación de email cuando esté configurado SMTP
+    // if (!user.emailVerification) {
+    //   await account.deleteSession('current');
+    //   return {
+    //     success: false,
+    //     error: 'Debes verificar tu email antes de iniciar sesión.',
+    //     requiresVerification: true,
+    //   };
+    // }
+
+    // Obtener perfil del usuario (el ID del documento es el mismo que userId)
     let profile = null;
     try {
-      const profileDocs = await databases.listDocuments(
+      profile = await databases.getDocument(
         DATABASE_ID,
         COLLECTIONS.PROFILES,
-        [Query.equal('user_id', user.$id)]
+        user.$id
       );
-      if (profileDocs.documents.length > 0) {
-        profile = profileDocs.documents[0];
-      }
     } catch (profileError) {
       console.error('Error fetching profile:', profileError);
     }
@@ -95,6 +113,39 @@ export async function signIn(credentials: LoginCredentials) {
       user,
       session: await account.getSession('current'),
       profile,
+    };
+  } catch (error: any) {
+    return {
+      success: false,
+      error: handleAppwriteError(error),
+    };
+  }
+}
+
+// Verificar email con el token recibido por email
+export async function verifyEmail(userId: string, secret: string) {
+  try {
+    await account.updateVerification(userId, secret);
+    return {
+      success: true,
+      message: '¡Email verificado exitosamente! Ya puedes iniciar sesión.',
+    };
+  } catch (error: any) {
+    return {
+      success: false,
+      error: handleAppwriteError(error),
+    };
+  }
+}
+
+// Reenviar email de verificación
+export async function resendVerificationEmail() {
+  try {
+    const verificationUrl = `${window.location.origin}/verify-email`;
+    await account.createVerification(verificationUrl);
+    return {
+      success: true,
+      message: 'Email de verificación reenviado. Revisa tu bandeja de entrada.',
     };
   } catch (error: any) {
     return {
@@ -147,17 +198,14 @@ export async function getCurrentUser() {
       return { success: true, user: null, profile: null };
     }
 
-    // Obtener perfil
+    // Obtener perfil (el ID del documento es el mismo que userId)
     let profile = null;
     try {
-      const profileDocs = await databases.listDocuments(
+      profile = await databases.getDocument(
         DATABASE_ID,
         COLLECTIONS.PROFILES,
-        [Query.equal('user_id', user.$id)]
+        user.$id
       );
-      if (profileDocs.documents.length > 0) {
-        profile = profileDocs.documents[0];
-      }
     } catch (profileError) {
       console.error('Error fetching profile:', profileError);
     }

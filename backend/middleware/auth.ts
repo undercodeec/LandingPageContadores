@@ -9,7 +9,7 @@ dotenv.config();
 const APPWRITE_ENDPOINT = process.env.APPWRITE_ENDPOINT || 'https://appwrite-landing-36dbcbba950901e9.bnex.cloud/v1';
 const APPWRITE_PROJECT_ID = process.env.APPWRITE_PROJECT_ID || '6965ad1f002dda3bbcd2';
 const APPWRITE_API_KEY = process.env.APPWRITE_API_KEY;
-export const DATABASE_ID = '6966bdcb000665fab3be';
+export const DATABASE_ID = 'landing-pages';
 
 export const COLLECTIONS = {
     PROFILES: 'profiles',

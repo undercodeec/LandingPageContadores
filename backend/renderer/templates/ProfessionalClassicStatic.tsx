@@ -25,6 +25,22 @@ function getImageUrl(img: any): string {
   return '';
 }
 
+// Función para obtener icono de red social
+function getSocialIcon(type: string): string {
+  const icons: Record<string, string> = {
+    'facebook': '𝑓',
+    'twitter': '𝕏',
+    'instagram': '📷',
+    'linkedin': 'in',
+    'youtube': '▶',
+    'tiktok': '♪',
+    'whatsapp': '📱',
+    'email': '✉',
+    'website': '🌐'
+  };
+  return icons[type?.toLowerCase()] || '🔗';
+}
+
 interface TemplateProps {
   content: any;
   siteName: string;
@@ -38,6 +54,17 @@ export function ProfessionalClassicStatic({ content, siteName }: TemplateProps):
   const images = content?.images || {};
   const colors = content?.colors || {};
   const customServices = content?.customServices || [];
+  // ✅ Extraer datos adicionales del content
+  const serviceImages = content?.serviceImages || {};
+  const servicesOrder = content?.servicesOrder || [];
+  const textStyles = content?.textStyles || {};
+  const serviceImageSizes = content?.serviceImageSizes || {};
+  // ✅ NUEVOS: Datos adicionales para renderizado completo
+  const socialNetworks = content?.socialNetworks || [];
+  const contactInfo = content?.contactInfo || [];
+  const imageSizes = content?.imageSizes || {};
+  const iconChanges = content?.iconChanges || {};
+  const mapIframe = content?.mapIframe || texts['map-iframe'] || '';
 
   // ============================================
   // HELPER: Buscar texto con fallback de IDs
@@ -64,10 +91,13 @@ export function ProfessionalClassicStatic({ content, siteName }: TemplateProps):
     return colors[prefixedId] || colors[unprefixedId] || defaultValue;
   };
 
-  // ============================================
-  // TEXTOS - Busca con y sin prefijo pc-
-  // ============================================
-  // Hero
+  // ✅ NUEVO: Helper para obtener imágenes de servicios
+  const getServiceImage = (serviceId: string, defaultUrl: string): string => {
+    // Las imágenes de servicios se guardan con IDs como 'service-persona-image'
+    const imageId = `service-${serviceId}-image`;
+    const url = getImageUrl(serviceImages[imageId]) || getImageUrl(serviceImages[serviceId]) || '';
+    return url || defaultUrl;
+  };
   const heroTitle = escapeHtml(getText('hero-title', 'No tiene que enfrentar sus impuestos solo.'));
   const heroSubtitle = escapeHtml(getText('hero-subtitle', 'Ese es nuestro trabajo.'));
   const heroButtonText = escapeHtml(getText('hero-button', 'AGENDAR UNA CONSULTA'));
@@ -126,17 +156,96 @@ export function ProfessionalClassicStatic({ content, siteName }: TemplateProps):
   const heroCTAButtonColor = getColor('hero-cta-button', '#f97316');
   const navCTAButtonColor = getColor('nav-cta-button', '#f97316');
 
+  // ============================================
+  // BUTTON ACTIONS - URLs dinámicas configuradas por el usuario
+  // ============================================
+  const buttonActions = content?.buttonActions || {};
+  
+  const getButtonAction = (id: string) => {
+    const prefixedId = id.startsWith('pc-') ? id : `pc-${id}`;
+    const unprefixedId = id.startsWith('pc-') ? id.replace('pc-', '') : id;
+    return buttonActions[prefixedId] || buttonActions[unprefixedId] || buttonActions[id];
+  };
+
+  const getButtonHref = (id: string, fallbackPhone: string): string => {
+    const action = getButtonAction(id);
+    if (!action) return `tel:${fallbackPhone}`;
+    
+    switch (action.type) {
+      case 'phone':
+        return `tel:${action.phoneNumber || fallbackPhone}`;
+      case 'whatsapp':
+        const num = action.whatsappNumber || fallbackPhone;
+        const msg = action.whatsappMessage || '';
+        return `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
+      case 'redirect':
+        return action.redirectUrl || '#';
+      default:
+        return `tel:${fallbackPhone}`;
+    }
+  };
+
+  // ============================================
+  // BORDER RADIUS - Configurados por el usuario
+  // ============================================
+  const borderRadius = content?.borderRadius || {};
+  
+  const getBorderRadius = (id: string, defaultValue: string): string => {
+    const prefixedId = id.startsWith('pc-') ? id : `pc-${id}`;
+    const unprefixedId = id.startsWith('pc-') ? id.replace('pc-', '') : id;
+    return borderRadius[prefixedId] || borderRadius[unprefixedId] || borderRadius[id] || defaultValue;
+  };
+
+  // ============================================
+  // SECTION ORDER & LAYOUT - Orden configurado por el usuario
+  // ============================================
+  const sectionOrder = content?.sectionOrder || [];
+  const deletedSections = content?.deletedSections || [];
+  const layoutSwaps = content?.layoutSwaps || {};
+
+  const isSectionVisible = (sectionId: string): boolean => {
+    return !deletedSections.includes(sectionId);
+  };
+
+  const isLayoutSwapped = (sectionId: string): boolean => {
+    return layoutSwaps[sectionId] || false;
+  };
+
+  // Hero button uses buttonActions
+  const heroBtnHref = getButtonHref('hero-cta-button', contactPhone.replace(/\D/g, ''));
+  const heroBtnRadius = getBorderRadius('hero-cta-button', '4px');
+  const navBtnHref = getButtonHref('nav-cta-button', contactPhone.replace(/\D/g, ''));
+  const navBtnRadius = getBorderRadius('nav-cta-button', '4px');
+
+  // ============================================
+  // IMAGE SIZES - Para logo y otras imágenes redimensionables
+  // ============================================
+  const getImageSize = (id: string): { width?: number; height?: number } | null => {
+    const prefixedId = id.startsWith('pc-') ? id : `pc-${id}`;
+    const unprefixedId = id.startsWith('pc-') ? id.replace('pc-', '') : id;
+    return imageSizes[prefixedId] || imageSizes[unprefixedId] || imageSizes[id] || null;
+  };
+
   const safeSiteName = escapeHtml(siteName || 'Goldline & Company');
   const currentYear = new Date().getFullYear();
   const whatsapp = contactPhone.replace(/\D/g, '');
 
-  // Logo HTML - Usa logo subido o el logo por defecto del SRI
-  // El logo del frontend es de: 'figma:asset/c27a93e679dc2e73dc26753124ea37ff5461e5bd.png'
+  // Logo HTML - Usa logo subido con tamaños personalizados
   const defaultLogoUrl = 'https://lvjiagxynbhvfwcfbbay.supabase.co/storage/v1/object/public/assets/logo-sri-default.png';
   const logoUrl = getImage('logo') || getImage('pc-logo') || defaultLogoUrl;
-  const logoHtml = logoUrl && logoUrl !== defaultLogoUrl
-    ? `<img src="${escapeHtml(logoUrl)}" alt="Logo" class="h-12 max-w-[200px] rounded object-contain">`
-    : `<img src="${escapeHtml(defaultLogoUrl)}" alt="Logo SRI" class="h-12 max-w-[200px] rounded object-contain">`;
+  const logoSize = getImageSize('logo') || getImageSize('pc-logo');
+  const logoSizeStyle = logoSize 
+    ? `width: ${logoSize.width}px; height: ${logoSize.height}px;`
+    : 'height: 48px; max-width: 200px;';
+  const logoHtml = `<img src="${escapeHtml(logoUrl)}" alt="Logo" style="${logoSizeStyle}" class="rounded object-contain">`;
+
+  // Footer Logo HTML
+  const footerLogoUrl = getImage('footer-logo') || getImage('pc-footer-logo') || logoUrl;
+  const footerLogoSize = getImageSize('footer-logo') || getImageSize('pc-footer-logo');
+  const footerLogoSizeStyle = footerLogoSize 
+    ? `width: ${footerLogoSize.width}px; height: ${footerLogoSize.height}px;`
+    : 'height: 48px; max-width: 200px;';
+  const footerLogoHtml = `<img src="${escapeHtml(footerLogoUrl)}" alt="Logo" style="${footerLogoSizeStyle}" class="rounded object-contain mb-4">`;
 
   return `
     <!-- HEADER / NAVBAR -->
@@ -157,8 +266,8 @@ export function ProfessionalClassicStatic({ content, siteName }: TemplateProps):
 
         <!-- CTA Button -->
         <div class="flex items-center gap-3">
-          <a href="tel:${whatsapp}" style="background-color: ${escapeHtml(navCTAButtonColor)};" class="px-5 py-2 text-white text-sm font-semibold rounded transition-colors flex items-center gap-2 hover:opacity-90">
-            📞 LLAMAR AHORA
+          <a href="${escapeHtml(navBtnHref)}" style="background-color: ${escapeHtml(navCTAButtonColor)}; border-radius: ${escapeHtml(navBtnRadius)};" class="px-5 py-2 text-white text-sm font-semibold transition-colors flex items-center gap-2 hover:opacity-90"${navBtnHref.includes('wa.me') ? ' target="_blank" rel="noopener noreferrer"' : ''}>
+            📞 ${escapeHtml(getText('nav-cta-text', 'LLAMAR AHORA'))}
           </a>
         </div>
       </div>
@@ -181,7 +290,7 @@ export function ProfessionalClassicStatic({ content, siteName }: TemplateProps):
           ${heroSubtitle}
         </p>
         
-        <a href="https://wa.me/${whatsapp}" target="_blank" rel="noopener noreferrer" style="background-color: ${escapeHtml(heroCTAButtonColor)};" class="inline-block mt-8 px-10 py-4 text-white font-bold text-lg rounded shadow-lg transition-all hover:opacity-90">
+        <a href="${escapeHtml(heroBtnHref)}"${heroBtnHref.includes('wa.me') || heroBtnHref.startsWith('http') ? ' target="_blank" rel="noopener noreferrer"' : ''} style="background-color: ${escapeHtml(heroCTAButtonColor)}; border-radius: ${escapeHtml(heroBtnRadius)};" class="inline-block mt-8 px-10 py-4 text-white font-bold text-lg shadow-lg transition-all hover:opacity-90">
           ${heroButtonText}
         </a>
 
@@ -243,7 +352,9 @@ export function ProfessionalClassicStatic({ content, siteName }: TemplateProps):
           <!-- Persona -->
           <div style="background: linear-gradient(to bottom right, #1a2c5b, #2d4a8c);" class="rounded-2xl shadow-xl p-8 text-white transform transition-all hover:scale-105">
             <div class="flex flex-col items-center mb-6">
-              <div class="text-6xl mb-4">👤</div>
+              ${getServiceImage('persona', '') 
+                ? `<img src="${escapeHtml(getServiceImage('persona', ''))}" alt="${serviceIndividualTitle}" class="w-24 h-24 object-contain mb-4">` 
+                : `<div class="text-6xl mb-4">👤</div>`}
               <h3 class="text-2xl font-bold text-center">${serviceIndividualTitle}</h3>
             </div>
             <p class="text-blue-100 text-center mb-4">${serviceIndividualDesc}</p>
@@ -252,7 +363,9 @@ export function ProfessionalClassicStatic({ content, siteName }: TemplateProps):
           <!-- Empresas -->
           <div style="background: linear-gradient(to bottom right, #1a2c5b, #2d4a8c);" class="rounded-2xl shadow-xl p-8 text-white transform transition-all hover:scale-105">
             <div class="flex flex-col items-center mb-6">
-              <div class="text-6xl mb-4">🏢</div>
+              ${getServiceImage('empresas', '') 
+                ? `<img src="${escapeHtml(getServiceImage('empresas', ''))}" alt="${serviceBusinessTitle}" class="w-24 h-24 object-contain mb-4">` 
+                : `<div class="text-6xl mb-4">🏢</div>`}
               <h3 class="text-2xl font-bold text-center">${serviceBusinessTitle}</h3>
             </div>
             <p class="text-blue-100 text-center mb-4">${serviceBusinessDesc}</p>
@@ -261,7 +374,9 @@ export function ProfessionalClassicStatic({ content, siteName }: TemplateProps):
           <!-- Auditoria -->
           <div style="background: linear-gradient(to bottom right, #1a2c5b, #2d4a8c);" class="rounded-2xl shadow-xl p-8 text-white transform transition-all hover:scale-105">
             <div class="flex flex-col items-center mb-6">
-              <div class="text-6xl mb-4">🔍</div>
+              ${getServiceImage('auditoria', '') 
+                ? `<img src="${escapeHtml(getServiceImage('auditoria', ''))}" alt="${serviceTaxTitle}" class="w-24 h-24 object-contain mb-4">` 
+                : `<div class="text-6xl mb-4">🔍</div>`}
               <h3 class="text-2xl font-bold text-center">${serviceTaxTitle}</h3>
             </div>
             <p class="text-blue-100 text-center mb-4">${serviceTaxDesc}</p>
@@ -270,11 +385,55 @@ export function ProfessionalClassicStatic({ content, siteName }: TemplateProps):
           <!-- Legales -->
           <div style="background: linear-gradient(to bottom right, #1a2c5b, #2d4a8c);" class="rounded-2xl shadow-xl p-8 text-white transform transition-all hover:scale-105">
             <div class="flex flex-col items-center mb-6">
-              <div class="text-6xl mb-4">⚖️</div>
+              ${getServiceImage('legales', '') 
+                ? `<img src="${escapeHtml(getServiceImage('legales', ''))}" alt="${serviceSoftwareTitle}" class="w-24 h-24 object-contain mb-4">` 
+                : `<div class="text-6xl mb-4">⚖️</div>`}
               <h3 class="text-2xl font-bold text-center">${serviceSoftwareTitle}</h3>
             </div>
             <p class="text-blue-100 text-center mb-4">${serviceSoftwareDesc}</p>
           </div>
+
+          <!-- Devolución -->
+          <div style="background: linear-gradient(to bottom right, #1a2c5b, #2d4a8c);" class="rounded-2xl shadow-xl p-8 text-white transform transition-all hover:scale-105">
+            <div class="flex flex-col items-center mb-6">
+              ${getServiceImage('devolucion', '') 
+                ? `<img src="${escapeHtml(getServiceImage('devolucion', ''))}" alt="${escapeHtml(getText('service-devolucion-title', 'Devolución de Impuestos'))}" class="w-24 h-24 object-contain mb-4">` 
+                : `<div class="text-6xl mb-4">💰</div>`}
+              <h3 class="text-2xl font-bold text-center">${escapeHtml(getText('service-devolucion-title', 'Devolución de Impuestos'))}</h3>
+            </div>
+            <p class="text-blue-100 text-center mb-4">${escapeHtml(getText('service-devolucion-desc', 'Recupera lo que el SRI te debe.'))}</p>
+          </div>
+
+          <!-- Supercias -->
+          <div style="background: linear-gradient(to bottom right, #1a2c5b, #2d4a8c);" class="rounded-2xl shadow-xl p-8 text-white transform transition-all hover:scale-105">
+            <div class="flex flex-col items-center mb-6">
+              ${getServiceImage('supercias', '') 
+                ? `<img src="${escapeHtml(getServiceImage('supercias', ''))}" alt="${escapeHtml(getText('service-supercias-title', 'Supercias'))}" class="w-24 h-24 object-contain mb-4">` 
+                : `<div class="text-6xl mb-4">📊</div>`}
+              <h3 class="text-2xl font-bold text-center">${escapeHtml(getText('service-supercias-title', 'Supercias'))}</h3>
+            </div>
+            <p class="text-blue-100 text-center mb-4">${escapeHtml(getText('service-supercias-desc', 'Evita multas con tus obligaciones ante la Superintendencia.'))}</p>
+          </div>
+
+          <!-- Custom Services created by user -->
+          ${customServices.map((service: any) => `
+            <div style="background: linear-gradient(to bottom right, ${escapeHtml(service.bgColor || '#1a2c5b')}, ${escapeHtml(service.bgColorEnd || '#2d4a8c')});" class="rounded-2xl shadow-xl p-8 text-white transform transition-all hover:scale-105">
+              <div class="flex flex-col items-center mb-6">
+                ${getServiceImage(service.id, '') 
+                  ? `<img src="${escapeHtml(getServiceImage(service.id, ''))}" alt="${escapeHtml(service.title)}" class="w-24 h-24 object-contain mb-4">` 
+                  : service.icon 
+                    ? `<div class="text-6xl mb-4">${service.icon}</div>`
+                    : `<div class="text-6xl mb-4">📋</div>`}
+                <h3 class="text-2xl font-bold text-center">${escapeHtml(service.title || 'Nuevo Servicio')}</h3>
+              </div>
+              <p class="text-blue-100 text-center mb-4">${escapeHtml(service.description || '')}</p>
+              ${service.features && service.features.length > 0 ? `
+                <ul class="text-blue-100 text-sm space-y-2">
+                  ${service.features.map((feature: string) => `<li class="flex items-center gap-2">✓ ${escapeHtml(feature)}</li>`).join('')}
+                </ul>
+              ` : ''}
+            </div>
+          `).join('')}
         </div>
       </div>
     </section>
@@ -367,16 +526,18 @@ export function ProfessionalClassicStatic({ content, siteName }: TemplateProps):
 
           <!-- Google Maps -->
           <div class="bg-white rounded-lg shadow-md overflow-hidden h-[400px]">
-            <iframe
-              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3989.7989374857595!2d-78.48788042404668!3d-0.18011799980567447!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x91d59a103cdfffff%3A0x6b9f0c6c1e2e8c5d!2sQuito%2C%20Ecuador!5e0!3m2!1ses!2sec!4v1703091234567!5m2!1ses!2sec"
-              width="100%"
-              height="100%"
-              style="border: 0;"
-              allowfullscreen
-              loading="lazy"
-              referrerpolicy="no-referrer-when-downgrade"
-              title="Ubicación de Goldline & Company"
-            ></iframe>
+            ${mapIframe ? mapIframe : `
+              <iframe
+                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3989.7989374857595!2d-78.48788042404668!3d-0.18011799980567447!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x91d59a103cdfffff%3A0x6b9f0c6c1e2e8c5d!2sQuito%2C%20Ecuador!5e0!3m2!1ses!2sec!4v1703091234567!5m2!1ses!2sec"
+                width="100%"
+                height="100%"
+                style="border: 0;"
+                allowfullscreen
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                title="Ubicación"
+              ></iframe>
+            `}
           </div>
         </div>
       </div>
@@ -386,10 +547,35 @@ export function ProfessionalClassicStatic({ content, siteName }: TemplateProps):
     <footer style="background-color: ${escapeHtml(footerBg)};" class="text-white py-16">
       <div class="max-w-7xl mx-auto px-4">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-12 mb-12">
-          <!-- Columna 1: Sobre Nosotros -->
+          <!-- Columna 1: Sobre Nosotros con Logo -->
           <div>
-            <h3 class="text-2xl font-bold mb-4">${footerTitle}</h3>
+            ${footerLogoHtml}
             <p class="text-gray-400 text-sm leading-relaxed">${footerDescription}</p>
+            
+            <!-- Redes Sociales -->
+            ${socialNetworks.length > 0 ? `
+              <div class="flex gap-3 mt-4">
+                ${socialNetworks.map((network: any) => `
+                  <a href="${escapeHtml(network.url || '#')}" target="_blank" rel="noopener noreferrer" 
+                     class="w-10 h-10 rounded-full flex items-center justify-center transition-colors"
+                     style="background-color: ${escapeHtml(network.color || '#218089')};">
+                    <span class="text-white text-lg">${getSocialIcon(network.type || network.name)}</span>
+                  </a>
+                `).join('')}
+              </div>
+            ` : `
+              <div class="flex gap-3 mt-4">
+                <a href="#" class="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center hover:bg-blue-700 transition-colors">
+                  <span class="text-white">f</span>
+                </a>
+                <a href="#" class="w-10 h-10 bg-sky-500 rounded-full flex items-center justify-center hover:bg-sky-600 transition-colors">
+                  <span class="text-white">t</span>
+                </a>
+                <a href="#" class="w-10 h-10 bg-pink-500 rounded-full flex items-center justify-center hover:bg-pink-600 transition-colors">
+                  <span class="text-white">i</span>
+                </a>
+              </div>
+            `}
           </div>
 
           <!-- Columna 2: Enlaces Rápidos -->
@@ -441,6 +627,17 @@ export function ProfessionalClassicStatic({ content, siteName }: TemplateProps):
         </div>
       </div>
     </footer>
+
+    <!-- WhatsApp FAB Button -->
+    <a href="https://wa.me/${whatsapp}" 
+       target="_blank" 
+       rel="noopener noreferrer"
+       class="fixed bottom-6 right-6 w-14 h-14 bg-green-500 hover:bg-green-600 rounded-full flex items-center justify-center shadow-lg transition-all hover:scale-110 z-50"
+       title="Contáctanos por WhatsApp">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 text-white" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+      </svg>
+    </a>
   `;
 }
 

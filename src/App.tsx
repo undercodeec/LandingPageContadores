@@ -11,6 +11,7 @@ import { LoginPage } from './components/LoginPage';
 import { RegisterPage } from './components/RegisterPage';
 import { ForgotPasswordPage } from './components/ForgotPasswordPage';
 import { ResetPasswordPage } from './components/ResetPasswordPage';
+import { VerifyEmailPage } from './components/VerifyEmailPage';
 import { DashboardPage } from './components/dashboard/DashboardPage';
 import { SitesPage } from './components/dashboard/SitesPage';
 import { EditSitePage } from './components/dashboard/EditSitePage';
@@ -73,6 +74,7 @@ export default function App() {
                 />
                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                 <Route path="/reset-password" element={<ResetPasswordPage />} />
+                <Route path="/verify-email" element={<VerifyEmailPage />} />
                 
                 {/* Checkout Routes */}
                 <Route path="/checkout" element={<CheckoutPage />} />

@@ -47,10 +47,27 @@ const SUPPORTED_MIME_TYPES = [
 ];
 
 export async function uploadMedia(file: File, userId: string): Promise<string> {
+  // Intentar detectar tipo si file.type viene vacío
+  let fileType = file.type;
+  
+  if (!fileType && file.name) {
+    const extension = file.name.split('.').pop()?.toLowerCase();
+    const extensionToMime: Record<string, string> = {
+      'jpg': 'image/jpeg',
+      'jpeg': 'image/jpeg',
+      'png': 'image/png',
+      'gif': 'image/gif',
+      'webp': 'image/webp'
+    };
+    if (extension && extensionToMime[extension]) {
+      fileType = extensionToMime[extension];
+    }
+  }
+
   // Validar tipo de archivo
-  if (!SUPPORTED_MIME_TYPES.includes(file.type)) {
-    console.warn(`⚠️ Tipo de archivo no soportado: ${file.type} (${file.name}). Se omitirá.`);
-    throw new Error(`Tipo de archivo no soportado: ${file.type}. Solo se permiten: JPEG, PNG, GIF, WebP`);
+  if (!fileType || !SUPPORTED_MIME_TYPES.includes(fileType)) {
+    console.warn(`⚠️ Tipo de archivo no soportado: ${fileType || 'undefined'} (${file.name}). Se omitirá.`);
+    throw new Error(`Tipo de archivo no soportado: ${fileType || 'undefined'}. Solo se permiten: JPEG, PNG, GIF, WebP`);
   }
 
   console.log('📤 Subiendo imagen al storage...');
@@ -75,39 +92,175 @@ export async function uploadMedia(file: File, userId: string): Promise<string> {
 }
 
 /**
- * Procesa el objeto changes y sube las imágenes blob al storage
- * Reemplaza las URLs blob con URLs públicas del storage
+ * Convierte una data URL base64 a un File object
+ */
+function dataURLtoFile(dataurl: string, filename: string): File | null {
+  try {
+    const arr = dataurl.split(',');
+    const mimeMatch = arr[0].match(/:(.*?);/);
+    if (!mimeMatch) return null;
+    
+    const mime = mimeMatch[1];
+    const bstr = atob(arr[1]);
+    let n = bstr.length;
+    const u8arr = new Uint8Array(n);
+    
+    while (n--) {
+      u8arr[n] = bstr.charCodeAt(n);
+    }
+    
+    return new File([u8arr], filename, { type: mime });
+  } catch (error) {
+    console.error('Error converting data URL to file:', error);
+    return null;
+  }
+}
+
+/**
+ * Detecta el tipo MIME de una data URL
+ */
+function getMimeFromDataURL(dataurl: string): string | null {
+  const match = dataurl.match(/^data:([^;]+);/);
+  return match ? match[1] : null;
+}
+
+/**
+ * Procesa el objeto changes y sube las imágenes blob/base64 al storage
+ * Reemplaza las URLs blob/base64 con URLs públicas del storage
  */
 export async function processAndUploadImages(
   changes: any, 
   userId: string
 ): Promise<any> {
-  const processedChanges = { ...changes };
-  const images = processedChanges.images || {};
-
-  for (const [id, imageData] of Object.entries(images)) {
+  // Crear copia para modificar, pero mantener referencia a originales para archivos
+  const processedChanges: any = {};
+  
+  // Copiar propiedades que no son images/serviceImages
+  for (const key of Object.keys(changes)) {
+    if (key !== 'images' && key !== 'serviceImages') {
+      try {
+        // Intentar clonar, si falla (por File objects), copiar referencia
+        processedChanges[key] = JSON.parse(JSON.stringify(changes[key]));
+      } catch {
+        processedChanges[key] = changes[key];
+      }
+    }
+  }
+  
+  // Procesar images (imágenes generales) - usar originales para archivos
+  processedChanges.images = {};
+  const originalImages = changes.images || {};
+  
+  for (const [id, imageData] of Object.entries(originalImages)) {
     const img = imageData as { url: string; file?: File };
     
-    // Si es una URL blob y tiene el archivo original
-    if (img.url && img.url.startsWith('blob:') && img.file) {
-      try {
-        console.log(`🔄 Procesando imagen ${id}...`);
-        const publicUrl = await uploadMedia(img.file, userId);
-        processedChanges.images[id] = { url: publicUrl };
-      } catch (error) {
-        console.error(`❌ Error procesando imagen ${id}:`, error);
+    try {
+      // Caso 1: Es una data URL base64
+      if (img.url && img.url.startsWith('data:image/')) {
+        console.log(`🔄 Procesando imagen base64 ${id}...`);
+        const file = dataURLtoFile(img.url, `${id}.jpg`);
+        if (file) {
+          const publicUrl = await uploadMedia(file, userId);
+          processedChanges.images[id] = { url: publicUrl };
+        } else {
+          console.warn(`⚠️ No se pudo convertir data URL para ${id}`);
+          // Para base64 largos, intentar subirlos como están
+          processedChanges.images[id] = { url: img.url };
+        }
       }
-    } else if (img.file) {
-      try {
+      // Caso 2: Es una URL blob con archivo
+      else if (img.url && img.url.startsWith('blob:') && img.file) {
+        console.log(`🔄 Procesando imagen blob ${id}...`);
         const publicUrl = await uploadMedia(img.file, userId);
         processedChanges.images[id] = { url: publicUrl };
-      } catch (error) {
-        console.error(`❌ Error procesando imagen ${id}:`, error);
+      }
+      // Caso 3: Tiene archivo File
+      else if (img.file && img.file instanceof File) {
+        console.log(`🔄 Procesando archivo ${id}...`);
+        const publicUrl = await uploadMedia(img.file, userId);
+        processedChanges.images[id] = { url: publicUrl };
+      }
+      // Caso 4: Ya es una URL normal (HTTP, HTTPS)
+      else if (img.url && (img.url.startsWith('http') || img.url.startsWith('/'))) {
+        processedChanges.images[id] = { url: img.url };
+      }
+      // Caso 5: URL sin prefijo conocido pero existe
+      else if (img.url) {
+        processedChanges.images[id] = { url: img.url };
+      }
+    } catch (error) {
+      console.error(`❌ Error procesando imagen ${id}:`, error);
+      // Si hay URL válida (no blob), mantenerla
+      if (img.url && !img.url.startsWith('blob:') && !img.url.startsWith('data:')) {
+        processedChanges.images[id] = { url: img.url };
       }
     }
   }
 
-  return processedChanges;
+  // Procesar serviceImages (imágenes de servicios) - usar originales para archivos
+  processedChanges.serviceImages = {};
+  const originalServiceImages = changes.serviceImages || {};
+
+  for (const [id, imageData] of Object.entries(originalServiceImages)) {
+    const img = imageData as { url: string; file?: File };
+    
+    try {
+      // Caso 1: Es una data URL base64
+      if (img.url && img.url.startsWith('data:image/')) {
+        console.log(`🔄 Procesando serviceImage base64 ${id}...`);
+        const file = dataURLtoFile(img.url, `${id}.jpg`);
+        if (file) {
+          const publicUrl = await uploadMedia(file, userId);
+          processedChanges.serviceImages[id] = { url: publicUrl };
+        } else {
+          processedChanges.serviceImages[id] = { url: img.url };
+        }
+      }
+      // Caso 2: Es una URL blob con archivo
+      else if (img.url && img.url.startsWith('blob:') && img.file) {
+        console.log(`🔄 Procesando serviceImage blob ${id}...`);
+        const publicUrl = await uploadMedia(img.file, userId);
+        processedChanges.serviceImages[id] = { url: publicUrl };
+      }
+      // Caso 3: Tiene archivo
+      else if (img.file && img.file instanceof File) {
+        const publicUrl = await uploadMedia(img.file, userId);
+        processedChanges.serviceImages[id] = { url: publicUrl };
+      }
+      // Caso 4: Ya es URL normal (http/https)
+      else if (img.url && (img.url.startsWith('http') || img.url.startsWith('/'))) {
+        processedChanges.serviceImages[id] = { url: img.url };
+      }
+      // Caso 5: URL sin prefijo pero existe
+      else if (img.url) {
+        processedChanges.serviceImages[id] = { url: img.url };
+      }
+    } catch (error) {
+      console.error(`❌ Error procesando serviceImage ${id}:`, error);
+      if (img.url && !img.url.startsWith('blob:') && !img.url.startsWith('data:')) {
+        processedChanges.serviceImages[id] = { url: img.url };
+      }
+    }
+  }
+
+  // Limpiar cualquier objeto File restante en todo el JSON
+  const cleanFileObjects = (obj: any): any => {
+    if (obj === null || obj === undefined) return obj;
+    if (obj instanceof File) return undefined;
+    if (Array.isArray(obj)) return obj.map(cleanFileObjects);
+    if (typeof obj === 'object') {
+      const cleaned: any = {};
+      for (const [key, value] of Object.entries(obj)) {
+        if (key !== 'file' && !(value instanceof File)) {
+          cleaned[key] = cleanFileObjects(value);
+        }
+      }
+      return cleaned;
+    }
+    return obj;
+  };
+
+  return cleanFileObjects(processedChanges);
 }
 
 /**
